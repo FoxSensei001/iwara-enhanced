@@ -5,3 +5,4 @@ dist/dev-*
 dev/
 
 docs/screenshots/.raw/
+dist/vendor-milkdown*

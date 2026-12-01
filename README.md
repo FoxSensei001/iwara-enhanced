@@ -184,6 +184,7 @@ Once installed, open iwara.tv or iwara.ai and it's active.
 - Stores templates and drafts in the site's `localStorage` (keys start with `iwe:`)
 - Makes only two kinds of outside requests: downloading the tag dictionary from jsDelivr, and — only when you click translate — sending that text to Google Translate (`translate.googleapis.com`)
 - Everything else goes to the site's own `api.iwara.tv`
+- For the userscript, the userscript manager downloads the Milkdown editor component from this project's GitHub Pages (`foxsensei001.github.io`) when you install or update (`@require`; the file name carries a content hash, and Tampermonkey also checks its SHA-256), then loads it from its local cache. The browser extension already contains it and downloads nothing
 
 **Doesn't:**
 - Tick "I have read and agree to the site rules" before publishing for you — you do that yourself

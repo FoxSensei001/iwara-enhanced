@@ -184,6 +184,7 @@ Chrome / Edge 也可以手动加载扩展，但不会自动更新，只会在有
 - 模板和草稿存储在站点的 `localStorage`（键以 `iwe:` 开头）
 - 外部网络请求只有两类：从 jsDelivr 下载标签词库；点击翻译时，把你点击翻译的那段文字发送到谷歌翻译（`translate.googleapis.com`），不点击就不会发送
 - 其余请求都只发往站点自己的 `api.iwara.tv`
+- 油猴版在安装和更新时，会由油猴从本项目的 GitHub Pages（`foxsensei001.github.io`）下载编辑器组件 Milkdown（`@require`，文件名带内容哈希；Tampermonkey 还会核对 SHA-256），之后从本地缓存读取；浏览器扩展版已经自带，不会下载
 
 **不能做：**
 - 发布前的「我已阅读并同意网站规则」复选框需要由你自己勾选

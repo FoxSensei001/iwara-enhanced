@@ -33,6 +33,17 @@ if (release.baseUrl && !userJs.includes(`@updateURL    ${release.url('iwara-enha
   throw new Error('user.js 的 @updateURL 和 release.config.json 不一致：改完配置要带 --build 重新构建');
 }
 
+// 编辑器内核：油猴版用 @require 从托管目录加载；扩展不许加载远程代码，所以把同一个文件放进包里，排在主脚本前面注入
+const vendorInfo = JSON.parse(fs.readFileSync(path.join(root, 'dist', 'vendor-milkdown.json'), 'utf8'));
+const vendorFile = path.join(root, 'dist', vendorInfo.file);
+const vendorJs = fs.readFileSync(vendorFile, 'utf8');
+if (crypto.createHash('sha256').update(vendorJs).digest('hex') !== vendorInfo.sha256) throw new Error(`${vendorInfo.file} 和 vendor-milkdown.json 的哈希对不上：带 --build 重新构建`);
+const requiresVendor = userJs.includes(`// @require      ${release.url(vendorInfo.file)}#sha256=${vendorInfo.sha256}`);
+if (requiresVendor !== Boolean(vendorInfo.required) || requiresVendor === body.includes('var IWE_MILKDOWN = function')) {
+  throw new Error('user.js 和 dist/vendor-milkdown.json 不是同一次构建的（@require 与内联内核对不上）：带 --build 重新构建');
+}
+const EXT_VENDOR = 'vendor-milkdown.js';
+
 const template = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.template.json'), 'utf8').replace('__VERSION__', version));
 const gecko = template.browser_specific_settings?.gecko;
 if (!gecko?.id) throw new Error('manifest.template.json 缺 browser_specific_settings.gecko.id');
@@ -43,11 +54,14 @@ if (fs.readdirSync(path.join(root, 'src')).some((f) => f.endsWith('.js') && fs.r
   throw new Error('src 里有发往谷歌翻译的请求，data_collection_permissions.required 必须含 websiteContent');
 }
 if (gecko.update_url) throw new Error('update_url 别写在模板里，由 release.config.json 的 baseUrl 生成');
+if (template.content_scripts[0].js.join() !== 'iwara-enhanced.js') throw new Error('manifest.template.json 的第一个 content script 应该只有 iwara-enhanced.js（内核文件由构建插到它前面）');
+if (requiresVendor) template.content_scripts[0].js.unshift(EXT_VENDOR);
 
 function writeTarget(dir, manifest, extraFiles = {}) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'iwara-enhanced.js'), body);
+  if (requiresVendor) fs.writeFileSync(path.join(dir, EXT_VENDOR), vendorJs);
   fs.writeFileSync(path.join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   if (fs.existsSync(path.join(ext, 'icons'))) fs.cpSync(path.join(ext, 'icons'), path.join(dir, 'icons'), { recursive: true });
   for (const [name, text] of Object.entries(extraFiles)) fs.writeFileSync(path.join(dir, name), text);
@@ -100,8 +114,10 @@ zipDir(chromiumDir, path.join(out, files.chromiumZip));
 zipDir(firefoxDir, path.join(out, files.firefoxZip));
 fs.writeFileSync(path.join(out, 'iwara-enhanced.user.js'), userJs);
 fs.writeFileSync(path.join(out, 'iwara-enhanced.meta.js'), headerBlock[0].trimEnd() + '\n'); // 油猴只拉这个小文件比版本号
+// 油猴脚本头 @require 的内核文件，和 user.js 一起上传（文件名带内容哈希，旧版本的内核文件留在托管目录不删）
+if (requiresVendor) fs.writeFileSync(path.join(out, vendorInfo.file), vendorJs);
 
-// 源码包：AMO 审核要能从源码重建出一模一样的 iwara-enhanced.js（Milkdown 是 esbuild 压缩打包进去的）
+// 源码包：AMO 审核要能从源码重建出一模一样的 iwara-enhanced.js 和 vendor-milkdown.js（Milkdown 由 esbuild 打包）
 const sourceList = ['LICENSE', 'package.json', 'package-lock.json', 'build.mjs', 'build-extension.mjs', 'release.config.json',
   'src', 'vendor', 'tool', 'extension/manifest.template.json', 'extension/src', 'extension/SOURCE-BUILD.md'];
 for (const p of sourceList) if (!fs.existsSync(path.join(root, p))) throw new Error(`源码包缺 ${p}`);
@@ -144,7 +160,7 @@ if (release.baseUrl) {
   }
 }
 
-console.log(`extension v${version}  ${(body.length / 1024).toFixed(0)} KB → ${rel(chromiumDir)}, ${rel(firefoxDir)}, ${rel(out)}/`);
+console.log(`extension v${version}  ${(body.length / 1024).toFixed(0)} KB${requiresVendor ? ` + ${EXT_VENDOR} ${(vendorJs.length / 1024).toFixed(0)} KB` : ''} → ${rel(chromiumDir)}, ${rel(firefoxDir)}, ${rel(out)}/`);
 if (!release.baseUrl) {
   console.log('  release.config.json 的 baseUrl 为空：没写油猴 @updateURL、Firefox update_url，Chromium 版不检查更新，也没生成 latest.json / updates.json');
 } else if (release.firefoxChannel === 'unlisted' && !fs.existsSync(path.join(out, files.xpi))) {

@@ -1,9 +1,13 @@
 // 把 src/ 下的分段按文件名顺序拼成一个可直接安装的用户脚本。
-// 第三方编辑器内核（vendor/milkdown.js）先用 esbuild 打成 IIFE（全局 MK），放在最前面。
+// 第三方编辑器内核（vendor/milkdown.js）用 esbuild 单独打成 dist/vendor-milkdown.<内容哈希>.js，里面只定义一个函数 IWE_MILKDOWN()（调用后返回 MK）。
+// 配了 release.config.json 的 baseUrl：脚本头写 @require 指向托管目录里的这个文件（带 #sha256= 校验），主脚本里不再带编辑器内核，
+// 油猴编辑器只显示我们自己的代码（2026-12-01：内核压成长行塞在主脚本里，Windows Chrome 打开油猴编辑器整机卡死）。
+// 没配 baseUrl 或 IWE_ONLY 开发构建：没有可 @require 的地址，内核照旧拼进主脚本最前面。
 // 用法：npm install && node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { build } from 'esbuild';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -19,8 +23,22 @@ if (release.baseUrl && !process.env.IWE_ONLY) {
 }
 const vendor = await build({
   entryPoints: [path.join(root, 'vendor', 'milkdown.js')],
-  bundle: true, format: 'iife', globalName: 'MK', minify: true, write: false, target: 'es2020', legalComments: 'inline',
+  // 不压空白：压成一行的 8 万字符长行会让油猴的脚本编辑器（CodeMirror）卡死整个浏览器（2026-12-01 Windows Chrome 实测），只缩短变量名、简化语法
+  bundle: true, format: 'iife', globalName: 'MK', minifySyntax: true, minifyIdentifiers: true, write: false, target: 'es2020', legalComments: 'inline',
 });
+// 脚本在 document-start 运行，那时页面还没有 body，编辑器内核一加载就会读页面样式：包成函数，DOM 就绪后由 initVendor() 调用
+// 油猴 / 暴力猴把 @require 的文件和主脚本拼在同一个包装函数里，扩展版（MAIN world）是两个先后注入的脚本，顶层 var 都能被主脚本看到
+// 保留换行也就保留了源码注释，里面有 ’ … 这类非 ASCII 字符；代码里的字符串 esbuild 已经转义过，剩下的只在注释里。
+// 全部换成 \uXXXX，文件是纯 ASCII，不管托管端和脚本管理器按什么编码读，#sha256= 校验算出来都一样
+const vendorText = vendor.outputFiles[0].text.trimEnd().replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+const vendorJs = `// Milkdown (MIT, https://milkdown.dev) bundled for Iwara Enhanced. Loaded via @require / as an extension content script.\nvar IWE_MILKDOWN = function () {\n${vendorText}\nreturn MK;\n};\n`;
+const vendorName = `vendor-milkdown.${crypto.createHash('sha256').update(vendorJs).digest('hex').slice(0, 12)}.js`;
+const vendorSha = crypto.createHash('sha256').update(vendorJs).digest('hex');
+const useRequire = Boolean(release.baseUrl && !process.env.IWE_ONLY);
+if (useRequire) {
+  // 文件名带内容哈希：内容变了地址就变，油猴必定重新下载；旧地址的文件留在托管目录，老版本照样能装
+  header = header.replace(/^\/\/ ==\/UserScript==$/m, `// @require      ${release.url(vendorName)}#sha256=${vendorSha}\n// ==/UserScript==`);
+}
 const parts = fs
   .readdirSync(src)
   .filter((f) => f.endsWith('.js'))
@@ -30,11 +48,31 @@ const parts = fs
   .sort()
   .map((f) => `// ── ${f} ${'─'.repeat(Math.max(4, 60 - f.length))}\n${fs.readFileSync(path.join(src, f), 'utf8').trimEnd()}`);
 
-const out = `${header}\n\n(function () {\n'use strict';\nif (window.__iweLoaded) return;\nwindow.__iweLoaded = true;\n\n// ── vendor: Milkdown (MIT) ───────────────────────────────────────\n// 脚本在 document-start 运行，那时页面还没有 body，编辑器内核一加载就会读页面样式：包成函数，DOM 就绪后再初始化\nlet MK = null;\nfunction initVendor() { if (!MK) MK = (function () {\n${vendor.outputFiles[0].text.trimEnd()}\nreturn MK;\n})(); }\n\n${parts.join('\n\n')}\n})();\n`;
+// 编辑器内核没加载到（@require 下载失败、哈希不符）时只报错，不连累其他功能；用到编辑器的地方会因 MK 为空失败
+const initVendorJs = `// ── vendor: Milkdown (MIT)，${useRequire ? `由脚本头 @require 加载（${vendorName}）` : '拼在本文件最前面'} ──
+let MK = null;
+function initVendor() {
+  if (MK) return;
+  try { MK = IWE_MILKDOWN(); } catch (e) { console.error('[Iwara Enhanced] 编辑器内核没有加载（@require 失败？）/ Milkdown failed to load', e); }
+}`;
+const out = `${header}\n\n${useRequire ? '' : vendorJs + '\n'}(function () {\n'use strict';\nif (window.__iweLoaded) return;\nwindow.__iweLoaded = true;\n\n${initVendorJs}\n\n${parts.join('\n\n')}\n})();\n`;
+// 产物里不许有超长行：油猴编辑器打开脚本时要排版每一行，几万字符的一行会把浏览器卡死。头部 @icon 的 data URI 除外
+const MAX_LINE = 3000;
+for (const [name, text] of [['主脚本', out], [vendorName, vendorJs]]) {
+  const longLines = text.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => l.length > MAX_LINE && !l.startsWith('// @icon'));
+  if (longLines.length) throw new Error(`${name}里有 ${longLines.length} 行超过 ${MAX_LINE} 字符（会卡死油猴编辑器），例如第 ${longLines[0][0]} 行 ${longLines[0][1].length} 字符：${longLines[0][1].slice(0, 80)}`);
+}
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+if (!process.env.IWE_ONLY) {
+  // 只留这一次的内核文件；build-extension.mjs 和开发壳脚本按 vendor-milkdown.json 找它
+  for (const f of fs.readdirSync(path.join(root, 'dist'))) if (/^vendor-milkdown\.[0-9a-f]+\.js$/.test(f) && f !== vendorName) fs.rmSync(path.join(root, 'dist', f));
+  fs.writeFileSync(path.join(root, 'dist', vendorName), vendorJs);
+  fs.writeFileSync(path.join(root, 'dist', 'vendor-milkdown.js'), vendorJs); // 固定文件名的副本，给开发壳脚本 @require（dev-loader.mjs）
+  fs.writeFileSync(path.join(root, 'dist', 'vendor-milkdown.json'), `${JSON.stringify({ file: vendorName, sha256: vendorSha, required: useRequire }, null, 2)}\n`);
+}
 const target = path.join(root, 'dist', process.env.IWE_ONLY ? `dev-${process.env.IWE_ONLY.split(',')[0].replace(/\.js$/, '')}.user.js` : 'iwara-enhanced.user.js');
 fs.writeFileSync(target, out);
-console.log(`${path.relative(process.cwd(), target)}  ${(out.length / 1024).toFixed(1)} KB`);
+console.log(`${path.relative(process.cwd(), target)}  ${(out.length / 1024).toFixed(1)} KB${useRequire ? `  + @require ${vendorName}  ${(vendorJs.length / 1024).toFixed(1)} KB` : '（编辑器内核已拼在里面）'}`);
 
 // 站点页面上我们建的元素，别用和站点 CSS 同名的类（详见 tool/check-site-classes.mjs）。产物照常写出，只报错、返回非 0
 const { checkSiteClasses } = await import('./tool/check-site-classes.mjs');

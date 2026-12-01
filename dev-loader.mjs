@@ -21,6 +21,8 @@ const stub = [
   `// ${pick(/@run-at .*/) ? pick(/@run-at .*/) : '@run-at       document-start'}`,
   '// @noframes',
   '// @grant        none',
+  // 先加载编辑器内核（构建时脚本头的 @require 指向线上托管目录，开发时改用本机副本；内核已内联时重复定义也无妨）
+  `// @require      ${pathToFileURL(path.join(root, 'dist', 'vendor-milkdown.js')).href}`,
   `// @require      ${pathToFileURL(built).href}`,
   '// ==/UserScript==',
   '',
@@ -31,3 +33,4 @@ fs.mkdirSync(dir, { recursive: true });
 const file = path.join(dir, 'iwara-enhanced.dev.user.js');
 fs.writeFileSync(file, stub);
 console.log(`dev loader → ${path.relative(process.cwd(), file)}`);
+console.log('  2026-12-01 起壳脚本多了一行编辑器内核的 @require：之前装过旧壳脚本的，要把新生成的壳脚本重新装一次，否则编辑器打不开');
