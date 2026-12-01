@@ -18,4 +18,5 @@
 // @license      MIT
 // @updateURL    https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced.meta.js
 // @downloadURL  https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced.user.js
+// @require      https://foxsensei001.github.io/iwara-enhanced/vendor-milkdown.e98de10896f2.js#sha256=e98de10896f26b668eaedc540e94aa438049deb8f42b1fb0255c3de13fafebf9
 // ==/UserScript==
