@@ -124,6 +124,22 @@ for (const p of sourceList) if (!fs.existsSync(path.join(root, p))) throw new Er
 if (fs.existsSync(path.join(ext, 'icons'))) sourceList.push('extension/icons');
 execFileSync('zip', ['-qrX', path.join(out, files.source), ...sourceList, '-x', '*.DS_Store'], { cwd: root });
 
+// Firefox 公开上架：构建时向 AMO 查一次上架状态和商店里的版本（下载页打开时还会再查一次，见 tool/release-page.mjs）。
+// 查不到（离线、还没上架）不报错，沿用 release.config.json 的 firefoxListingUrl
+async function amoStatus(guid) {
+  try {
+    const res = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(guid)}/`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (d.status !== 'public' || d.is_disabled) return null;
+    return { listing: `https://addons.mozilla.org/firefox/addon/${d.slug}/`, storeVersion: d.current_version?.version || '' };
+  } catch { return null; }
+}
+const amo = release.baseUrl && release.firefoxChannel === 'listed' ? await amoStatus(gecko.id) : null;
+if (release.baseUrl && release.firefoxChannel === 'listed') {
+  console.log(amo ? `  AMO：已上架，商店版本 ${amo.storeVersion || '?'}（${amo.listing}）` : '  AMO：没查到公开上架的版本（还在审核或离线），下载页打开时会再查');
+}
+
 if (release.baseUrl) {
   const today = new Date().toISOString().slice(0, 10);
   const latest = {
@@ -136,7 +152,7 @@ if (release.baseUrl) {
     chromium: { zip: release.url(files.chromiumZip), sha256: sha256(path.join(out, files.chromiumZip)), minVersion: chromium.minimum_chrome_version },
     firefox: release.firefoxChannel === 'unlisted'
       ? { channel: 'unlisted', id: gecko.id, xpi: release.url(files.xpi), updates: release.url('updates.json'), minVersion: gecko.strict_min_version }
-      : { channel: 'listed', id: gecko.id, listing: release.firefoxListingUrl || undefined, minVersion: gecko.strict_min_version },
+      : { channel: 'listed', id: gecko.id, listing: release.firefoxListingUrl || amo?.listing || undefined, storeVersion: amo?.storeVersion || undefined, minVersion: gecko.strict_min_version },
   };
   fs.writeFileSync(path.join(out, 'latest.json'), `${JSON.stringify(latest, null, 2)}\n`);
   // 托管目录的首页：给人看的下载页（downloadPage 默认就指向这里）

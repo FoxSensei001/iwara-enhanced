@@ -1,8 +1,10 @@
 // 托管目录首页（index.html）：由 latest.json 生成的下载页，Vercel / Geist 风格。
-// - 字体（Geist，SIL OFL）、截图、图标都和页面放在同一目录（extension/page/），不连任何第三方，没有统计、没有 Cookie
+// - 字体（Geist，SIL OFL）、截图、图标都和页面放在同一目录（extension/page/），没有统计、没有 Cookie
+// - 唯一的对外请求：打开页面时向 addons.mozilla.org 的公开接口查 Firefox 版是否上架、商店里是哪个版本（不带 Cookie 和来源页）
 // - 中文 / English / 日本語写在同一页，用 data-l 切换；语言默认按浏览器的语言偏好列表匹配，手动选过才记住
 // - 推荐装法：油猴脚本（各浏览器、手机）和 Firefox 版（上架后），两者都会自动更新；Chrome 手动加载只作备选
-// - 安装引导每步一句话，配照真实界面画的示意图（要点的地方高亮），按访客的浏览器 / 系统显示对应的步骤
+// - 安装引导每步一句话，上面配一张「别的软件」的示意图（照真实界面画、固定浅色、标「示意图」、不可点，要点的地方用橙红圈 + 鼠标指针标注），
+//   真按钮只在卡片底部；按访客的浏览器 / 系统显示对应的步骤
 // - 不开脚本时显示中文和桌面 Chrome 的步骤，所有链接照常可用
 // - 功能展示是可以直接点的迷你 Iwara 窗口（tool/release-demos.mjs），不再用截图轮播；shot-studio.jpg 只用作分享预览图
 import { buildDemos } from './release-demos.mjs';
@@ -40,6 +42,7 @@ const P = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>',
   reload: '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
 };
 const ico = (name, size = 16, sw = 1.6, cls = '') => `<svg class="i${cls ? ' ' + cls : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
 
@@ -75,89 +78,200 @@ const FAQ = [
     L('不是。这是社区做的非官方项目，与 Iwara 没有关联。请遵守网站规则。', 'No. It’s an unofficial community project, not affiliated with Iwara. Please follow the site’s rules.', 'いいえ。コミュニティによる非公式プロジェクトで、Iwara とは関係ありません。サイトのルールを守ってご利用ください。')],
 ];
 
-// ── 照真实界面画的示意图（纯装饰，aria-hidden）。文字用各浏览器 / 扩展自己的界面用语 ──
-const bar = (url) => `<div class="m-bar"><i></i><i></i><i></i><span class="m-url">${url}</span></div>`;
-const tog = (on, hl) => `<span class="m-tog${on ? ' on' : ''}${hl ? ' hl' : ''}"></span>`;
-const tmIcon = '<span class="m-tm"><i></i><i></i></span>';
+// ── 示意图：照访客真正会看到的「别的软件」画（Chrome / Firefox / 资源管理器 / Tampermonkey / AMO 的配色、字体、控件） ──
+// 2026-12-01 用户反馈：旧示意图和我们页面的 UI 太像，又放在真按钮正下方，很多人以为能点。所以：
+// - 示意图固定用对方软件的浅色界面，不跟随本页主题，字体用系统字体（不是本页的 Geist）
+// - 整块放在每步卡片最上面的「画面」区，左上角标「示意图」，不可点击、不可选中、对读屏隐藏
+// - 要点的地方不再画成发光按钮，而是标注：橙红色圈 + 鼠标指针，像教程截图
+// - 真正要用户点的按钮只放在卡片底部，与示意图隔开
+const svg = (d, size = 10, sw = 1.6) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SX = {
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  fwd: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  reload: '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  puzzle: '<path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4Z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+};
+// Windows 的窗口按钮（大多数访客在 Windows 上）
+const winCtl = `<span class="sx-wc"><i class="min"></i><i class="max"></i><i class="cls"></i></span>`;
+// 鼠标指针：标在要点的地方
+const cursor = '<svg class="sx-cur" width="16" height="20" viewBox="0 0 16 20"><path d="M1 1v15l4-3.6 2.6 6 2.6-1.1-2.5-5.9H13Z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const tap = (html, cls = '') => `<span class="sx-tap${cls ? ' ' + cls : ''}">${html}${cursor}</span>`;
+const fav = (cls) => `<i class="sx-fav ${cls}"></i>`;
+// Chrome 窗口：标签栏 + 工具栏（地址栏）+ 页面
+const chromeWin = ({ tab, favCls = '', url, lock = true, page, cls = '' }) => `<div class="sx sx-cr${cls ? ' ' + cls : ''}">
+      <div class="sx-strip"><span class="sx-tab">${fav(favCls)}<span>${tab}</span></span><span class="sx-plus">+</span>${winCtl}</div>
+      <div class="sx-tool"><span class="sx-navs">${svg(SX.back)}${svg(SX.fwd)}${svg(SX.reload)}</span><span class="sx-omni">${lock ? svg(SX.lock, 9) : ''}<span>${url}</span></span><span class="sx-navs">${svg(SX.puzzle, 11)}</span></div>
+      <div class="sx-page">${page}</div></div>`;
+// Firefox 窗口
+const firefoxWin = ({ tab, favCls = '', url, page, cls = '' }) => `<div class="sx sx-ff${cls ? ' ' + cls : ''}">
+      <div class="sx-strip"><span class="sx-tab">${fav(favCls)}<span>${tab}</span></span><span class="sx-plus">+</span>${winCtl}</div>
+      <div class="sx-tool"><span class="sx-navs">${svg(SX.back)}${svg(SX.fwd)}${svg(SX.reload)}</span><span class="sx-omni">${svg(SX.lock, 9)}<span>${url}</span></span><span class="sx-navs">${svg(SX.puzzle, 11)}${svg(SX.menu, 11)}</span></div>
+      <div class="sx-page">${page}</div></div>`;
+// Tampermonkey 的图标（黑底两个白点）
+const tmLogo = (cls = '') => `<span class="sx-tm${cls ? ' ' + cls : ''}"><i></i><i></i></span>`;
+const ourIcon = (size) => `<img src="icon.png" alt="" width="${size}" height="${size}">`;
+// Chrome（Material 3）的开关
+const crTog = (on) => `<span class="cr-tog${on ? ' on' : ''}"><i></i></span>`;
+
 const MOCK = {
-  // 脚本管理器官网
-  store: () => `<div class="mock" aria-hidden="true">${bar('tampermonkey.net')}
-    <div class="m-body m-row">${tmIcon}<div class="m-grow"><b>Tampermonkey</b><small>${L('用户脚本管理器', 'Userscript manager', 'ユーザースクリプト管理')}</small></div><span class="m-btn pri hl">${L('获取', 'Get', '入手')}</span></div></div>`,
+  // tampermonkey.net 首页右侧的「下载」卡片
+  store: () => chromeWin({ tab: L('首页 | Tampermonkey', 'Home | Tampermonkey', 'ホーム | Tampermonkey'), favCls: 'tm', url: 'tampermonkey.net',
+    page: `<div class="tmw-hdr">${tmLogo()}<b>Tampermonkey<sup>®</sup></b></div>
+      <div class="tmw-nav"><i></i><i></i><i></i></div>
+      <div class="tmw-body"><div class="tmw-dl">${L('下载', 'Download', 'ダウンロード')}</div>
+        <div class="tmw-tile">${tmLogo('lg')}<div class="sx-grow"><b>Tampermonkey</b><small>Chrome 120+</small></div>${tap(`<span class="tmw-btn">${L('去商店', 'Get from Store', 'ストアから入手')}</span>`)}</div></div>` }),
+  // Chrome 应用商店里的 Tampermonkey
+  cws: () => chromeWin({ cls: 'v-chrome', tab: 'Tampermonkey - ' + L('Chrome 应用商店', 'Chrome Web Store', 'Chrome ウェブストア'), favCls: 'cr', url: 'chromewebstore.google.com',
+    page: `<div class="cws-hdr"><span class="sx-fav cr"></span><b>chrome</b> <span>${L('应用商店', 'web store', 'ウェブストア')}</span></div>
+      <div class="cws-item">${tmLogo('lg')}<div class="sx-grow"><b>Tampermonkey</b><small>★★★★☆ · ${L('扩展程序', 'Extension', '拡張機能')}</small></div>${tap('<span class="cws-btn">' + L('添加至 Chrome', 'Add to Chrome', 'Chrome に追加') + '</span>')}</div>` }),
+  // Edge 加载项里的 Tampermonkey
+  edgeStore: () => chromeWin({ cls: 'v-edge', tab: L('Tampermonkey - Microsoft Edge 加载项', 'Tampermonkey - Microsoft Edge Add-ons', 'Tampermonkey - Microsoft Edge アドオン'), favCls: 'edge', url: 'microsoftedge.microsoft.com',
+    page: `<div class="eds-hdr"><b>Microsoft Edge</b> ${L('加载项', 'Add-ons', 'アドオン')}</div>
+      <div class="cws-item">${tmLogo('lg')}<div class="sx-grow"><b>Tampermonkey</b><small>Jan Biniok</small></div>${tap('<span class="eds-btn">' + L('获取', 'Get', '入手') + '</span>')}</div>` }),
+  // Firefox 附加组件里的 Tampermonkey（电脑和 Android 的 Firefox 都一样）
+  amoTm: () => firefoxWin({ cls: 'v-firefox', tab: L('Tampermonkey – 下载 Firefox 扩展', 'Tampermonkey – Get this Extension', 'Tampermonkey – Firefox 拡張機能'), favCls: 'amo', url: 'addons.mozilla.org',
+    page: `<div class="amo-hdr"><small>Firefox Browser</small><b>ADD-ONS</b></div>
+      <div class="amo-card"><div class="amo-name">${tmLogo('lg')}<b>Tampermonkey</b></div>
+        ${tap(`<span class="amo-btn">${L('添加到 Firefox', 'Add to Firefox', 'Firefox へ追加')}</span>`, 'blk')}</div>` }),
+  // App Store 里的 Userscripts（iPhone / iPad）
+  iosStore: () => `<div class="sx sx-ios v-ios"><div class="ios-bar"><span>9:41</span><span class="ios-dots"><i></i><i></i><i></i></span></div>
+      <div class="ios-app"><span class="ios-ic">{ }</span><div class="sx-grow"><b>Userscripts</b><small>Justin Wasack</small></div>${tap(`<span class="ios-btn">${L('获取', 'Get', '入手')}</span>`)}</div></div>`,
   // Chrome / Edge 的扩展详情页
-  allow: () => `<div class="mock" aria-hidden="true">${bar('chrome://extensions/?id=…')}
-    <div class="m-body m-list">
-      <div class="m-row">${tmIcon}<b class="m-grow">Tampermonkey</b></div>
-      <div class="m-row m-line"><span class="m-grow">${L('开启', 'On', 'オン')}</span>${tog(true)}</div>
-      <div class="m-row m-line hl-row"><span class="m-grow"><b>${L('允许用户脚本', 'Allow User Scripts', 'ユーザー スクリプトを許可')}</b></span>${tog(true)}</div>
-      <div class="m-row m-line m-dim"><span class="m-grow">${L('网站访问权限', 'Site access', 'サイトへのアクセス')}</span><span class="m-sel"></span></div>
-    </div></div>`,
+  allow: () => chromeWin({ tab: L('扩展程序', 'Extensions', '拡張機能'), favCls: 'cr', url: '<span class="v-chrome">chrome</span><span class="v-edge">edge</span>://extensions/?id=…', lock: false,
+    page: `<div class="crx-top">${svg(SX.menu, 12)}<b>${L('扩展程序', 'Extensions', '拡張機能')}</b></div>
+      <div class="crx-card">
+        <div class="crx-row">${tmLogo()}<b class="sx-grow">Tampermonkey</b></div>
+        <div class="crx-row crx-line"><span class="sx-grow">${L('开启', 'On', 'オン')}</span>${crTog(true)}</div>
+        <div class="crx-row crx-line crx-target"><span class="sx-grow">${L('允许用户脚本', 'Allow User Scripts', 'ユーザー スクリプトを許可')}</span>${tap(crTog(true))}</div>
+        <div class="crx-row crx-line crx-dim"><span class="sx-grow">${L('网站访问权限', 'Site access', 'サイトへのアクセス')}</span><span class="crx-sel"></span></div>
+      </div>` }),
   // Tampermonkey 的安装确认页
-  tminstall: (v) => `<div class="mock" aria-hidden="true">${bar('Tampermonkey')}
-    <div class="m-body"><div class="m-tmhead">${tmIcon}<b>Tampermonkey</b><small>${L('用户脚本安装', 'Userscript installation', 'ユーザースクリプトのインストール')}</small></div>
-      <div class="m-row m-gap"><img src="icon.png" alt="" width="28" height="28"><div class="m-grow"><b>Iwara Enhanced</b><small>v${v}</small></div></div>
-      <div class="m-row m-btns"><span class="m-btn pri hl">${L('安装', 'Install', 'インストール')}</span><span class="m-btn">${L('取消', 'Cancel', 'キャンセル')}</span></div>
-    </div></div>`,
+  tminstall: (v) => chromeWin({ tab: 'Tampermonkey', favCls: 'tm', url: 'chrome-extension://dhdg…/ask.html', lock: false,
+    page: `<div class="tmi-hdr">${tmLogo('sm')}<b>Tampermonkey<sup>®</sup></b><small>by Jan Biniok</small></div>
+      <div class="tmi-body"><div class="tmi-h">${L('用户脚本安装', 'Userscript installation', 'ユーザースクリプトのインストール')}</div>
+        <div class="tmi-name">${ourIcon(22)}<div class="sx-grow"><b>Iwara Enhanced</b><small>${L('版本', 'Version', 'バージョン')} ${v}</small></div></div>
+        <div class="tmi-btns">${tap(`<span class="tmi-btn">${L('安装', 'Install', 'インストール')}</span>`)}<span class="tmi-btn">${L('取消', 'Cancel', 'キャンセル')}</span></div></div>` }),
   // AMO 商品页
-  amo: () => `<div class="mock" aria-hidden="true">${bar('addons.mozilla.org')}
-    <div class="m-body m-row"><img src="icon.png" alt="" width="36" height="36"><div class="m-grow"><b>Iwara Enhanced</b><small>${L('扩展', 'Extension', '拡張機能')}</small></div><span class="m-btn ff hl">${L('添加到 Firefox', 'Add to Firefox', 'Firefox へ追加')}</span></div></div>`,
-  // Firefox 的添加确认弹窗
-  ffprompt: () => `<div class="mock m-pop" aria-hidden="true"><div class="m-body">
-    <div class="m-row m-gap"><img src="icon.png" alt="" width="24" height="24"><b class="m-wrapt">${L('添加 Iwara Enhanced？', 'Add Iwara Enhanced?', 'Iwara Enhanced を追加しますか？')}</b></div>
-    <ul class="m-ul"><li>${L('访问您在 iwara.tv 和 iwara.ai 上的数据', 'Access your data for iwara.tv and iwara.ai', 'iwara.tv と iwara.ai のデータへのアクセス')}</li><li>${L('网站内容（仅在您点「翻译」时）', 'Website content (only when you translate)', 'ウェブサイトのコンテンツ（翻訳時のみ）')}</li></ul>
-    <div class="m-row m-btns m-end"><span class="m-btn">${L('取消', 'Cancel', 'キャンセル')}</span><span class="m-btn ff hl">${L('添加', 'Add', '追加')}</span></div>
-  </div></div>`,
+  amo: () => firefoxWin({ tab: L('Iwara Enhanced – 下载 Firefox 扩展', 'Iwara Enhanced – Get this Extension', 'Iwara Enhanced – Firefox 拡張機能'), favCls: 'amo', url: 'addons.mozilla.org',
+    page: `<div class="amo-hdr"><small>Firefox Browser</small><b>ADD-ONS</b></div>
+      <div class="amo-card"><div class="amo-name">${ourIcon(30)}<b>Iwara Enhanced</b></div>
+        ${tap(`<span class="amo-btn">${L('添加到 Firefox', 'Add to Firefox', 'Firefox へ追加')}</span>`, 'blk')}</div>` }),
+  // Firefox 的添加确认弹窗（挂在地址栏下面）
+  ffprompt: () => firefoxWin({ tab: 'Iwara Enhanced', favCls: 'amo', url: 'addons.mozilla.org', cls: 'sx-dim',
+    page: `<div class="ffp">
+        <div class="ffp-h">${ourIcon(18)}<b>${L('添加 Iwara Enhanced？', 'Add Iwara Enhanced?', 'Iwara Enhanced を追加しますか？')}</b></div>
+        <ul><li>${L('访问您在 iwara.tv 和 iwara.ai 上的数据', 'Access your data for iwara.tv and iwara.ai', 'iwara.tv と iwara.ai のデータへのアクセス')}</li></ul>
+        <div class="ffp-btns"><span class="ff-btn">${L('取消', 'Cancel', 'キャンセル')}</span>${tap(`<span class="ff-btn pri">${L('添加', 'Add', '追加')}</span>`)}</div>
+      </div>` }),
   // about:addons 里的条目
-  ffdone: (v) => `<div class="mock" aria-hidden="true">${bar('about:addons')}
-    <div class="m-body m-row"><img src="icon.png" alt="" width="28" height="28"><div class="m-grow"><b>Iwara Enhanced</b><small>v${v} · ${L('自动更新', 'Updates automatically', '自動更新')}</small></div>${tog(true)}</div></div>`,
-  // 解压出来的文件夹（zip 里文件在根目录，系统解压时按 zip 名建文件夹）
-  folder: (v) => `<div class="mock" aria-hidden="true">${bar(L('下载', 'Downloads', 'ダウンロード'))}
-    <div class="m-body m-list m-files">
-      <div class="m-row hl-row">${ico('folder', 15)}<b>iwara-enhanced-chromium-${v}</b></div>
-      <div class="m-row m-sub">${ico('folder', 14)}icons</div>
-      <div class="m-row m-sub">${ico('file', 14)}iwara-enhanced.js</div>
-      <div class="m-row m-sub">${ico('file', 14)}manifest.json</div>
-    </div></div>`,
+  ffdone: (v) => firefoxWin({ tab: L('附加组件管理器', 'Add-ons Manager', 'アドオンマネージャー'), favCls: 'puz', url: 'about:addons',
+    page: `<div class="ffa"><div class="ffa-h">${L('管理您的扩展', 'Manage Your Extensions', '拡張機能の管理')}</div>
+      <div class="ffa-card">${ourIcon(24)}<div class="sx-grow"><b>Iwara Enhanced</b><small>${v}</small></div><span class="ff-tog on"><i></i></span></div></div>` }),
+  // Windows 资源管理器：解压出来的文件夹（zip 里文件在根目录，系统解压时按 zip 名建文件夹）
+  folder: (v) => `<div class="sx sx-ex">
+      <div class="ex-title"><span class="ex-dir"></span><span>${L('下载', 'Downloads', 'ダウンロード')}</span>${winCtl}</div>
+      <div class="ex-addr">${svg(SX.back)}${svg(SX.fwd)}<span class="ex-path">${L('下载', 'Downloads', 'ダウンロード')} ${svg(SX.chev, 8)} iwara-enhanced-chromium-${v}</span></div>
+      <div class="ex-list">
+        <div class="ex-row"><span class="ex-dir"></span>icons</div>
+        <div class="ex-row"><span class="ex-js"></span>iwara-enhanced.js</div>
+        <div class="ex-row"><span class="ex-js"></span>manifest.json</div>
+        <div class="ex-row"><span class="ex-js"></span>vendor-milkdown.js</div>
+      </div></div>`,
   // chrome://extensions 顶栏：开发者模式
-  devmode: () => `<div class="mock" aria-hidden="true">${bar('chrome://extensions')}
-    <div class="m-body m-row"><b class="m-grow">${L('扩展程序', 'Extensions', '拡張機能')}</b><span class="m-small">${L('开发者模式', 'Developer mode', 'デベロッパー モード')}</span>${tog(true, true)}</div></div>`,
+  devmode: () => chromeWin({ tab: L('扩展程序', 'Extensions', '拡張機能'), favCls: 'cr', url: 'chrome://extensions', lock: false,
+    page: `<div class="crx-top">${svg(SX.menu, 12)}<b>${L('扩展程序', 'Extensions', '拡張機能')}</b><span class="sx-grow"></span><span class="crx-dev">${L('开发者模式', 'Developer mode', 'デベロッパー モード')}</span>${tap(crTog(true))}</div>
+      <div class="crx-ghost"></div>` }),
   // 加载已解压的扩展程序
-  unpacked: () => `<div class="mock" aria-hidden="true">${bar('chrome://extensions')}
-    <div class="m-body m-row m-wrap"><span class="m-btn out hl">${L('加载已解压的扩展程序', 'Load unpacked', 'パッケージ化されていない拡張機能を読み込む')}</span><span class="m-btn out m-dimbtn">${L('打包扩展程序', 'Pack extension', '拡張機能をパッケージ化')}</span><span class="m-btn out m-dimbtn">${L('更新', 'Update', '更新')}</span></div></div>`,
+  unpacked: () => chromeWin({ tab: L('扩展程序', 'Extensions', '拡張機能'), favCls: 'cr', url: 'chrome://extensions', lock: false,
+    page: `<div class="crx-top">${svg(SX.menu, 12)}<b>${L('扩展程序', 'Extensions', '拡張機能')}</b><span class="sx-grow"></span><span class="crx-dev">${L('开发者模式', 'Developer mode', 'デベロッパー モード')}</span>${crTog(true)}</div>
+      <div class="crx-bar">${tap(`<span class="crx-pill">${L('加载已解压的扩展程序', 'Load unpacked', 'パッケージ化されていない拡張機能を読み込む')}</span>`)}<span class="crx-pill">${L('打包扩展程序', 'Pack extension', '拡張機能をパッケージ化')}</span><span class="crx-pill">${L('更新', 'Update', '更新')}</span></div>` }),
   // 扩展卡片：刷新按钮
-  card: (v) => `<div class="mock" aria-hidden="true">${bar('chrome://extensions')}
-    <div class="m-body"><div class="m-row m-gap"><img src="icon.png" alt="" width="28" height="28"><div class="m-grow"><b>Iwara Enhanced</b><small>${v}</small></div></div>
-      <div class="m-row m-btns"><span class="m-btn out">${L('详情', 'Details', '詳細')}</span><span class="m-btn out">${L('移除', 'Remove', '削除')}</span><span class="m-grow"></span><span class="m-ic hl">${ico('reload', 15, 2)}</span>${tog(true)}</div>
-    </div></div>`,
+  card: (v) => chromeWin({ tab: L('扩展程序', 'Extensions', '拡張機能'), favCls: 'cr', url: 'chrome://extensions', lock: false,
+    page: `<div class="crx-ext"><div class="crx-row">${ourIcon(24)}<div class="sx-grow"><b>Iwara Enhanced <span class="crx-ver">${v}</span></b></div></div>
+      <div class="crx-row crx-foot"><span class="crx-link">${L('详情', 'Details', '詳細')}</span><span class="crx-link">${L('移除', 'Remove', '削除')}</span><span class="sx-grow"></span>${tap(`<span class="crx-rl">${svg(SX.reload, 13, 2)}</span>`)}${crTog(true)}</div></div>` }),
 };
 
+// 每一步：上面是示意图（别的软件的画面），下面是我们的说明和真按钮
 const step = (n, title, text, mock, action = '', cls = '') => `
           <li class="g-step${cls}">
+            <figure class="shot" aria-hidden="true"><figcaption class="shot-tag">${ico('eye', 12, 2)}${L('示意图', 'Preview', 'イメージ')}</figcaption>${mock}</figure>
             <div class="g-head"><span class="g-n">${n}</span><b>${title}</b></div>
-            <p class="g-text">${text}</p>
+            <div class="g-text">${text}</div>
             ${action ? `<div class="g-act">${action}</div>` : ''}
-            ${mock}
           </li>`;
+
+// 一步里的小步骤：写到「在哪个页面、点哪个按钮」这一级（2026-12-01 用户：「普通人不会用」）
+const sub = (...items) => `<ol class="g-sub">${items.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+// 按浏览器显示不同内容：v-chrome / v-edge / v-firefox / v-ios / v-other（页面脚本按 UA 设置 html[data-vendor]，不开脚本时按 Chrome）
+const V = (vendor, html) => `<span class="v-${vendor}">${html}</span>`;
+// Tampermonkey 在各商店的地址；扩展详情页（chrome:// / edge://）网页不能直接链接，只能让用户复制到地址栏
+const TM = {
+  chrome: 'https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo',
+  edge: 'https://microsoftedge.microsoft.com/addons/detail/iikmkjmpaadaobahmlepeloendndfphd',
+  firefox: 'https://addons.mozilla.org/firefox/addon/tampermonkey/',
+  chromeDetails: 'chrome://extensions/?id=dhdgffkkebhmkfjojejmpbldmpobfkfo',
+  edgeDetails: 'edge://extensions/?id=iikmkjmpaadaobahmlepeloendndfphd',
+};
+// 版本号比较：a < b 返回负数（构建时用；页面脚本里有一份同样的）
+const cmpVer = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; };
+// Firefox 商店版本说明：商店里比最新版旧 = 新版还在审核；{s} / {l} 在页面脚本里替换
+const ffVerNote = (store, latestV) => cmpVer(store, latestV) < 0
+  ? L(`商店里目前是 v${store}，v${latestV} 正在审核；装好后会自动更新到新版。`, `The store has v${store}; v${latestV} is in review. Once installed, it updates itself.`, `ストアは現在 v${store}。v${latestV} は審査中です。入れておけば自動で更新されます。`)
+  : L(`商店里已是最新版 v${store}。`, `The store has the latest version, v${store}.`, `ストアは最新版 v${store} です。`);
+const IOS_USERSCRIPTS = 'https://apps.apple.com/app/userscripts/id1463298887';
 
 export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   const ff = latest.firefox;
   const ffReady = ff.channel === 'unlisted' || !!ff.listing;
-  const ffHref = ff.channel === 'unlisted' ? ff.xpi : ff.listing;
+  // 公开上架：没有商品页地址时先用扩展 ID 拼（AMO 的商品页认 ID），页面打开后查到上架状态再换成正式地址
+  const ffHref = ff.channel === 'unlisted' ? ff.xpi : (ff.listing || `https://addons.mozilla.org/firefox/addon/${encodeURIComponent(ff.id)}/`);
   const v = esc(latest.version);
   const abs = (f) => (baseUrl ? `${esc(baseUrl)}/${f}` : f);
   const check = `<span class="ck">${ico('check', 15, 2)}</span>`;
   const demos = buildDemos({ L, esc, today: new Date(`${latest.date}T00:00:00Z`) });
   const DL = demos.list;
 
+  const copyAddr = (vendor, addr) => `<span class="addr v-${vendor}"><code>${esc(addr)}</code><button class="btn sm copy-addr" type="button" data-copy-text="${esc(addr)}"><span class="cp-ic">${ico('copy', 13)}</span><span class="ok-ic">${ico('check', 13, 2)}</span><span>${L('复制地址', 'Copy address', 'アドレスをコピー')}</span></button></span>`;
   const scriptSteps = [
-    step('1', L('装脚本管理器', 'Get a script manager', 'スクリプト管理を入れる'),
-      `<span class="for-desktop">${L('推荐 Tampermonkey，也可以用 Violentmonkey。', 'Tampermonkey is recommended; Violentmonkey works too.', 'Tampermonkey がおすすめ。Violentmonkey でも動きます。')}</span><span class="for-android">${L('Android：在 Firefox 里装 Tampermonkey。', 'Android: add Tampermonkey to Firefox.', 'Android：Firefox に Tampermonkey を追加。')}</span><span class="for-ios">${L('iPhone / iPad：给 Safari 装 Userscripts。', 'iPhone / iPad: add Userscripts to Safari.', 'iPhone / iPad：Safari に Userscripts を追加。')}</span>`,
-      MOCK.store(),
-      `<a class="btn sm for-noios" href="https://www.tampermonkey.net/" rel="noopener">${L('打开 Tampermonkey 官网', 'Open tampermonkey.net', 'tampermonkey.net を開く')}${ico('ext', 13)}</a><a class="btn sm for-ios" href="https://github.com/quoid/userscripts" rel="noopener">${L('了解 Userscripts', 'About Userscripts', 'Userscripts について')}${ico('ext', 13)}</a>`),
-    step('2', L('允许用户脚本', 'Allow user scripts', 'ユーザー スクリプトを許可'),
-      L('Chrome / Edge 要在 Tampermonkey 的「详情」里打开这个开关。', 'In Chrome / Edge, turn this on in Tampermonkey’s Details.', 'Chrome / Edge では Tampermonkey の「詳細」でオンにします。'),
-      MOCK.allow(), '', ' for-chromium'),
+    step('1', V('ios', L('安装 Userscripts', 'Install Userscripts', 'Userscripts を入れる')) + `<span class="v-chrome v-edge v-firefox v-other">${L('安装 Tampermonkey', 'Install Tampermonkey', 'Tampermonkey を入れる')}</span>`,
+      V('chrome', sub(L('点下面的按钮，打开 Chrome 应用商店', 'Click the button below to open the Chrome Web Store', '下のボタンで Chrome ウェブストアを開く'),
+        L('点蓝色的「添加至 Chrome」', 'Click the blue “Add to Chrome”', '青い「Chrome に追加」を押す'),
+        L('弹出的窗口里点「添加扩展程序」', 'In the pop-up, click “Add extension”', '表示された確認で「拡張機能を追加」'))) +
+      V('edge', sub(L('点下面的按钮，打开 Edge 加载项', 'Click the button below to open Edge Add-ons', '下のボタンで Edge アドオンを開く'),
+        L('点「获取」', 'Click “Get”', '「入手」を押す'),
+        L('弹出的窗口里点「添加扩展」', 'In the pop-up, click “Add extension”', '表示された確認で「拡張機能の追加」'))) +
+      V('firefox', sub(L('点下面的按钮，打开 Firefox 附加组件', 'Click the button below to open Firefox Add-ons', '下のボタンで Firefox アドオンを開く'),
+        L('点蓝色的「添加到 Firefox」', 'Click the blue “Add to Firefox”', '青い「Firefox へ追加」を押す'),
+        L('弹出的窗口里点「添加」', 'In the pop-up, click “Add”', '表示された確認で「追加」'))) +
+      V('ios', sub(L('在 App Store 安装免费的 Userscripts', 'Install the free Userscripts app from the App Store', 'App Store で無料の Userscripts を入れる'),
+        L('打开 Userscripts，按提示选一个存放脚本的文件夹', 'Open Userscripts and pick a folder for your scripts', 'Userscripts を開き、スクリプトの保存先フォルダーを選ぶ'),
+        L('在 Safari 的「扩展」里打开 Userscripts，并允许它访问 iwara.tv', 'Turn on Userscripts in Safari’s Extensions and allow it on iwara.tv', 'Safari の「機能拡張」で Userscripts をオンにし、iwara.tv で許可'))) +
+      V('other', sub(L('打开 Tampermonkey 官网，选你的浏览器', 'Open tampermonkey.net and pick your browser', 'tampermonkey.net を開き、ブラウザーを選ぶ'),
+        L('按商店页面的提示添加', 'Add it from the store page it links to', 'リンク先のストアで追加'))),
+      MOCK.cws() + MOCK.edgeStore() + MOCK.amoTm() + MOCK.iosStore() + MOCK.store().replace('class="sx sx-cr"', 'class="sx sx-cr v-other"'),
+      `<a class="btn sm v-chrome" href="${TM.chrome}" rel="noopener">${L('打开 Chrome 应用商店', 'Open Chrome Web Store', 'Chrome ウェブストアを開く')}${ico('ext', 13)}</a>`
+      + `<a class="btn sm v-edge" href="${TM.edge}" rel="noopener">${L('打开 Edge 加载项', 'Open Edge Add-ons', 'Edge アドオンを開く')}${ico('ext', 13)}</a>`
+      + `<a class="btn sm v-firefox" href="${TM.firefox}" rel="noopener">${L('打开 Firefox 附加组件', 'Open Firefox Add-ons', 'Firefox アドオンを開く')}${ico('ext', 13)}</a>`
+      + `<a class="btn sm v-ios" href="${IOS_USERSCRIPTS}" rel="noopener">${L('打开 App Store', 'Open the App Store', 'App Store を開く')}${ico('ext', 13)}</a>`
+      + `<a class="btn sm v-other" href="https://www.tampermonkey.net/" rel="noopener">${L('打开 Tampermonkey 官网', 'Open tampermonkey.net', 'tampermonkey.net を開く')}${ico('ext', 13)}</a>`),
+    step('2', L('打开「允许用户脚本」', 'Turn on “Allow User Scripts”', '「ユーザー スクリプトを許可」をオン'),
+      sub(L('点下面的「复制地址」', 'Click “Copy address” below', '下の「アドレスをコピー」を押す'),
+        L('新建一个标签页，把地址粘贴到最上面的地址栏，按回车', 'Open a new tab, paste it into the address bar and press Enter', '新しいタブのアドレスバーに貼り付けて Enter'),
+        L('在打开的 Tampermonkey 详情页里，找到「允许用户脚本」，把开关打开（变成蓝色）', 'On the Tampermonkey details page, find “Allow User Scripts” and switch it on (it turns blue)', '開いた Tampermonkey の詳細ページで「ユーザー スクリプトを許可」をオン（青色になる）'),
+        L('回到这个页面，继续第 3 步', 'Come back here for step 3', 'このページに戻って手順 3 へ'))
+      + `<p class="g-hint">${L('找不到这个开关？在扩展程序页面右上角打开「开发者模式」（旧版 Chrome 用这个）。', 'No such switch? Turn on “Developer mode” at the top right of the extensions page instead (older Chrome).', 'スイッチがない場合は、拡張機能ページ右上の「デベロッパー モード」をオン（古い Chrome）。')}</p>`,
+      MOCK.allow(), copyAddr('chrome', TM.chromeDetails) + copyAddr('edge', TM.edgeDetails), ' for-chromium'),
     step('<span class="for-chromium">3</span><span class="for-nochromium">2</span>', L('安装本脚本', 'Install this script', 'このスクリプトを入れる'),
-      L('点下面的按钮，在打开的页面点「安装」。', 'Click below, then “Install” on the page that opens.', '下のボタンを押し、開いたページで「インストール」。'),
+      V('ios', sub(L('用 Safari 点下面的「安装脚本」', 'In Safari, tap “Install script” below', 'Safari で下の「スクリプトを入れる」をタップ'),
+        L('点地址栏里的扩展图标 → Userscripts → 「安装」', 'Tap the extensions icon in the address bar → Userscripts → “Install”', 'アドレスバーの機能拡張アイコン → Userscripts →「インストール」'),
+        L('打开或刷新 iwara.tv，就能用了', 'Open or reload iwara.tv and you’re done', 'iwara.tv を開く（再読み込み）と使えます'))) +
+      `<span class="v-chrome v-edge v-firefox v-other">${sub(L('点下面黑色的「安装脚本」', 'Click the black “Install script” button below', '下の黒い「スクリプトを入れる」を押す'),
+        L('Tampermonkey 会打开一个安装页，点「安装」（Violentmonkey 是「确认安装」）', 'Tampermonkey opens an install page: click “Install” (Violentmonkey: “Confirm installation”)', 'Tampermonkey のインストール画面で「インストール」（Violentmonkey は「インストールを確認」）'),
+        L('打开或刷新 iwara.tv，就能用了', 'Open or reload iwara.tv and you’re done', 'iwara.tv を開く（再読み込み）と使えます'))}</span>`,
       MOCK.tminstall(v),
       `<a class="btn primary sm" href="${esc(latest.userscript.install)}">${L('安装脚本', 'Install script', 'スクリプトを入れる')}${ico('arrow', 13)}</a>`),
   ].join('');
@@ -166,7 +280,7 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
     step('1', L('打开附加组件页面', 'Open the add-on page', 'アドオンページを開く'),
       L('点「添加到 Firefox」。', 'Click “Add to Firefox”.', '「Firefox へ追加」を押します。'),
       MOCK.amo(),
-      ffReady ? `<a class="btn primary sm" href="${esc(ffHref)}" rel="noopener">${ff.channel === 'unlisted' ? L('安装 Firefox 版', 'Install for Firefox', 'Firefox 版を入れる') : L('前往 Firefox 附加组件', 'Go to Firefox Add-ons', 'Firefox アドオンへ')}${ico('arrow', 13)}</a>` : ''),
+      `<a class="btn primary sm ff-yes" id="ff-go" href="${esc(ffHref)}" rel="noopener">${ff.channel === 'unlisted' ? L('安装 Firefox 版', 'Install for Firefox', 'Firefox 版を入れる') : L('前往 Firefox 附加组件', 'Go to Firefox Add-ons', 'Firefox アドオンへ')}${ico('arrow', 13)}</a>`),
     step('2', L('确认添加', 'Confirm', '追加を確認'), L('弹窗里点「添加」。', 'Click “Add” in the prompt.', '表示された確認で「追加」。'), MOCK.ffprompt()),
     step('3', L('完成', 'Done', '完了'), L('以后由 Firefox 自动更新。', 'Firefox keeps it up to date from now on.', '以後は Firefox が自動で更新します。'), MOCK.ffdone(v)),
   ].join('');
@@ -185,7 +299,7 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   ].join('');
 
   return `<!doctype html>
-<html lang="zh-CN" data-lang="zh" data-device="desktop" data-os="desktop" data-browser="chromium" data-ff-ready="${ffReady ? 1 : 0}">
+<html lang="zh-CN" data-lang="zh" data-device="desktop" data-os="desktop" data-browser="chromium" data-vendor="chrome" data-ff-ready="${ffReady ? 1 : 0}" data-ff-channel="${esc(ff.channel)}" data-ff-id="${esc(ff.id)}" data-version="${v}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -276,6 +390,14 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   [data-os="ios"] a.for-ios { display: inline-flex !important; }
   [data-browser]:not([data-browser="chromium"]) .for-chromium { display: none !important; }
   [data-browser]:not([data-browser="chromium"]) .for-nochromium { display: inline !important; }
+  /* 按浏览器显示的商店、地址、示意图（html[data-vendor]，见页面脚本） */
+  :root .v-chrome, :root .v-edge, :root .v-firefox, :root .v-ios, :root .v-other { display: none; }
+  [data-vendor="chrome"] span.v-chrome, [data-vendor="edge"] span.v-edge, [data-vendor="firefox"] span.v-firefox, [data-vendor="ios"] span.v-ios, [data-vendor="other"] span.v-other { display: contents; }
+  [data-vendor="chrome"] a.v-chrome, [data-vendor="edge"] a.v-edge, [data-vendor="firefox"] a.v-firefox, [data-vendor="ios"] a.v-ios, [data-vendor="other"] a.v-other { display: inline-flex; }
+  [data-vendor="chrome"] .sx.v-chrome, [data-vendor="edge"] .sx.v-edge, [data-vendor="firefox"] .sx.v-firefox, [data-vendor="ios"] .sx.v-ios, [data-vendor="other"] .sx.v-other { display: block; }
+  [data-vendor="chrome"] .addr.v-chrome, [data-vendor="edge"] .addr.v-edge, [data-vendor="firefox"] .addr.v-firefox, [data-vendor="ios"] .addr.v-ios, [data-vendor="other"] .addr.v-other { display: flex; }
+  /* Firefox 版上架状态：构建时定一次，页面打开后向 AMO 再查一次 */
+  [data-ff-ready="0"] .ff-yes, [data-ff-ready="1"] .ff-no { display: none !important; }
   /* 手机上扩展版都装不了，只留油猴脚本 */
   [data-device="mobile"] .methods, [data-device="mobile"] #p-firefox, [data-device="mobile"] #p-chromium { display: none !important; }
 
@@ -410,9 +532,26 @@ ${demos.css}
   .g-head { display: flex; align-items: center; gap: 10px; }
   .g-head b { font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
   .g-n { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--mono); background: var(--inv); color: var(--inv-fg); }
-  .g-text { margin: 0; font-size: 14px; color: var(--fg-2); min-height: 3.2em; }
+  .g-text { margin: 0 0 4px; font-size: 14px; color: var(--fg-2); }
+  .g-sub { list-style: none; margin: 0; padding: 0; counter-reset: gs; display: grid; gap: 7px; }
+  .g-sub li { counter-increment: gs; position: relative; padding-left: 26px; line-height: 1.5; }
+  .g-sub li::before { content: counter(gs); position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    font: 600 10.5px/1 var(--mono); color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line-2); }
+  .g-hint { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg-2); font-size: 12.5px; color: var(--fg-3); }
+  .addr { width: 100%; flex-direction: column; gap: 8px; }
+  .addr code { display: block; white-space: normal; word-break: break-all; padding: 6px 8px; font-size: 12px; }
+  /* .g-act 里的按钮是 flex: 1，放进竖排的 .addr 会被压扁（2026-12-01 用户：「复制地址按钮好小」）：这里固定高度、撑满宽度 */
+  .g-act .addr .btn { flex: none; width: 100%; height: 36px; justify-content: center; gap: 6px; }
+  .copy-addr .ok-ic { display: none; } .copy-addr.done .ok-ic { display: grid; color: var(--ok); } .copy-addr.done .cp-ic { display: none; }
   .g-act { display: flex; gap: 8px; flex-wrap: wrap; }
-  .g-step .mock { margin-top: auto; }
+  .g-act { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+  .g-act .btn { flex: 1; justify-content: center; }
+  /* 同一行的卡片：示意图、标题、说明、按钮各自对齐（示意图高度不一样时标题也在同一条线上） */
+  @supports (grid-template-rows: subgrid) {
+    .g-step { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-content: start; }
+    .g-step .shot { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+    .g-act { margin-top: 0; align-self: end; }
+  }
   code { font: 12.5px/1.4 var(--mono); background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
   .g-foot { margin: 16px 0 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--fg-3); }
   .hash { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px 2px 2px 10px; background: var(--bg); }
@@ -422,54 +561,144 @@ ${demos.css}
   .copy:hover { color: var(--fg); background: var(--bg-2); }
   .copy .ok-ic { display: none; } .copy.done .ok-ic { display: grid; color: var(--ok); } .copy.done .cp-ic { display: none; }
 
-  /* 示意图：照真实界面的布局和用语画，颜色跟随页面深浅色 */
-  .mock { border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg); overflow: hidden; font-size: 12.5px; line-height: 1.35; color: var(--fg); user-select: none; -webkit-user-select: none; }
-  .m-bar { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
-  .m-bar > i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-3); flex: none; }
-  .m-url { margin-left: 6px; flex: 1; min-width: 0; height: 16px; padding: 0 8px; border-radius: 5px; background: var(--bg); color: var(--fg-3); font: 10.5px/16px var(--mono); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .m-body { padding: 12px; }
-  .m-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .m-row img { border-radius: 6px; flex: none; }
-  .m-wrap { flex-wrap: wrap; gap: 8px; }
-  .m-gap { margin-bottom: 10px; }
-  .m-grow { flex: 1; min-width: 0; }
-  .m-grow b, .m-row > b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .m-row > b.m-wrapt { white-space: normal; }
-  .m-grow small { display: block; color: var(--fg-3); font-size: 11px; }
-  .m-small { color: var(--fg-2); font-size: 11.5px; white-space: nowrap; }
-  .m-list { display: flex; flex-direction: column; padding: 4px 12px; }
-  .m-list > .m-row:first-child { padding: 8px 0; }
-  .m-line { border-top: 1px solid var(--line); padding: 8px 0; }
-  .m-dim { opacity: .55; }
-  .m-sel { width: 54px; height: 16px; border-radius: 4px; background: var(--bg-3); }
-  .m-btn { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--bg-3); color: var(--fg); }
-  .m-btn.pri { background: var(--cr); color: var(--cr-fg); }
-  .m-btn.ff { background: var(--ffb); color: var(--ffb-fg); }
-  .m-btn.out { background: none; border: 1px solid var(--line-2); color: var(--cr); font-weight: 500; }
-  .m-btn.m-dimbtn { opacity: .5; }
-  .m-btns { gap: 8px; margin-top: 2px; }
-  .m-end { justify-content: flex-end; }
-  .m-tog { position: relative; flex: none; width: 28px; height: 14px; border-radius: 999px; background: var(--line-3); }
-  .m-tog::after { content: ""; position: absolute; top: -2px; left: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--fg-3); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .m-tog.on { background: color-mix(in srgb, var(--cr) 45%, transparent); }
-  .m-tog.on::after { left: 12px; background: var(--cr); }
-  .m-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--fg-2); flex: none; }
-  .m-tm { flex: none; width: 28px; height: 28px; border-radius: 7px; background: #1d1d1d; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .m-tm i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
-  .m-tmhead { display: flex; align-items: center; gap: 8px; margin: -12px -12px 12px; padding: 8px 12px; background: #1d1d1d; color: #eee; }
-  .m-tmhead .m-tm { width: 20px; height: 20px; padding-bottom: 5px; gap: 3px; box-shadow: none; }
-  .m-tmhead .m-tm i { width: 5px; height: 5px; }
-  .m-tmhead small { margin-left: auto; color: #999; font-size: 11px; }
-  .m-pop { box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); }
-  .m-ul { margin: 0 0 12px; padding: 0 0 0 16px; color: var(--fg-2); font-size: 11.5px; }
-  .m-ul li + li { margin-top: 3px; }
-  .m-files .m-row { padding: 5px 0; gap: 8px; color: var(--fg-2); font: 11.5px/1.3 var(--mono); }
-  .m-files .m-row b { color: var(--fg); font-family: var(--sans); }
-  .m-files .m-sub { padding-left: 22px; }
-  .hl { position: relative; box-shadow: 0 0 0 2px var(--hl), 0 0 0 6px color-mix(in srgb, var(--hl) 25%, transparent); animation: ring 2.2s var(--ease) infinite; }
-  .m-line.hl-row { padding: 8px 6px !important; border-top-color: transparent; }
-  .m-line.hl-row + .m-line { border-top-color: transparent; }
-  .hl-row { margin: 0 -6px; padding: 5px 6px !important; border-radius: 6px; background: color-mix(in srgb, var(--hl) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl) 50%, transparent); }
+  /* 示意图：别的软件的真实样子（固定浅色、系统字体），放在「画面」区里，不可交互 */
+  .shot { position: relative; margin: 0 0 6px; padding: 30px 14px 14px; border-radius: 10px; border: 1px solid var(--line); overflow: hidden;
+    background-color: var(--bg-2); background-image: radial-gradient(var(--line-2) 1px, transparent 1px); background-size: 12px 12px;
+    pointer-events: none; user-select: none; -webkit-user-select: none; cursor: default; }
+  .shot-tag { position: absolute; top: 8px; left: 10px; display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 7px; border-radius: 999px;
+    font: 500 11px/1 var(--sans); color: var(--fg-3); background: var(--bg); border: 1px solid var(--line); }
+  .sx { --sx-font: "Segoe UI", system-ui, -apple-system, Roboto, "Microsoft YaHei", "PingFang SC", "Hiragino Sans", "Meiryo", sans-serif;
+    font: 400 11px/1.35 var(--sx-font); color: #1f1f1f; background: #fff; border-radius: 7px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 10px 24px -12px rgba(0,0,0,.45); transform: rotate(-.4deg); }
+  .sx b { font-weight: 600; }
+  .sx small { display: block; color: #5f6368; font-size: 10px; }
+  .sx img { border-radius: 4px; flex: none; display: block; }
+  .sx svg { flex: none; display: block; }
+  .sx-grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sx-grow b, .sx-grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 浏览器外框 */
+  .sx-strip { display: flex; align-items: flex-end; gap: 4px; height: 26px; padding: 0 0 0 8px; background: #dfe3e8; }
+  .sx-tab { display: flex; align-items: center; gap: 6px; height: 21px; max-width: 62%; min-width: 0; padding: 0 10px; border-radius: 7px 7px 0 0; background: #fff; font-size: 10.5px; }
+  .sx-tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sx-plus { align-self: center; color: #5f6368; font-size: 13px; line-height: 1; padding: 0 4px; }
+  .sx-wc { margin-left: auto; align-self: stretch; display: flex; }
+  .sx-wc i { width: 22px; position: relative; }
+  .sx-wc i::before, .sx-wc i::after { content: ""; position: absolute; left: 50%; top: 50%; }
+  .sx-wc .min::before { width: 8px; height: 1px; background: #444; transform: translate(-50%, -50%); }
+  .sx-wc .max::before { width: 6px; height: 6px; border: 1px solid #444; transform: translate(-50%, -50%); }
+  .sx-wc .cls::before, .sx-wc .cls::after { width: 9px; height: 1px; background: #444; transform: translate(-50%, -50%) rotate(45deg); }
+  .sx-wc .cls::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .sx-tool { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; background: #fff; border-bottom: 1px solid #e3e3e3; color: #5f6368; }
+  .sx-navs { display: flex; gap: 7px; }
+  .sx-omni { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; height: 18px; padding: 0 8px; border-radius: 999px; background: #eef1f4; color: #1f1f1f; font-size: 10.5px; }
+  .sx-omni span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sx-fav { flex: none; width: 11px; height: 11px; border-radius: 3px; background: #9aa0a6; }
+  .sx-fav.tm { background: #111; border-radius: 2px; }
+  .sx-fav.cr { border-radius: 50%; background: conic-gradient(#ea4335 0 33%, #fbbc04 0 66%, #34a853 0); box-shadow: inset 0 0 0 3px transparent; position: relative; }
+  .sx-fav.cr::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #4285f4; box-shadow: 0 0 0 1px #fff; }
+  .sx-fav.amo { border-radius: 50%; background: linear-gradient(135deg, #ff9500, #e31587 70%, #7542e5); }
+  .sx-fav.puz { background: #5b5b66; border-radius: 2px; }
+  .sx-page { position: relative; background: #fff; }
+  .sx-ff .sx-strip { background: #f0f0f4; }
+  .sx-ff .sx-tab { border-radius: 4px; height: 20px; margin-bottom: 3px; box-shadow: 0 0 2px rgba(0,0,0,.25); }
+  .sx-ff .sx-tool { background: #f9f9fb; border-bottom-color: #e0e0e6; color: #5b5b66; }
+  .sx-ff .sx-omni { background: #f0f0f4; border-radius: 4px; }
+  /* 标注：要点的地方 = 橙红色圈 + 鼠标指针（像教程截图，不像本页的按钮） */
+  .sx-tap { position: relative; display: inline-flex; flex: none; border-radius: 6px; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff5a1f; animation: sxPulse 2.4s ease-in-out infinite; }
+  .sx-tap.blk { display: flex; }
+  .sx-cur { position: absolute; right: -9px; bottom: -14px; z-index: 2; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  @keyframes sxPulse { 0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff5a1f; } 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ff5a1f, 0 0 0 9px rgba(255,90,31,.18); } }
+  /* tampermonkey.net */
+  .sx-tm { flex: none; width: 18px; height: 18px; border-radius: 4px; background: #111; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 4px; }
+  .sx-tm i { width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+  .sx-tm.lg { width: 28px; height: 28px; border-radius: 6px; gap: 4px; padding-bottom: 6px; } .sx-tm.lg i { width: 7px; height: 7px; }
+  .sx-tm.sm { width: 14px; height: 14px; padding-bottom: 3px; } .sx-tm.sm i { width: 4px; height: 4px; }
+  .tmw-hdr { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; background: #00485b; color: #fff; font: 600 12.5px/1 Lato, Arial, sans-serif; }
+  .tmw-hdr .sx-tm { background: #fff; } .tmw-hdr .sx-tm i { background: #00485b; }
+  .tmw-hdr sup { font-size: 7px; }
+  .tmw-nav { height: 9px; background: #000; display: flex; justify-content: flex-end; gap: 3px; padding: 0 10px; }
+  .tmw-nav i { width: 22px; height: 6px; margin-top: 3px; background: #333; }
+  .tmw-body { padding: 8px 10px 12px; background: #eeeeed; font-family: Lato, Arial, sans-serif; }
+  .tmw-dl { height: 16px; padding: 0 6px; background: #444; color: #fff; font-size: 9.5px; font-weight: 600; line-height: 16px; }
+  .tmw-tile { display: flex; align-items: center; gap: 8px; padding: 9px 8px; background: #ddd; }
+  .tmw-tile small { color: #555; }
+  .tmw-btn { display: inline-flex; align-items: center; height: 24px; padding: 0 12px; border-radius: 2px; background: #4caf50; color: #fff; font-size: 11px; white-space: nowrap; }
+  /* chrome://extensions（Material 3） */
+  .crx-top { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; background: #fff; border-bottom: 1px solid #e3e3e3; color: #1f1f1f; }
+  .crx-top b { font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .crx-dev { color: #444746; font-size: 10.5px; white-space: nowrap; }
+  .crx-card { margin: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px #e3e3e3; padding: 0 10px; }
+  .crx-row { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
+  .crx-line { border-top: 1px solid #e8eaed; }
+  .crx-target { font-weight: 600; }
+  .crx-dim { color: #80868b; }
+  .crx-sel { width: 46px; height: 14px; border-radius: 4px; background: #f1f3f4; }
+  .crx-ghost { height: 34px; margin: 8px; border-radius: 8px; background: #f8f9fa; box-shadow: 0 0 0 1px #eceef0; }
+  .crx-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px 12px; flex-wrap: wrap; }
+  .crx-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid #c4c7c5; color: #0b57d0; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+  .crx-ext { margin: 8px; padding: 8px 10px 4px; border-radius: 8px; box-shadow: 0 0 0 1px #e3e3e3; }
+  .crx-ver { color: #5f6368; font-weight: 400; margin-left: 4px; }
+  .crx-foot { margin-top: 4px; border-top: 1px solid #e8eaed; gap: 10px; }
+  .crx-link { color: #0b57d0; font-weight: 500; }
+  .crx-rl { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #444746; }
+  .cr-tog { position: relative; flex: none; display: inline-block; width: 26px; height: 15px; border-radius: 999px; border: 1.5px solid #747775; background: #e3e3e3; box-sizing: border-box; }
+  .cr-tog i { position: absolute; top: 2.5px; left: 2.5px; width: 7px; height: 7px; border-radius: 50%; background: #747775; }
+  .cr-tog.on { background: #0b57d0; border-color: #0b57d0; }
+  .cr-tog.on i { left: auto; right: 1.5px; top: 1.5px; width: 9px; height: 9px; background: #fff; }
+  /* Tampermonkey 安装页 */
+  .tmi-hdr { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; background: #333; color: #fff; font-size: 11px; }
+  .tmi-hdr .sx-tm { background: #fff; } .tmi-hdr .sx-tm i { background: #333; }
+  .tmi-hdr sup { font-size: 7px; } .tmi-hdr small { color: #bbb; margin-left: 2px; }
+  .tmi-body { padding: 8px 10px 12px; font-family: Arial, var(--sx-font); }
+  .tmi-h { font-size: 10px; color: #666; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #ddd; }
+  .tmi-name { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .tmi-name b { font-size: 12.5px; }
+  .tmi-btns { display: flex; gap: 8px; }
+  .tmi-btn { display: inline-flex; align-items: center; height: 22px; padding: 0 12px; border-radius: 3px; border: 1px solid #b5b5b5; background: linear-gradient(#fafafa, #e6e6e6); color: #222; font-size: 11px; white-space: nowrap; }
+  /* addons.mozilla.org */
+  .amo-hdr { display: flex; align-items: baseline; gap: 6px; height: 28px; padding: 0 10px; background: #20123a; color: #fff; font-family: Inter, var(--sx-font); }
+  .amo-hdr b { font-size: 12px; font-weight: 800; letter-spacing: .02em; line-height: 28px; } .amo-hdr small { color: #fff; opacity: .8; font-size: 8.5px; }
+  .amo-card { padding: 10px 10px 14px; background: #fff; font-family: Inter, var(--sx-font); }
+  .amo-name { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .amo-name b { font-size: 14px; font-weight: 400; color: #333; }
+  .amo-btn { flex: 1; display: flex; justify-content: center; align-items: center; height: 26px; border-radius: 4px; background: #0060df; color: #fff; font-size: 11px; }
+  /* Firefox 的添加弹窗、附加组件管理器 */
+  .sx-dim .sx-page { min-height: 118px; background: repeating-linear-gradient(#fff 0 14px, #f4f4f6 14px 22px); }
+  .ffp { position: absolute; top: 2px; left: 22px; right: 12px; padding: 10px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.28); font-family: var(--sx-font); }
+  .ffp-h { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; } .ffp-h b { font-size: 11.5px; }
+  .ffp ul { margin: 0 0 10px; padding-left: 14px; color: #5b5b66; font-size: 10px; }
+  .ffp-btns { display: flex; justify-content: flex-end; gap: 6px; }
+  .ff-btn { display: inline-flex; align-items: center; height: 22px; padding: 0 12px; border-radius: 4px; background: #e9e9ed; color: #15141a; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+  .ff-btn.pri { background: #0061e0; color: #fff; }
+  .ffa { padding: 10px; background: #f9f9fb; }
+  .ffa-h { font-size: 12.5px; margin-bottom: 8px; color: #15141a; }
+  .ffa-card { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 4px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .ff-tog { position: relative; flex: none; width: 26px; height: 14px; border-radius: 999px; background: #8f8f9d; }
+  .ff-tog i { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  .ff-tog.on { background: #0061e0; } .ff-tog.on i { left: 14px; }
+  /* Chrome 应用商店 / Edge 加载项 / App Store */
+  .sx-fav.edge { border-radius: 50%; background: conic-gradient(from 200deg, #0c59a4, #1fb3ec, #50e5a0, #0c59a4); }
+  .cws-hdr { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-bottom: 1px solid #e3e3e3; color: #444746; font-size: 11.5px; }
+  .cws-hdr b { color: #1f1f1f; font-weight: 500; }
+  .cws-item { display: flex; align-items: center; gap: 9px; padding: 14px 10px 16px; }
+  .cws-item small { color: #5f6368; }
+  .cws-btn { display: inline-flex; align-items: center; height: 26px; padding: 0 13px; border-radius: 999px; background: #0b57d0; color: #fff; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .eds-hdr { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; background: #f3f3f3; color: #424242; font-size: 11.5px; }
+  .eds-hdr b { color: #242424; font-weight: 600; }
+  .eds-btn { display: inline-flex; align-items: center; height: 26px; padding: 0 18px; border-radius: 4px; background: #0f6cbd; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .sx-ios { max-width: 260px; margin: 0 auto; border-radius: 16px; font-family: -apple-system, system-ui, "PingFang SC", sans-serif; transform: none; }
+  .ios-bar { display: flex; justify-content: space-between; align-items: center; height: 24px; padding: 0 16px; font-size: 10.5px; font-weight: 600; }
+  .ios-dots { display: flex; gap: 2px; } .ios-dots i { width: 4px; height: 7px; border-radius: 1px; background: #111; }
+  .ios-app { display: flex; align-items: center; gap: 10px; padding: 12px 14px 18px; }
+  .ios-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(#3f4652, #1d2128); color: #fff; font: 700 13px/1 ui-monospace, monospace; }
+  .ios-btn { display: inline-flex; align-items: center; height: 24px; padding: 0 16px; border-radius: 999px; background: #eef1f6; color: #007aff; font-size: 11.5px; font-weight: 700; }
+  /* Windows 资源管理器 */
+  .sx-ex .ex-title { display: flex; align-items: center; gap: 6px; height: 26px; padding-left: 10px; background: #eef3f9; font-size: 10.5px; }
+  .ex-addr { display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px; background: #f9f9f9; border-bottom: 1px solid #e5e5e5; color: #555; }
+  .ex-path { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border: 1px solid #d6d6d6; border-radius: 4px; background: #fff; color: #1f1f1f; font-size: 10px; overflow: hidden; white-space: nowrap; }
+  .ex-list { padding: 4px 6px 8px; }
+  .ex-row { display: flex; align-items: center; gap: 7px; height: 20px; padding: 0 6px; font-size: 10.5px; }
+  .ex-dir { flex: none; width: 13px; height: 10px; border-radius: 1px 2px 2px 2px; background: #f8c94a; box-shadow: inset 0 3px 0 #f3b63a; }
+  .ex-js { flex: none; width: 10px; height: 12px; border-radius: 1px; background: #fff; box-shadow: inset 0 0 0 1px #9aa0a6; }
   @keyframes ring { 0%, 100% { box-shadow: 0 0 0 2px var(--hl), 0 0 0 4px color-mix(in srgb, var(--hl) 30%, transparent); } 50% { box-shadow: 0 0 0 2px var(--hl), 0 0 0 8px color-mix(in srgb, var(--hl) 8%, transparent); } }
 
   /* faq */
@@ -544,6 +773,7 @@ ${demos.css}
     .g-step { padding: 16px; }
     .g-text { min-height: 0; }
     .g-act .btn { flex: 1; height: 44px; }
+    .g-act .addr .btn { height: 44px; }
     .faq summary { padding: 18px 2px; font-size: 15px; min-height: 56px; }
     .menu { position: fixed; left: auto; right: 12px; top: calc(var(--hdr) + 6px); }
     footer { margin-top: 88px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -656,7 +886,7 @@ ${demos.css}
         </button>
         <button class="method${ffReady ? ' is-rec' : ''}" type="button" role="tab" id="m-firefox" aria-controls="p-firefox" aria-selected="false" data-m="firefox">
           <span class="mg">${ico('firefox', 18)}</span><b>${L('Firefox 版', 'Firefox add-on', 'Firefox 版')}<span class="rec">${L('推荐', 'Recommended', 'おすすめ')}</span></b>
-          <small>${ffReady ? `<i class="dot ok"></i>${L('自动更新 · 不用脚本管理器', 'Auto-updates · no manager needed', '自動更新・管理ツール不要')}` : `<i class="dot wait"></i>${L('审核中，即将上架', 'In review, coming soon', '審査中・まもなく公開')}`}</small>
+          <small class="ff-yes"><i class="dot ok"></i>${L('自动更新 · 不用脚本管理器', 'Auto-updates · no manager needed', '自動更新・管理ツール不要')}</small><small class="ff-no"><i class="dot wait"></i>${L('审核中，即将上架', 'In review, coming soon', '審査中・まもなく公開')}</small>
         </button>
         <button class="method" type="button" role="tab" id="m-chromium" aria-controls="p-chromium" aria-selected="false" data-m="chromium">
           <span class="mg">${ico('chrome', 18)}</span><b>${L('Chrome 手动安装', 'Chrome, by hand', 'Chrome 手動導入')}</b>
@@ -671,7 +901,10 @@ ${demos.css}
       </div>
 
       <div class="mpanel" id="p-firefox" role="tabpanel" aria-labelledby="m-firefox" hidden>
-        ${ffReady ? '' : `<div class="notice"><i class="dot wait"></i><span>${L('Firefox 版还在 Mozilla 审核中。现在可以先用油猴脚本，同样会自动更新。', 'The Firefox add-on is still in review at Mozilla. Use the userscript meanwhile — it updates itself too.', 'Firefox 版は Mozilla で審査中です。それまではユーザースクリプトをどうぞ（自動更新されます）。')}</span><button class="btn sm" type="button" data-goto="script">${L('改用油猴脚本', 'Use the userscript', 'スクリプト版にする')}${ico('arrow', 13)}</button></div>`}
+        <div class="notice ff-no"><i class="dot wait"></i><span>${L('Firefox 版还在 Mozilla 审核中。现在可以先用油猴脚本，同样会自动更新。', 'The Firefox add-on is still in review at Mozilla. Use the userscript meanwhile — it updates itself too.', 'Firefox 版は Mozilla で審査中です。それまではユーザースクリプトをどうぞ（自動更新されます）。')}</span><button class="btn sm" type="button" data-goto="script">${L('改用油猴脚本', 'Use the userscript', 'スクリプト版にする')}${ico('arrow', 13)}</button></div>
+        <div class="notice ff-yes" id="ff-ver"${ff.storeVersion ? '' : ' hidden'}><i class="dot ok"></i><span>${ff.storeVersion ? ffVerNote(ff.storeVersion, latest.version) : ''}</span></div>
+        <template id="ff-ver-old">${ffVerNote('0', '1').replaceAll('v0', 'v{s}').replaceAll('v1', 'v{l}')}</template>
+        <template id="ff-ver-same">${ffVerNote('1', '1').replaceAll('v1', 'v{s}')}</template>
         <ol class="guide">${firefoxSteps}
         </ol>
       </div>
@@ -824,18 +1057,21 @@ ${demos.css}
   d.dataset.device = os === 'desktop' ? 'desktop' : 'mobile';
   d.dataset.os = os;
   d.dataset.browser = os !== 'desktop' ? os : firefox ? 'firefox' : chromium ? 'chromium' : 'other';
-  const ffReady = d.dataset.ffReady === '1';
-  const rec = os === 'desktop' && firefox && ffReady ? 'firefox' : 'script';
+  // 第 1 步给哪个商店：Android 上用 Firefox 装 Tampermonkey；Brave / Opera 等也走 Chrome 应用商店
+  d.dataset.vendor = os === 'ios' ? 'ios' : os === 'android' ? 'firefox' : firefox ? 'firefox' : ua.includes('Edg/') ? 'edge' : chromium ? 'chrome' : 'other';
+  const recFor = () => (os === 'desktop' && firefox && d.dataset.ffReady === '1' ? 'firefox' : 'script');
+  let rec = recFor();
   const NAME = os === 'ios' ? 'iPhone / iPad' : os === 'android' ? 'Android'
     : firefox ? 'Firefox' : ua.includes('Edg/') ? 'Edge' : ua.includes('OPR/') ? 'Opera' : chromium ? 'Chrome' : ua.includes('Safari/') ? 'Safari' : '';
   const span = (t) => '<span data-l="zh">' + t[0] + '</span><span data-l="en">' + t[1] + '</span><span data-l="ja">' + t[2] + '</span>';
-  if (NAME) {
+  const paintDetect = () => { if (NAME) {
     const what = rec === 'firefox' ? ['Firefox 版', 'the Firefox add-on', 'Firefox 版'] : ['油猴脚本', 'the userscript', 'ユーザースクリプト'];
     $('#detect').innerHTML = '<i class="dot ok"></i>' + span([
       '检测到 ' + NAME + '，推荐' + what[0] + '，装好后自动更新',
       NAME + ' detected — we suggest ' + what[1] + ', which updates itself',
       NAME + ' を検出：' + what[2] + 'がおすすめ（自動更新）']);
-  }
+  } };
+  paintDetect();
 
   // ── 安装方式切换 ──
   const methods = $$('.method');
@@ -844,8 +1080,9 @@ ${demos.css}
     methods.forEach((b) => { const on = b.dataset.m === m; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
     Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== m; });
   };
+  let userPicked = false;
   methods.forEach((b, i) => {
-    b.addEventListener('click', () => pick(b.dataset.m));
+    b.addEventListener('click', () => { userPicked = true; pick(b.dataset.m); });
     b.addEventListener('keydown', (e) => {
       const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (k) { e.preventDefault(); pick(methods[(i + k + methods.length) % methods.length].dataset.m, true); }
@@ -853,6 +1090,29 @@ ${demos.css}
   });
   $$('[data-goto]').forEach((b) => b.addEventListener('click', () => { pick(b.dataset.goto); $('#install').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }));
   pick(rec);
+
+  // ── Firefox 版上架状态：每次打开页面向 AMO 查一次（公开接口，不带 Cookie），上架了就切成「可安装」，并比对商店里的版本 ──
+  // 查不到（离线、被拦）就保持构建时的状态
+  if (d.dataset.ffChannel === 'listed') {
+    const cmp = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let i = 0; i < Math.max(x.length, y.length); i++) { const k = (+x[i] || 0) - (+y[i] || 0); if (k) return k; } return 0; };
+    fetch('https://addons.mozilla.org/api/v5/addons/addon/' + encodeURIComponent(d.dataset.ffId) + '/', { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => {
+        if (!a || a.status !== 'public' || a.is_disabled || !/^[a-z0-9_-]+$/i.test(a.slug || '')) return;
+        d.dataset.ffReady = '1';
+        $('#m-firefox').classList.add('is-rec');
+        $('#ff-go').href = 'https://addons.mozilla.org/firefox/addon/' + a.slug + '/';
+        const sv = a.current_version && a.current_version.version, lv = d.dataset.version;
+        if (sv && /^[0-9.]+$/.test(sv)) {
+          const box = $('#ff-ver');
+          box.querySelector('span').innerHTML = $(cmp(sv, lv) < 0 ? '#ff-ver-old' : '#ff-ver-same').innerHTML.split('{s}').join(sv).split('{l}').join(lv);
+          box.hidden = false;
+        }
+        const next = recFor();
+        if (next !== rec) { rec = next; paintDetect(); if (!userPicked) pick(rec); }
+      })
+      .catch(() => {});
+  }
 
   // ── 手机底部安装栏：首屏按钮滚出后出现，到了安装区收起 ──
   // 演示窗口在屏幕上时也收起，免得挡住窗口底部
@@ -875,6 +1135,9 @@ ${demos.css}
   }
 
   // ── 复制校验值 ──
+  $$('[data-copy-text]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copyText); b.classList.add('done'); setTimeout(() => b.classList.toggle('done', false), 1500); } catch (e) {}
+  }));
   $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('#' + b.dataset.copy).textContent.trim()); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1500); } catch (e) {}
   }));
