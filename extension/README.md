@@ -69,7 +69,7 @@ hero 下面是更新日志，内容在 `tool/release-changelog.mjs` 的 `CHANGEL
 
 1. 改 `src/00-header.txt` 的 `@version`。
 2. `npm run build:ext`：构建自带的检查必须全过，最后一行确认版本号。
-3. 校验 Firefox 包：`npx web-ext@8 lint --source-dir extension/dist-firefox`（自分发时加 `--self-hosted`，否则 `update_url` 会报错）。现状是 0 errors、18 warnings，都是已知项（见下面「给审核的说明」）。
+3. 校验 Firefox 包：`npx web-ext@8 lint --source-dir extension/dist-firefox`（自分发时加 `--self-hosted`，否则 `update_url` 会报错）。现状是 0 errors、27 warnings（我们的脚本 22 条 innerHTML，全是插 SVG 图标；Milkdown 内核 4 条 innerHTML + 1 条 Function），都是已知项（见下面「给审核的说明」）。
    再把源码包解压到一个空目录，照 `SOURCE-BUILD.md` 执行 `npm ci && node build-extension.mjs --build`，确认退出码为 0，生成的 `extension/dist-firefox/` 和 firefox 包里的文件逐字节相同。审核员就是这么重建的，构建报错会被退回。
    商品页文案和隐私政策见 [AMO-LISTING.md](AMO-LISTING.md)。
 4. Firefox（二选一）：

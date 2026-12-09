@@ -116,6 +116,7 @@ export const CHANGELOG = [
       ] },
       { icon: 'spark', name: L('其他', 'Also', 'そのほか'), items: [
         L('视频、图片简介按 Markdown 显示：加粗、链接、列表照作者写的样子排', 'Video and image descriptions render as Markdown, so bold text, links and lists look the way the creator wrote them', '動画・画像の説明を Markdown で表示。太字やリンク、リストが投稿者の書いたとおりに'),
+        L('创作工作台：文件还没传完就套模板，会停在上传这一步等它传完，不会再提示「N 处填空未填」', 'Creator studio: applying a template before your file finishes uploading now waits on the upload step instead of warning about unfilled blanks', 'クリエイタースタジオ：ファイルのアップロード中にテンプレートを適用しても、アップロードの手順で待つようになり、「空欄が未入力」と出なくなりました'),
         L('Windows 上打开油猴的脚本编辑器不再卡住整台电脑（编辑器内核拆成了单独文件）', 'On Windows, opening the script in Tampermonkey’s editor no longer freezes the whole computer (the editor core now ships as its own file)', 'Windows で Tampermonkey のエディターを開いても PC が固まらなくなりました（エディター本体を別ファイルに分離）'),
       ] },
     ],
