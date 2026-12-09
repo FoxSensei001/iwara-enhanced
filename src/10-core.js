@@ -40,6 +40,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 键盘事件真正落在哪个元素上。我们的 Markdown 编辑器、工作台在影子 DOM 里，挂在 window / document 上的监听
+// 拿到的 e.target 和 document.activeElement 都只是影子宿主（一个普通 div），按它判断「是不是在打字」永远是否，
+// 全局快捷键就会吞掉输入框里的字（数字被播放器拿去跳进度、「/」被拿去聚焦搜索框）。全局快捷键一律用这两个判断
+const keyTarget = (e) => { const n = (e.composedPath && e.composedPath()[0]) || e.target; return n && n.nodeType === 3 ? n.parentElement : n; };
+const isTypingIn = (el) => !!el && el.nodeType === 1 && (el.isContentEditable ||
+  (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(el.type || '')));
 
 // ── 本地存储（都放在站点自己的 localStorage 里，键带前缀）─────────────────
 const store = {

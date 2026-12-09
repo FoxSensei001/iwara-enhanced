@@ -316,6 +316,10 @@
     c.el.append(ui.flash, ui.toast, ui.chrome);
     // 底栏里的点击不往外冒：不让站点 / video.js 当成点了画面
     for (const ev of ['click', 'dblclick']) ui.chrome.addEventListener(ev, (e) => e.stopPropagation());
+    // 站点播放器自己在 .video-js 上监听滚轮调音量（每格 10%，并拦掉页面滚动），底栏挂在 .video-js 里也被它管着：
+    // 鼠标停在底栏上滚轮，页面不动、音量往下掉。在底栏这一层截住冒泡，不 preventDefault，页面照常滚；
+    // 音量按钮上的滚轮（ui.vol 自己的监听）在子元素上，先于这里执行，不受影响
+    ui.chrome.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
 
     // 进度条：悬停出时间，按下即跳，拖动时画面跟着走（节流，网络流每次跳都要重新缓冲）
     const frac = (e) => { const r = ui.track.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
@@ -829,7 +833,8 @@
   const keepsArrows = (el) => !!el && el.nodeType === 1 && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
     !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, [role=menu], [role=listbox], [role=dialog]'));
   function onKeyDown(e) {
-    if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || keepsArrows(e.target)) return;
+    const tg = keyTarget(e); // 不用 e.target：评论框在影子 DOM 里，e.target 只是宿主，数字会被拿去跳进度
+    if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || isTypingIn(tg) || keepsArrows(tg)) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       e.stopImmediatePropagation(); // 站点原来那份（播放器有焦点时跳 5 秒）不再执行
@@ -839,12 +844,12 @@
     }
     if (e.shiftKey) return;
     const c = cur, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const inPlayer = !!(c.wrap && e.target.closest && e.target.closest('.videoPlayer, .video-js'));
-    const onPage = e.target === document.body || e.target === document.documentElement;
+    const inPlayer = !!(c.wrap && tg && tg.closest && tg.closest('.videoPlayer, .video-js'));
+    const onPage = tg === document.body || tg === document.documentElement;
     let act = null;
     if (k === 't' && canWide()) act = () => { setWide(!wide); if (c.ui) vpNote(c, onOff(t('vp_wide'), wide)); };
     else if (!c.ui) act = null;
-    else if (k === 'k' || (k === ' ' && (onPage || (inPlayer && !e.target.closest('button'))))) act = () => togglePlay(c);
+    else if (k === 'k' || (k === ' ' && (onPage || (inPlayer && !tg.closest('button'))))) act = () => togglePlay(c);
     else if (k === 'm') act = () => toggleMute(c);
     else if (k === 'f') act = () => toggleFs(c);
     else if (/^[0-9]$/.test(k)) act = () => { const d = c.p.duration(); if (d > 0) { c.p.currentTime(d * +k / 10); poke(c); } };

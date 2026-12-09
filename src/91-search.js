@@ -1180,8 +1180,7 @@ document.addEventListener('submit', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || site.isOff('search')) return;
-  const a = document.activeElement;
-  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  if (isTypingIn(keyTarget(e))) return; // 不用 document.activeElement：影子 DOM 里的编辑器只会给出宿主
   const target = [document.querySelector('.iwe-sp-input'), document.querySelector('.header__search.iwe-hs input[name=query]')].find((el) => el && el.offsetParent);
   if (!target) return;
   e.preventDefault();

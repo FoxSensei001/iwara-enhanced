@@ -76,6 +76,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 键盘事件真正落在哪个元素上。我们的 Markdown 编辑器、工作台在影子 DOM 里，挂在 window / document 上的监听
+// 拿到的 e.target 和 document.activeElement 都只是影子宿主（一个普通 div），按它判断「是不是在打字」永远是否，
+// 全局快捷键就会吞掉输入框里的字（数字被播放器拿去跳进度、「/」被拿去聚焦搜索框）。全局快捷键一律用这两个判断
+const keyTarget = (e) => { const n = (e.composedPath && e.composedPath()[0]) || e.target; return n && n.nodeType === 3 ? n.parentElement : n; };
+const isTypingIn = (el) => !!el && el.nodeType === 1 && (el.isContentEditable ||
+  (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(el.type || '')));
 
 // ── 本地存储（都放在站点自己的 localStorage 里，键带前缀）─────────────────
 const store = {
@@ -6607,8 +6613,7 @@ document.addEventListener('submit', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || site.isOff('search')) return;
-  const a = document.activeElement;
-  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  if (isTypingIn(keyTarget(e))) return; // 不用 document.activeElement：影子 DOM 里的编辑器只会给出宿主
   const target = [document.querySelector('.iwe-sp-input'), document.querySelector('.header__search.iwe-hs input[name=query]')].find((el) => el && el.offsetParent);
   if (!target) return;
   e.preventDefault();
@@ -10995,7 +11000,7 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
       if (s.closed || (iweImageViewer && iweImageViewer.isOpen && iweImageViewer.isOpen())) return;
       if (document.querySelector('.iwe-tr-menu.open')) return; // 翻译的语言菜单开着：键盘归它（Esc 只关菜单），见 98-translate.js
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-      else if (s.pager && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) {
+      else if (s.pager && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !isTypingIn(keyTarget(e))) {
         e.preventDefault(); s.pager.go(s.galleryAt + (e.key === 'ArrowLeft' ? -1 : 1));
       } else if (e.key === 'Tab') trapFocus(e, s.panel);
     };
@@ -16009,6 +16014,10 @@ site.register('subSticky', {
     c.el.append(ui.flash, ui.toast, ui.chrome);
     // 底栏里的点击不往外冒：不让站点 / video.js 当成点了画面
     for (const ev of ['click', 'dblclick']) ui.chrome.addEventListener(ev, (e) => e.stopPropagation());
+    // 站点播放器自己在 .video-js 上监听滚轮调音量（每格 10%，并拦掉页面滚动），底栏挂在 .video-js 里也被它管着：
+    // 鼠标停在底栏上滚轮，页面不动、音量往下掉。在底栏这一层截住冒泡，不 preventDefault，页面照常滚；
+    // 音量按钮上的滚轮（ui.vol 自己的监听）在子元素上，先于这里执行，不受影响
+    ui.chrome.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
 
     // 进度条：悬停出时间，按下即跳，拖动时画面跟着走（节流，网络流每次跳都要重新缓冲）
     const frac = (e) => { const r = ui.track.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
@@ -16522,7 +16531,8 @@ site.register('subSticky', {
   const keepsArrows = (el) => !!el && el.nodeType === 1 && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
     !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, [role=menu], [role=listbox], [role=dialog]'));
   function onKeyDown(e) {
-    if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || keepsArrows(e.target)) return;
+    const tg = keyTarget(e); // 不用 e.target：评论框在影子 DOM 里，e.target 只是宿主，数字会被拿去跳进度
+    if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || isTypingIn(tg) || keepsArrows(tg)) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       e.stopImmediatePropagation(); // 站点原来那份（播放器有焦点时跳 5 秒）不再执行
@@ -16532,12 +16542,12 @@ site.register('subSticky', {
     }
     if (e.shiftKey) return;
     const c = cur, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const inPlayer = !!(c.wrap && e.target.closest && e.target.closest('.videoPlayer, .video-js'));
-    const onPage = e.target === document.body || e.target === document.documentElement;
+    const inPlayer = !!(c.wrap && tg && tg.closest && tg.closest('.videoPlayer, .video-js'));
+    const onPage = tg === document.body || tg === document.documentElement;
     let act = null;
     if (k === 't' && canWide()) act = () => { setWide(!wide); if (c.ui) vpNote(c, onOff(t('vp_wide'), wide)); };
     else if (!c.ui) act = null;
-    else if (k === 'k' || (k === ' ' && (onPage || (inPlayer && !e.target.closest('button'))))) act = () => togglePlay(c);
+    else if (k === 'k' || (k === ' ' && (onPage || (inPlayer && !tg.closest('button'))))) act = () => togglePlay(c);
     else if (k === 'm') act = () => toggleMute(c);
     else if (k === 'f') act = () => toggleFs(c);
     else if (/^[0-9]$/.test(k)) act = () => { const d = c.p.duration(); if (d > 0) { c.p.currentTime(d * +k / 10); poke(c); } };
