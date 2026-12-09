@@ -121,6 +121,8 @@ const scrollListTop = (() => {
  * siteData.user(idOrUsername) → 站点返回的 user 对象（含 premium、role 等）或 null
  * siteData.onApi(fn)          → fn(url, json) 每个 api.iwara.tv 的 JSON 响应都会回调；返回取消函数
  * siteData.onWrite(fn)        → fn(url, method, statusPromise) 每个 api.iwara.tv 的写请求（非 GET）发出时回调；状态 0 = 网络失败
+ * siteData.replace(fn)         → fn(URL) 认领一个站点的 GET 请求时返回 async (get) => json：由它自己去取（get(url) 带着站点原来的请求头），
+ *                                拼好的 JSON 当成这次请求的响应交给站点（例如评论倒序）。只管 fetch；出错时退回原请求
  */
 const siteData = (() => {
   const users = new Map();
@@ -164,12 +166,32 @@ const siteData = (() => {
     for (const fn of rewriters) { try { if (fn(url)) changed = true; } catch (e) { console.error('[iwe] rewrite', e); } }
     return changed ? url.href : out;
   };
+  // 各功能登记的 GET 接管：fn(URL) 返回 async (get) => json 表示由它来拼这次的响应（见 siteData.replace）
+  const replacers = [];
   const origFetch = window.fetch;
   window.fetch = function (input, init) {
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method === 'GET') { // 只改读请求
       if (typeof input === 'string') arguments[0] = input = retarget(input);
       else if (input && typeof input.url === 'string' && retarget(input.url) !== input.url) arguments[0] = input = new Request(retarget(input.url), input);
+      const url0 = typeof input === 'string' ? input : input && input.url;
+      if (replacers.length && isApi(url0)) {
+        let run = null;
+        for (const fn of replacers) { try { run = fn(new URL(abs(url0))); } catch (e) { console.error('[iwe] replace', e); } if (run) break; }
+        if (run) {
+          const self = this, args = arguments;
+          const get = (u) => origFetch.call(window, typeof input === 'string' ? u : new Request(u, input), init)
+            .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+          return Promise.resolve().then(() => run(get)).then((json) => {
+            feed(abs(url0), json);
+            return new Response(JSON.stringify(json), { status: 200, headers: { 'content-type': 'application/json' } });
+          }).catch((e) => {
+            if (e && e.name === 'AbortError') throw e;
+            console.warn('[iwe] replace failed, falling back', e);
+            return origFetch.apply(self, args);
+          });
+        }
+      }
     }
     const p = origFetch.apply(this, arguments);
     const url = typeof input === 'string' ? input : input && input.url;
@@ -206,6 +228,7 @@ const siteData = (() => {
     /** 登记一个 GET 请求改写：fn(URL) 在请求发出前原地改它的参数，改了返回 true。只在站点本来就要发的请求上改，不额外发请求 */
     rewrite(fn) { rewriters.push(fn); },
     onWrite(fn) { writeListeners.add(fn); return () => writeListeners.delete(fn); },
+    replace(fn) { replacers.push(fn); },
   };
 })();
 
