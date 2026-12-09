@@ -94,6 +94,73 @@
     try { return tagDict.name(id) || id; } catch { return id; }
   };
 
+  // ── 简介的 Markdown 渲染（只拼 DOM、不用 innerHTML，原文里的 HTML 一律当普通文字）──
+  // 覆盖站点简介常见的写法：标题、粗体 / 斜体 / 删除线、行内代码、链接 / 裸链接、图片、列表、引用、代码块、分隔线；
+  // 单个换行照站点显示成换行
+  function mdDom(src) {
+    const frag = document.createDocumentFragment();
+    const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
+    const safeHref = (u) => (/^(https?:\/\/|\/(?!\/)|#)/i.test(u) ? u : null);
+    const link = (href, kids) => {
+      const ok = safeHref(href);
+      if (!ok) return document.createTextNode(typeof kids === 'string' ? kids : href);
+      const ext = /^https?:/i.test(ok) && !/^https?:\/\/(www\.)?iwara\.(tv|ai)\//i.test(ok);
+      return h('a', { href: ok, ...(ext ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {}) }, kids);
+    };
+    function inline(text) {
+      const out = [];
+      const re = /(!\[([^\]]*)\]\(([^)\s]+)\))|(\[([^\]]+)\]\(([^)\s]+)\))|(`([^`]+)`)|(\*\*([^*]+)\*\*|__([^_]+)__)|(~~([^~]+)~~)|(\*([^*\s][^*]*)\*|(?<![\w])_([^_\s][^_]*)_(?![\w]))|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"）。，])/g;
+      let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) out.push(text.slice(last, m.index));
+        if (m[1]) { const u = safeHref(m[3]); out.push(u && /^https?:/i.test(u) ? h('img', { src: u, alt: m[2], loading: 'lazy', referrerpolicy: 'no-referrer' }) : m[0]); }
+        else if (m[4]) out.push(link(m[6], inline(m[5])));
+        else if (m[7]) out.push(h('code', m[8]));
+        else if (m[9]) out.push(h('strong', inline(m[10] || m[11])));
+        else if (m[12]) out.push(h('del', inline(m[13])));
+        else if (m[14]) out.push(h('em', inline(m[15] || m[16])));
+        else if (m[17]) out.push(link(m[17], m[17]));
+        last = re.lastIndex;
+      }
+      if (last < text.length) out.push(text.slice(last));
+      return out;
+    }
+    const withBreaks = (ls) => ls.flatMap((l, i) => (i ? [h('br'), ...inline(l)] : inline(l)));
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (!ln.trim()) { i++; continue; }
+      let m;
+      if (/^\s*(```|~~~)/.test(ln)) {
+        const fence = ln.trim().slice(0, 3), body = [];
+        for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) body.push(lines[i]);
+        i++;
+        frag.append(h('pre', h('code', body.join('\n'))));
+      } else if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(ln))) {
+        frag.append(h('h' + Math.min(6, m[1].length + 2), inline(m[2]))); i++;
+      } else if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(ln)) {
+        frag.append(h('hr')); i++;
+      } else if (/^\s{0,3}>/.test(ln)) {
+        const body = [];
+        for (; i < lines.length && /^\s{0,3}>/.test(lines[i]); i++) body.push(lines[i].replace(/^\s{0,3}>\s?/, ''));
+        frag.append(h('blockquote', mdDom(body.join('\n'))));
+      } else if (/^\s{0,3}([-*+]|\d+[.)])\s+/.test(ln)) {
+        const ordered = /^\s{0,3}\d/.test(ln), items = [];
+        for (; i < lines.length && lines[i].trim(); i++) {
+          const im = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]);
+          if (im) items.push([im[1]]); else if (items.length) items[items.length - 1].push(lines[i].trim());
+        }
+        frag.append(h(ordered ? 'ol' : 'ul', items.map((it) => h('li', withBreaks(it)))));
+      } else {
+        const para = [];
+        for (; i < lines.length && lines[i].trim() && !/^\s*(```|~~~)|^\s{0,3}(#{1,6}\s|>|([-*_])(\s*\3){2,}\s*$)/.test(lines[i]); i++) para.push(lines[i]);
+        if (!para.length) { para.push(lines[i]); i++; }
+        frag.append(h('p', withBreaks(para)));
+      }
+    }
+    return frag;
+  }
+
   function refOf(card) {
     const a = card.querySelector('a[href^="/video/"], a[href^="/image/"]');
     const m = a && /^\/(video|image)\/([A-Za-z0-9]+)/.exec(a.getAttribute('href'));
@@ -483,15 +550,21 @@
     } else {
       const text = String(s.detail.body || '').trim();
       if (text) {
-        const desc = h('div.iwe-pv-desc', text);
+        const desc = h('div.iwe-pv-desc', mdDom(text));
         const box = h('div.iwe-pv-descbox', desc);
         s.body.append(box);
         requestAnimationFrame(() => {
           if (desc.scrollHeight > desc.clientHeight + 2) {
-            const more = h('button.iwe-pv-expand', { type: 'button', onclick: () => {
+            // 展开 / 收起：整行都是按钮，文字和箭头居中；折叠时简介末尾渐隐，看得出下面还有
+            box.classList.add('clamped');
+            const label = h('span', t('cpExpand'));
+            const chev = h('span.iwe-pv-chev', { 'aria-hidden': 'true' });
+            chev.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>';
+            const more = h('button.iwe-pv-expand', { type: 'button', 'aria-expanded': 'false', onclick: () => {
               const on = box.classList.toggle('open');
-              more.textContent = on ? t('cpCollapse') : t('cpExpand');
-            } }, t('cpExpand'));
+              label.textContent = on ? t('cpCollapse') : t('cpExpand');
+              more.setAttribute('aria-expanded', String(on));
+            } }, label, chev);
             box.append(more);
           }
         });
@@ -748,9 +821,28 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-chip.r18{background:rgba(229,72,77,.14);color:#e5484d;font-weight:700}
 .iwe-pv-chip.liked{color:#ec4899;background:rgba(236,72,153,.12)}
 .iwe-pv-descbox{position:relative}
-.iwe-pv-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.6;color:var(--cp-fg2)}
-.iwe-pv-descbox.open .iwe-pv-desc{display:block;-webkit-line-clamp:unset}
-.iwe-pv-expand{margin-top:2px;padding:2px 0;border:0;background:none;color:var(--primary,#1abc9c);font-size:13px;font-weight:600;cursor:pointer}
+.iwe-pv-desc{max-height:6.4em;overflow:hidden;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6;color:var(--cp-fg2)}
+.iwe-pv-descbox.open .iwe-pv-desc{max-height:none}
+.iwe-pv-desc>:first-child{margin-top:0}.iwe-pv-desc>:last-child{margin-bottom:0}
+.iwe-pv-desc p,.iwe-pv-desc ul,.iwe-pv-desc ol,.iwe-pv-desc blockquote,.iwe-pv-desc pre{margin:0 0 .6em}
+.iwe-pv-desc h3,.iwe-pv-desc h4,.iwe-pv-desc h5,.iwe-pv-desc h6{margin:.2em 0 .4em;font-size:14.5px;line-height:1.4;font-weight:700;color:var(--cp-fg)}
+.iwe-pv-desc h3{font-size:15.5px}
+.iwe-pv-desc ul,.iwe-pv-desc ol{padding-left:1.3em}
+.iwe-pv-desc blockquote{padding-left:10px;border-left:3px solid var(--cp-line)}
+.iwe-pv-desc code{padding:.05em .35em;border-radius:4px;background:var(--cp-sunk);font:.9em ui-monospace,Menlo,monospace}
+.iwe-pv-desc pre{padding:8px 10px;border-radius:8px;background:var(--cp-sunk);overflow:auto}
+.iwe-pv-desc pre code{padding:0;background:none}
+.iwe-pv-desc hr{margin:.8em 0;border:0;border-top:1px solid var(--cp-line)}
+.iwe-pv-desc a{color:var(--primary,#1abc9c);text-decoration:none;word-break:break-all}
+.iwe-pv-desc a:hover{text-decoration:underline}
+.iwe-pv-desc img{display:block;max-width:100%;max-height:220px;margin:.3em 0;border-radius:8px}
+.iwe-pv-desc strong{color:var(--cp-fg)}
+.iwe-pv-descbox.clamped:not(.open) .iwe-pv-desc{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
+.iwe-pv-expand{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:32px;margin-top:4px;padding:0;border:0;border-radius:8px;background:none;color:var(--primary,#1abc9c);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+.iwe-pv-expand:hover{background:var(--cp-sunk)}
+.iwe-pv-expand:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:-2px}
+.iwe-pv-chev{display:flex;transition:transform .2s ease}
+.iwe-pv-descbox.open .iwe-pv-chev{transform:rotate(180deg)}
 .iwe-pv-tags{display:flex;flex-wrap:wrap;gap:6px}
 .iwe-pv-tagchip{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--cp-line);color:var(--cp-fg)!important;font-size:12.5px;text-decoration:none!important;transition:background .15s,border-color .15s,color .15s}
 .iwe-pv-tagchip:hover{border-color:var(--primary,#1abc9c);color:var(--primary,#1abc9c)!important}
