@@ -72,6 +72,8 @@ if (!process.env.IWE_ONLY) {
 }
 const target = path.join(root, 'dist', process.env.IWE_ONLY ? `dev-${process.env.IWE_ONLY.split(',')[0].replace(/\.js$/, '')}.user.js` : 'iwara-enhanced.user.js');
 fs.writeFileSync(target, out);
+// 开发壳脚本只 @require 这一个固定文件：内核 + 主脚本拼好（去掉脚本头）。以后依赖怎么变，壳都不用重装
+if (!process.env.IWE_ONLY) fs.writeFileSync(path.join(root, 'dist', 'dev-bundle.js'), `${vendorJs}\n${out.slice(header.length)}`);
 console.log(`${path.relative(process.cwd(), target)}  ${(out.length / 1024).toFixed(1)} KB${useRequire ? `  + @require ${vendorName}  ${(vendorJs.length / 1024).toFixed(1)} KB` : '（编辑器内核已拼在里面）'}`);
 
 // 站点页面上我们建的元素，别用和站点 CSS 同名的类（详见 tool/check-site-classes.mjs）。产物照常写出，只报错、返回非 0

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const built = path.join(root, 'dist', 'iwara-enhanced.user.js');
+const built = path.join(root, 'dist', 'dev-bundle.js');
 const header = fs.readFileSync(path.join(root, 'src', '00-header.txt'), 'utf8');
 const pick = (re) => (header.match(re) || [])[0];
 const matches = header.match(/^\/\/ @match .*$/gm) || [];
@@ -21,8 +21,8 @@ const stub = [
   `// ${pick(/@run-at .*/) ? pick(/@run-at .*/) : '@run-at       document-start'}`,
   '// @noframes',
   '// @grant        none',
-  // 先加载编辑器内核（构建时脚本头的 @require 指向线上托管目录，开发时改用本机副本；内核已内联时重复定义也无妨）
-  `// @require      ${pathToFileURL(path.join(root, 'dist', 'vendor-milkdown.js')).href}`,
+  // 只 require 一个固定文件 dist/dev-bundle.js（build.mjs 每次把编辑器内核 + 主脚本拼进去）：
+  // 依赖以后再拆再合，壳脚本都不用重装。2026-12-09 之前装的壳 require 的是主脚本本身，要重装一次
   `// @require      ${pathToFileURL(built).href}`,
   '// ==/UserScript==',
   '',
@@ -33,4 +33,4 @@ fs.mkdirSync(dir, { recursive: true });
 const file = path.join(dir, 'iwara-enhanced.dev.user.js');
 fs.writeFileSync(file, stub);
 console.log(`dev loader → ${path.relative(process.cwd(), file)}`);
-console.log('  2026-12-01 起壳脚本多了一行编辑器内核的 @require：之前装过旧壳脚本的，要把新生成的壳脚本重新装一次，否则编辑器打不开');
+console.log('  2026-12-09 起壳脚本改为只 require dist/dev-bundle.js（内核+主脚本）：之前装过的壳要重装一次，之后再也不用');
