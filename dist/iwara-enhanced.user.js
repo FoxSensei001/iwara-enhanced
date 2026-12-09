@@ -7034,12 +7034,6 @@ function pageItems(cur, total, hasNext, slots) {
 }
 
 // 当前页高亮色：取站点自己的强调色（侧栏当前项 / 主按钮），随站点明暗走；取不到用框架的蓝
-function siteAccent() {
-  const el = document.querySelector('.menu a.active, .button--primary');
-  const c = el && getComputedStyle(el).backgroundColor;
-  return c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : null;
-}
-
 function modeSwitch() {
   const m = mode();
   const opt = (v, d, label) => h('button' + (m === v ? '.on' : ''), { type: 'button', title: label, 'aria-pressed': String(m === v), onclick: () => kit.setMode(v) }, svgIcon(d, 14), h('span', label));
@@ -7064,8 +7058,6 @@ function fillBar(bar, o) {
   const lay = layoutOf(bar, canWaterfall);
   bar.__iweKey = lay.roomy + '|' + lay.jump + '|' + lay.slots;
   bar.classList.remove('wf'); bar.classList.toggle('compact', !lay.roomy);
-  const acc = siteAccent();
-  if (acc) bar.style.setProperty('--iwe-accent', acc);
   const noNext = hasNext === false || (total != null && cur >= total);
   const nums = pageItems(cur, total, hasNext, lay.slots).map((n) => (n == null ? h('span.iwe-pager-gap', '…')
     : h('button.iwe-pager-btn' + (n === cur ? '.on' : ''), { type: 'button', title: t('pager_pageN', { n }), 'aria-current': n === cur ? 'page' : null, disabled: n === cur, onclick: () => go(n) }, String(n))));
@@ -7243,16 +7235,38 @@ function buildCard(list, it) {
   const tpl = own.reduce((best, c) => (score(c) > score(best) ? c : best), own[0]);
   const card = tpl.cloneNode(true);
   card.setAttribute('data-iwe-pager-card', '');
-  // 别的增强功能在模板上留下的标记与节点不能带过来，否则它们会以为这张卡已经处理过
-  card.querySelectorAll('[class^="iwe-"],[class*=" iwe-"]').forEach((e) => e.remove());
+  // 别的增强功能在模板上留下的标记与节点不能带过来，否则它们会以为这张卡已经处理过：
+  // 我们自己插的节点（类名全是 iwe-*）整个删掉；站点自己的节点上被加了 iwe-* 类的，只摘掉这些类、节点留着。
+  // （以前一律整个删：预览浮窗给站点的底部行 .videoTeaser__bottom 加了 iwe-pv-host，结果翻页后的卡片连头像、作者名一起没了）
+  for (const e of card.querySelectorAll('[class^="iwe-"],[class*=" iwe-"]')) {
+    if (!card.contains(e)) continue; // 外层已整个删掉（克隆件不在文档里，不能用 isConnected 判断）
+    const mine = [...e.classList].filter((c) => c.startsWith('iwe-'));
+    if (mine.length === e.classList.length) e.remove(); else e.classList.remove(...mine);
+  }
+  for (const c of [...card.classList]) if (c.startsWith('iwe-')) card.classList.remove(c);
   for (const e of [card, ...card.querySelectorAll('*')]) for (const a of [...e.attributes]) if (a.name.startsWith('data-iwe-') && a.name !== 'data-iwe-pager-card') e.removeAttribute(a.name);
 
   const href = `/${isImage ? 'image' : 'video'}/${it.id}${it.slug ? '/' + it.slug : ''}`;
   const thumbA = card.querySelector(`.${T}__thumbnail`);
   if (thumbA) {
     thumbA.setAttribute('href', href);
-    const img = thumbA.querySelector('img');
-    if (img) { img.setAttribute('src', thumbOf(it, isImage)); img.removeAttribute('srcset'); }
+    // 缩略图换一只新的 <img>：在克隆来的那只上改 src，浏览器会一直显示模板（上一页）的图，直到新图下载完。
+    // 新图按模板图的宽高比先占住位置（没加载的 <img> 高度是 0，卡片会塌），缩略图位置先显示占位，加载完淡入
+    const old = thumbA.querySelector('img');
+    if (old) {
+      const src0 = tpl.querySelector(`.${T}__thumbnail img`);
+      const ratio = src0 && src0.naturalWidth && src0.naturalHeight ? src0.naturalWidth / src0.naturalHeight : null;
+      const img = old.cloneNode(false);
+      img.removeAttribute('src'); img.removeAttribute('srcset');
+      if (ratio) img.style.aspectRatio = String(ratio);
+      thumbA.classList.add('iwe-pager-thumb');
+      const done = () => { img.style.removeProperty('aspect-ratio'); thumbA.classList.add('iwe-pager-thumb-in'); };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+      img.setAttribute('src', thumbOf(it, isImage));
+      old.replaceWith(img);
+      if (img.complete && img.naturalWidth) done(); // 缓存里已经有：不闪占位
+    }
     setText(thumbA.querySelector('.views .text'), fmtNum(it.numViews));
     setText(thumbA.querySelector('.likes .text'), fmtNum(it.numLikes));
     const dur = thumbA.querySelector('.duration');
@@ -7403,6 +7417,14 @@ function takesOver(pg) {
 site.register('pager', {
   css: `
 .iwe-pager-hidden{display:none!important}
+/* 翻页克隆出来的卡片：缩略图加载前是带微光的占位，加载完淡入 */
+.iwe-pager-thumb{background:rgba(127,127,127,.16) linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%) 0 0/200% 100% no-repeat;animation:iwe-pager-shine 1.2s linear infinite}
+body.dark .iwe-pager-thumb{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+.iwe-pager-thumb>img{opacity:0;transition:opacity .25s ease}
+.iwe-pager-thumb.iwe-pager-thumb-in{background:none;animation:none}
+.iwe-pager-thumb.iwe-pager-thumb-in>img{opacity:1}
+@keyframes iwe-pager-shine{from{background-position:150% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.iwe-pager-thumb{animation:none}.iwe-pager-thumb>img{transition:none}}
 .iwe-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;width:100%;min-width:0;margin:20px 0;color:var(--fg);font:14px/1 Roboto,Arial,sans-serif}
 .iwe-pager.wf{justify-content:center}
 .iwe-pager button,.iwe-pager input,.iwe-pager-top button{appearance:none;font:inherit;margin:0;box-sizing:border-box}
@@ -7411,14 +7433,14 @@ site.register('pager', {
 .iwe-pager-btn.nav{padding:0;width:32px}
 .iwe-pager-btn:hover:not(:disabled){background:rgba(128,128,128,.28)}
 .iwe-pager-btn:disabled{opacity:.35;cursor:default}
-.iwe-pager-btn.on,.iwe-pager-btn.on:hover:not(:disabled){background:var(--iwe-accent,var(--blue));color:#fff;font-weight:600;opacity:1}
-.iwe-pager-btn:focus-visible,.iwe-pager-seg button:focus-visible,.iwe-pager-more:focus-visible{outline:2px solid var(--iwe-accent,var(--blue));outline-offset:2px}
+.iwe-pager-btn.on,.iwe-pager-btn.on:hover:not(:disabled){background:var(--primary,#1abc9c);color:#fff;font-weight:600;opacity:1}
+.iwe-pager-btn:focus-visible,.iwe-pager-seg button:focus-visible,.iwe-pager-more:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:2px}
 .iwe-pager-gap{flex:none;width:20px;text-align:center;color:var(--fg3)}
 .iwe-pager-jump{display:flex;flex:none;align-items:center;gap:4px}
 .iwe-pager-jump input{width:56px;height:32px;padding:0 4px;border:0;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 1px rgba(128,128,128,.4);color:inherit;text-align:center;outline:0;-moz-appearance:textfield;transition:box-shadow .15s var(--ease)}
 .iwe-pager-jump input::placeholder{color:var(--fg3)}
 .iwe-pager-jump input::-webkit-inner-spin-button,.iwe-pager-jump input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.iwe-pager-jump input:focus{box-shadow:inset 0 0 0 1.5px var(--iwe-accent,var(--blue))}
+.iwe-pager-jump input:focus{box-shadow:inset 0 0 0 1.5px var(--primary,#1abc9c)}
 .iwe-pager-seg{display:inline-flex;flex:none;padding:2px;gap:2px;border-radius:7px;background:rgba(128,128,128,.14)}
 .iwe-pager-seg button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--fg2);cursor:pointer;white-space:nowrap;font-size:13px;line-height:1;transition:background .15s var(--ease),color .15s var(--ease)}
 .iwe-pager-seg button:hover:not(.on){color:var(--fg)}
