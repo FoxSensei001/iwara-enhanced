@@ -192,7 +192,7 @@ function layoutOf(bar, withSeg) {
 }
 
 /**
- * 画传统分页条。o = { cur(1 起), total|null, hasNext|null, go(n), canWaterfall }
+ * 画传统分页条。o = { cur(1 起), total|null, hasNext|null, go(n), canWaterfall, counter? }
  * 条的宽度变了（窗口缩放、侧栏展开）会自己按新宽度重画。
  */
 function fillBar(bar, o) {
@@ -202,7 +202,8 @@ function fillBar(bar, o) {
   bar.__iweKey = lay.roomy + '|' + lay.jump + '|' + lay.slots;
   bar.classList.remove('wf'); bar.classList.toggle('compact', !lay.roomy);
   const noNext = hasNext === false || (total != null && cur >= total);
-  const nums = pageItems(cur, total, hasNext, lay.slots).map((n) => (n == null ? h('span.iwe-pager-gap', '…')
+  // counter：窄到放不下跳页框时（手机上的评论分页），页码换成「2 / 9」，两侧照常前后翻
+  const nums = o.counter && !lay.jump && total ? [h('span.iwe-pager-count', { 'aria-current': 'page' }, `${cur} / ${total}`)] : pageItems(cur, total, hasNext, lay.slots).map((n) => (n == null ? h('span.iwe-pager-gap', '…')
     : h('button.iwe-pager-btn' + (n === cur ? '.on' : ''), { type: 'button', title: t('pager_pageN', { n }), 'aria-current': n === cur ? 'page' : null, disabled: n === cur, onclick: () => go(n) }, String(n))));
   const arrow = (label, d, target, disabled) => h('button.iwe-pager-btn.nav', { type: 'button', title: label, 'aria-label': label, disabled, onclick: () => go(target) }, svgIcon(d));
   let jump = null;
@@ -560,6 +561,9 @@ function takesOver(pg) {
 site.register('pager', {
   css: `
 .iwe-pager-hidden{display:none!important}
+/* .iwe-pager 是 display:flex，会盖掉 hidden 属性（只有一页时本该藏起来的分页条照样摆着） */
+.iwe-pager[hidden]{display:none!important}
+.iwe-pager-count{min-width:72px;padding:0 8px;text-align:center;font-variant-numeric:tabular-nums;color:var(--fg)}
 /* 翻页克隆出来的卡片：缩略图加载前是带微光的占位，加载完淡入 */
 .iwe-pager-thumb{background:rgba(127,127,127,.16) linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%) 0 0/200% 100% no-repeat;animation:iwe-pager-shine 1.2s linear infinite}
 body.dark .iwe-pager-thumb{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}

@@ -93,7 +93,7 @@
     if (bar.__iweSig === sig) return;
     bar.__iweSig = sig;
     iwePagerKit.fillBar(bar, {
-      cur: st.page + 1, total, hasNext: st.page + 1 < total, canWaterfall: false,
+      cur: st.page + 1, total, hasNext: st.page + 1 < total, canWaterfall: false, counter: true,
       go: (n) => {
         const s2 = listState(box);
         if (!s2 || n < 1 || n > total || n === s2.page + 1) return;
@@ -297,7 +297,9 @@
 .comments.iwe-cm-loading > .row,.comments.iwe-cm-loading > .pagination{opacity:.45;pointer-events:none}
 /* 换成我们的分页条后，站点自己的那条藏起来；加载中分页条不可点 */
 .comments.iwe-cm-pg > .pagination{display:none!important}
-.comments > .iwe-cm-pager{margin:8px 0 24px}
+/* 页码和跳页并成居中的一条（不再一左一右分开） */
+.comments > .iwe-cm-pager{margin:8px 0 24px;justify-content:center;gap:16px}
+.comments > .iwe-cm-pager > .iwe-pager-main{flex:0 1 auto}
 .comments.iwe-cm-loading > .iwe-cm-pager{pointer-events:none;opacity:.6;transition:opacity .15s}
 .iwe-cm-loading > .iwe-csort .iwe-csort-thumb{background-image:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.45) 50%,transparent 75%);background-size:250% 100%;background-repeat:no-repeat;
   animation:iwe-csort-shine 1s linear infinite,iwe-csort-pulse 1s ease-in-out infinite alternate}

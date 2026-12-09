@@ -25,6 +25,18 @@
 .app.lite{min-height:0;background:none}
 .app.lite .md-doc .ProseMirror{min-height:120px;font-size:14px;padding:12px 14px 14px}
 .app.lite .md-foot{margin-top:-6px}
+/* 评论区的「添加评论」（99-composer.js 给 .app 加 cmp / closed）：平时收成一行，展开后底行右侧让给站点的「同意规则 + 发送」
+   （那一行叠在卡片底部，宽度由 --cmp-act 传进来）；字数快到上限才显示 */
+.app.lite.cmp .md-doc .ProseMirror{min-height:72px;padding:10px 14px 6px;transition:min-height .22s cubic-bezier(.23,1,.32,1)}
+.app.lite.cmp .md-foot{min-height:44px;margin-top:0;padding:0 var(--cmp-act,200px) 0 12px;transition:opacity .18s ease}
+.app.lite.cmp .md-foot .count:not(.near){display:none}
+.app.lite.cmp.closed .md{border-radius:20px}
+.app.lite.cmp.closed .md-doc .ProseMirror{min-height:0;max-height:38px;overflow:hidden;padding:8px 16px}
+.app.lite.cmp.closed .md-foot{min-height:0;height:0;opacity:0;overflow:hidden;pointer-events:none}
+.app.lite.cmp.cmp-sheet .md{border:0;box-shadow:none;background:none}
+.app.lite.cmp.cmp-sheet .md-doc .ProseMirror{min-height:120px;max-height:40vh;overflow:auto;padding:4px 2px}
+.app.lite.cmp.cmp-sheet .md-foot{padding-left:0}
+@media (prefers-reduced-motion:reduce){.app.lite.cmp .md-doc .ProseMirror,.app.lite.cmp .md-foot{transition:none}}
 `;
   function styleSheet() {
     if (!sheet) { sheet = new CSSStyleSheet(); sheet.replaceSync(STYLE.join('\n') + LITE_CSS); }

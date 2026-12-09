@@ -250,6 +250,7 @@ function mdEditor({ value = '', placeholder = '', maxLength = 50000, onChange, s
     const n = text.length;
     count.textContent = limit ? `${n.toLocaleString()} / ${maxLength.toLocaleString()}` : n ? String(n) : '';
     count.style.color = n > maxLength ? 'var(--red)' : limit && n >= maxLength * 0.9 ? 'var(--amber)' : '';
+    count.classList.toggle('near', n >= maxLength * 0.9); // 评论输入框只在快到上限时显示字数（99-composer.js）
     if (text === current) return;
     current = text;
     onChange && onChange(text);
