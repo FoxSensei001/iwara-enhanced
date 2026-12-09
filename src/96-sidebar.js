@@ -190,6 +190,7 @@ html.iwe-sb-quiet .page > .menu.menu--open{visibility:hidden}
 .iwe-sb-btn svg{flex:none}
 .page > .menu:not(.menu--open) .iwe-sb-bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 16px;border-top:0}
 .page > .menu:not(.menu--open) .iwe-sb-btn{width:44px;padding:0}
+@media (min-width:992px){.iwe-sb-bar,.page > .menu:not(.menu--open) .iwe-sb-bar{padding-bottom:0}}
 .page > .menu:not(.menu--open) .iwe-sb-btn span{display:none}
 .iwe-sb-pop{position:fixed;z-index:10050;min-width:164px;padding:4px;border-radius:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;animation:iwe-sb-in .14s var(--ease)}
 @keyframes iwe-sb-in{from{opacity:0;transform:translateY(4px) scale(.98)}}
