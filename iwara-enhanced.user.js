@@ -3,7 +3,7 @@
 // @name:zh-CN   Iwara 增强
 // @name:ja      Iwara 拡張
 // @namespace    iwara-enhanced
-// @version      0.1.1
+// @version      0.2
 // @description  Makes the official Iwara site more convenient. Includes a creator studio: step-by-step publishing, live Markdown editor, localized tag picker, reusable templates, and a cleaner content manager.
 // @description:zh-CN  让 Iwara 官方网站用起来更顺手。目前包含创作工作台：分步发布、所见即所得的简介编辑、中文标签选择、可复用的模板，以及更清爽的内容管理页。
 // @description:ja  Iwara 公式サイトをもっと使いやすく。投稿を段階的に進められるクリエイタースタジオ、見たまま編集できる説明欄、日本語で探せるタグ選択、再利用できるテンプレート、すっきりしたコンテンツ管理などを追加します。
@@ -132,7 +132,7 @@ const STR = {
     category: '类别', searchTags: '搜索标签：英文、简体中文、繁體中文、日本語都能搜', videoTags: '视频标签', mdFormat: '格式参考', tagProject: '有疑问，或者想一起改进译名？去标签项目看看', imageTags: '图片标签', tagSourceTip: '标签都来自 Iwara 站点，只有英文是站点的原名；简体中文、繁體中文、日本語的译名是 AI 翻译的，可能不准。拿不准时以英文原名为准，发布时提交的也是英文原名。本地词库里没有的标签会再去站点搜，那边只能用英文搜。', frequent: '常用', lastUsed: '上次用过', characters: '角色', series: '作品', general: '通用', noResult: '没有找到', usedTags: '用过的标签', forgetTag: '不再显示', tagForgotten: '已移除「{n}」', searching: '搜索中', searchingUsers: '正在搜索用户', searchingSite: '正在搜索站点标签', fromSite: '站点标签', suggestTag: '在原版页面申请新标签', clearAll: '清空', needCategory: '选一个类别',
     rating: '分级', ratingGeneral: '普通', ratingEcchi: '成人', visibility: '可见范围', vPublic: '公开', vUnlisted: '不列出', vPrivate: '仅好友', sensitive: '敏感内容', cover: '封面', coverCustom: '自定义', coverCustomTip: '上传自己的封面图（高级会员）', coverReplaceTip: '点击更换封面图', coverRemove: '移除自定义封面', coverCustomNote: '自定义封面发布后只能更换，不能再改回视频截帧（服务端不支持）', coverLockedNote: '这个视频已有自定义封面：只能点它换一张图，不能改回视频截帧（服务端不支持）', reach: '谁能看到',
     reachPublic: '会出现在列表和搜索里', reachUnlisted: '不进列表和搜索，只有拿到链接的人能看到', reachPrivate: '只有好友能看到', reachSensitive: '带有「{n}」：站点默认把这类标签加进每个用户的屏蔽列表，只有自己去掉屏蔽的人才看得到', reachEcchi: '成人分级：分级筛选选了「普通」的人看不到',
-    rules: '我已阅读并同意', rulesLink: '网站规则', checkTitle: '标题', checkFile: '文件', checkCategory: '类别', checkSlots: '{n} 处填空未填', checkRules: '同意规则',
+    rules: '我已阅读并同意', rulesLink: '网站规则', checkTitle: '标题', checkFile: '文件', checkCategory: '类别', checkSlots: '{n} 处填空未填', checkRules: '同意规则', stepFailed: '这一步没能打开：编辑器内核没有加载，请重新安装脚本后刷新页面',
     cooldown: '冷却中', publishing: '发布中', saving: '保存中', published: '已发布', saved: '已保存', transcoding: '转码中', live: '已上线', viewPage: '查看页面', another: '再发一个', manage: '内容管理',
     templates: '模板', useTemplate: '用模板', saveAsTemplate: '存为模板', templateName: '模板名称', myTemplates: '我的模板', samples: '示例', lastPublish: '上次发布', applied: '已套用「{n}」', tplSaved: '已存为模板', makeSlot: '设为填空', slotName: '填空名称', slotNameTip: '填空名是给自己看的提示，比如「角色」「曲名」', slotHowTo: '在标题或简介里选中一段文字，就能把它设为填空', searchTpl: '搜索模板：名称、标题、标签', keepTitle: '标题格式', keepBody: '简介', keepTags: '标签', keepSettings: '分级与可见范围', exportTpl: '导出模板', importTpl: '导入模板', blank: '空白', update: '更新', episode: '期数',
     original: '原版页面', backToStudio: '回到工作台', draftRestored: '已恢复草稿', discardDraft: '丢弃草稿', unsaved: '有未保存的修改',
@@ -164,7 +164,7 @@ const STR = {
     category: 'Category', searchTags: 'Search tags in English, 简体中文, 繁體中文 or 日本語', videoTags: 'Video tags', mdFormat: 'Formatting', tagProject: 'Questions, or want to help improve the translations? Visit the tag project', imageTags: 'Image tags', tagSourceTip: 'Tags come from Iwara. Only the English names are the site’s own; the Simplified Chinese, Traditional Chinese and Japanese names are AI translations and may be off. When unsure, go by the English name — that is what gets submitted. Tags missing from the local list are also searched on the site, which only understands English.', frequent: 'Frequent', lastUsed: 'Last used', characters: 'Characters', series: 'Series', general: 'General', noResult: 'Nothing found', usedTags: 'Used tags', forgetTag: 'Remove from here', tagForgotten: 'Removed “{n}”', searching: 'Searching', searchingUsers: 'Searching users', searchingSite: 'Searching site tags', fromSite: 'Site tags', suggestTag: 'Suggest a new tag on the original page', clearAll: 'Clear', needCategory: 'Pick a category', // i18n-ok 语言自称
     rating: 'Rating', ratingGeneral: 'General', ratingEcchi: 'Ecchi', visibility: 'Visibility', vPublic: 'Public', vUnlisted: 'Unlisted', vPrivate: 'Friends', sensitive: 'Sensitive content', cover: 'Cover', coverCustom: 'Custom', coverCustomTip: 'Upload your own cover image (Premium)', coverReplaceTip: 'Click to replace the cover image', coverRemove: 'Remove custom cover', coverCustomNote: 'Once published, a custom cover can only be replaced, not switched back to a video frame (server limitation)', coverLockedNote: 'This video has a custom cover: click it to replace the image; it cannot go back to a video frame (server limitation)', reach: 'Who can see it',
     reachPublic: 'Shows up in lists and search', reachUnlisted: 'Kept out of lists and search; anyone with the link can watch', reachPrivate: 'Only your friends can see it', reachSensitive: 'Tagged “{n}”: the site blocks these tags for everyone by default, so only people who unblocked them will see it', reachEcchi: 'Ecchi rating: hidden from people filtering for General only',
-    rules: 'I have read and agree to the', rulesLink: 'site rules', checkTitle: 'Title', checkFile: 'File', checkCategory: 'Category', checkSlots: '{n} blanks left', checkRules: 'Rules',
+    rules: 'I have read and agree to the', rulesLink: 'site rules', checkTitle: 'Title', checkFile: 'File', checkCategory: 'Category', checkSlots: '{n} blanks left', checkRules: 'Rules', stepFailed: 'This step failed to open: the editor core did not load. Reinstall the script and refresh the page.',
     cooldown: 'Cooldown', publishing: 'Publishing', saving: 'Saving', published: 'Published', saved: 'Saved', transcoding: 'Transcoding', live: 'Live', viewPage: 'View page', another: 'Publish another', manage: 'Content',
     templates: 'Templates', useTemplate: 'Use template', saveAsTemplate: 'Save as template', templateName: 'Template name', myTemplates: 'My templates', samples: 'Samples', lastPublish: 'Last publish', applied: 'Applied “{n}”', tplSaved: 'Template saved', makeSlot: 'Make it a blank', slotName: 'Blank name', slotNameTip: 'A hint for yourself, like “Character” or “Song”', slotHowTo: 'Select some text in the title or description to turn it into a blank', searchTpl: 'Search templates: name, title, tags', keepTitle: 'Title pattern', keepBody: 'Description', keepTags: 'Tags', keepSettings: 'Rating & visibility', exportTpl: 'Export templates', importTpl: 'Import templates', blank: 'Blank', update: 'Update', episode: 'Episode',
     original: 'Original page', backToStudio: 'Back to studio', draftRestored: 'Draft restored', discardDraft: 'Discard draft', unsaved: 'Unsaved changes',
@@ -197,7 +197,7 @@ const STR = {
     category: 'カテゴリ', searchTags: 'タグを検索：English、简体中文、繁體中文、日本語で検索できます', videoTags: '動画タグ', mdFormat: '書式の参考', tagProject: '質問や、訳語の改善への協力はこちら：タグプロジェクト', imageTags: '画像タグ', tagSourceTip: 'タグはすべて Iwara のものです。サイト本来の名前は英語のみで、简体中文・繁體中文・日本語の名前は AI 翻訳のため、不正確な場合があります。迷ったときは英語の原名を基準にしてください。公開時に送信されるのも英語の原名です。ローカル辞書にないタグはサイトでも検索しますが、サイト側は英語でしか検索できません。', frequent: 'よく使う', lastUsed: '前回使用', characters: 'キャラクター', series: '作品', general: '一般', noResult: '見つかりません', usedTags: '使用したタグ', forgetTag: '表示しない', tagForgotten: '「{n}」を外しました', searching: '検索中', searchingUsers: 'ユーザーを検索中', searchingSite: 'サイトのタグを検索中', fromSite: 'サイトのタグ', suggestTag: '元のページで新しいタグを申請', clearAll: 'クリア', needCategory: 'カテゴリを選択', // i18n-ok 语言自称
     rating: 'レーティング', ratingGeneral: '一般', ratingEcchi: 'エッチ', visibility: '公開範囲', vPublic: '公開', vUnlisted: '限定公開', vPrivate: 'フレンドのみ', sensitive: 'センシティブな内容', cover: 'サムネイル', coverCustom: 'カスタム', coverCustomTip: '自分のサムネイル画像をアップロード（プレミアム会員）', coverReplaceTip: 'クリックしてサムネイルを差し替え', coverRemove: 'カスタムサムネイルを外す', coverCustomNote: '公開後はカスタムサムネイルの差し替えのみ可能で、動画のフレームには戻せません（サーバーの仕様）', coverLockedNote: 'この動画にはカスタムサムネイルがあります：クリックして別の画像に差し替えられますが、動画のフレームには戻せません（サーバーの仕様）', reach: '見られる人',
     reachPublic: '一覧と検索に表示されます', reachUnlisted: '一覧と検索には表示されず、リンクを知っている人だけが見られます', reachPrivate: 'フレンドだけが見られます', reachSensitive: '「{n}」付き：サイトの初期設定ではこの種のタグが全ユーザーのブロックリストに入っているため、ブロックを外した人だけが見られます', reachEcchi: 'エッチのレーティング：レーティングで「一般」を選んでいる人には表示されません',
-    rules: '次の内容を読み、同意します：', rulesLink: 'サイトルール', checkTitle: 'タイトル', checkFile: 'ファイル', checkCategory: 'カテゴリ', checkSlots: '空欄が {n} 箇所未入力', checkRules: 'ルールへの同意',
+    rules: '次の内容を読み、同意します：', rulesLink: 'サイトルール', checkTitle: 'タイトル', checkFile: 'ファイル', checkCategory: 'カテゴリ', checkSlots: '空欄が {n} 箇所未入力', checkRules: 'ルールへの同意', stepFailed: 'このステップを開けませんでした：エディタのコアが読み込まれていません。スクリプトを再インストールしてページを再読み込みしてください',
     cooldown: 'クールダウン中', publishing: '公開処理中', saving: '保存中', published: '公開しました', saved: '保存しました', transcoding: '変換中', live: '公開中', viewPage: 'ページを見る', another: '続けて投稿', manage: 'コンテンツ管理',
     templates: 'テンプレート', useTemplate: 'テンプレートを使う', saveAsTemplate: 'テンプレートとして保存', templateName: 'テンプレート名', myTemplates: 'マイテンプレート', samples: 'サンプル', lastPublish: '前回の投稿', applied: '「{n}」を適用しました', tplSaved: 'テンプレートを保存しました', makeSlot: '空欄にする', slotName: '空欄の名前', slotNameTip: '自分用のヒントです。例：「キャラ」「曲名」', slotHowTo: 'タイトルか説明の文字列を選択すると、空欄にできます', searchTpl: 'テンプレートを検索：名前、タイトル、タグ', keepTitle: 'タイトルの形式', keepBody: '説明', keepTags: 'タグ', keepSettings: 'レーティングと公開範囲', exportTpl: 'テンプレートを書き出し', importTpl: 'テンプレートを読み込み', blank: '空白', update: '更新', episode: '話数',
     original: '元のページ', backToStudio: 'スタジオに戻る', draftRestored: '下書きを復元しました', discardDraft: '下書きを破棄', unsaved: '未保存の変更があります',
@@ -3192,7 +3192,10 @@ async function mountWizard(host, { kind, editId, app }) {
   function applyTemplate(tpl) {
     const undo = templates.apply(draft, tpl);
     changed();
-    go(order.indexOf('content'), true);
+    // 文件还没传（或还在传）就停在上传这一步：模板只把标题、简介、标签先填好，等传完再往下走。
+    // 视频和图库共用这里；编辑视频没有上传步，up 为 -1，照常跳到内容
+    const up = order.indexOf('upload');
+    if (!(up >= 0 && cur <= up && !stepOk('upload'))) go(order.indexOf('content'), true);
     toast(t('applied', { n: tpl.name }), { action: t('undo'), onAction: () => { undo(); changed(); go(cur, true); } });
   }
 
@@ -3653,9 +3656,17 @@ async function mountWizard(host, { kind, editId, app }) {
     i = clamp(i, 0, order.length - 1);
     if (i === cur && stepView && !force) return;
     const dir = i >= cur ? 1 : -1;
+    // 先把新的一步建出来再切：建的时候抛错（比如编辑器内核没加载）就留在原地，
+    // 不然 cur 已经改了、画面还是旧的，下一步会按错的步骤判断（上传步弹「N 处填空未填」）
+    let next;
+    try { next = builders[order[i]](); } catch (e) {
+      console.error('[iwe] step', order[i], e);
+      toast(MK ? e.message || String(e) : t('stepFailed'), { error: true });
+      return;
+    }
     cur = i;
     if (stepView && stepView.dispose) stepView.dispose();
-    stepView = builders[order[cur]]();
+    stepView = next;
     const old = stage.firstElementChild;
     stage.replaceChildren(stepView.el);
     if (old && !reducedMotion()) stepView.el.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -4878,6 +4889,8 @@ const scrollListTop = (() => {
  * siteData.user(idOrUsername) → 站点返回的 user 对象（含 premium、role 等）或 null
  * siteData.onApi(fn)          → fn(url, json) 每个 api.iwara.tv 的 JSON 响应都会回调；返回取消函数
  * siteData.onWrite(fn)        → fn(url, method, statusPromise) 每个 api.iwara.tv 的写请求（非 GET）发出时回调；状态 0 = 网络失败
+ * siteData.replace(fn)         → fn(URL) 认领一个站点的 GET 请求时返回 async (get) => json：由它自己去取（get(url) 带着站点原来的请求头），
+ *                                拼好的 JSON 当成这次请求的响应交给站点（例如评论倒序）。只管 fetch；出错时退回原请求
  */
 const siteData = (() => {
   const users = new Map();
@@ -4921,12 +4934,32 @@ const siteData = (() => {
     for (const fn of rewriters) { try { if (fn(url)) changed = true; } catch (e) { console.error('[iwe] rewrite', e); } }
     return changed ? url.href : out;
   };
+  // 各功能登记的 GET 接管：fn(URL) 返回 async (get) => json 表示由它来拼这次的响应（见 siteData.replace）
+  const replacers = [];
   const origFetch = window.fetch;
   window.fetch = function (input, init) {
     const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method === 'GET') { // 只改读请求
       if (typeof input === 'string') arguments[0] = input = retarget(input);
       else if (input && typeof input.url === 'string' && retarget(input.url) !== input.url) arguments[0] = input = new Request(retarget(input.url), input);
+      const url0 = typeof input === 'string' ? input : input && input.url;
+      if (replacers.length && isApi(url0)) {
+        let run = null;
+        for (const fn of replacers) { try { run = fn(new URL(abs(url0))); } catch (e) { console.error('[iwe] replace', e); } if (run) break; }
+        if (run) {
+          const self = this, args = arguments;
+          const get = (u) => origFetch.call(window, typeof input === 'string' ? u : new Request(u, input), init)
+            .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+          return Promise.resolve().then(() => run(get)).then((json) => {
+            feed(abs(url0), json);
+            return new Response(JSON.stringify(json), { status: 200, headers: { 'content-type': 'application/json' } });
+          }).catch((e) => {
+            if (e && e.name === 'AbortError') throw e;
+            console.warn('[iwe] replace failed, falling back', e);
+            return origFetch.apply(self, args);
+          });
+        }
+      }
     }
     const p = origFetch.apply(this, arguments);
     const url = typeof input === 'string' ? input : input && input.url;
@@ -4963,6 +4996,7 @@ const siteData = (() => {
     /** 登记一个 GET 请求改写：fn(URL) 在请求发出前原地改它的参数，改了返回 true。只在站点本来就要发的请求上改，不额外发请求 */
     rewrite(fn) { rewriters.push(fn); },
     onWrite(fn) { writeListeners.add(fn); return () => writeListeners.delete(fn); },
+    replace(fn) { replacers.push(fn); },
   };
 })();
 
@@ -7034,12 +7068,6 @@ function pageItems(cur, total, hasNext, slots) {
 }
 
 // 当前页高亮色：取站点自己的强调色（侧栏当前项 / 主按钮），随站点明暗走；取不到用框架的蓝
-function siteAccent() {
-  const el = document.querySelector('.menu a.active, .button--primary');
-  const c = el && getComputedStyle(el).backgroundColor;
-  return c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : null;
-}
-
 function modeSwitch() {
   const m = mode();
   const opt = (v, d, label) => h('button' + (m === v ? '.on' : ''), { type: 'button', title: label, 'aria-pressed': String(m === v), onclick: () => kit.setMode(v) }, svgIcon(d, 14), h('span', label));
@@ -7064,8 +7092,6 @@ function fillBar(bar, o) {
   const lay = layoutOf(bar, canWaterfall);
   bar.__iweKey = lay.roomy + '|' + lay.jump + '|' + lay.slots;
   bar.classList.remove('wf'); bar.classList.toggle('compact', !lay.roomy);
-  const acc = siteAccent();
-  if (acc) bar.style.setProperty('--iwe-accent', acc);
   const noNext = hasNext === false || (total != null && cur >= total);
   const nums = pageItems(cur, total, hasNext, lay.slots).map((n) => (n == null ? h('span.iwe-pager-gap', '…')
     : h('button.iwe-pager-btn' + (n === cur ? '.on' : ''), { type: 'button', title: t('pager_pageN', { n }), 'aria-current': n === cur ? 'page' : null, disabled: n === cur, onclick: () => go(n) }, String(n))));
@@ -7243,16 +7269,38 @@ function buildCard(list, it) {
   const tpl = own.reduce((best, c) => (score(c) > score(best) ? c : best), own[0]);
   const card = tpl.cloneNode(true);
   card.setAttribute('data-iwe-pager-card', '');
-  // 别的增强功能在模板上留下的标记与节点不能带过来，否则它们会以为这张卡已经处理过
-  card.querySelectorAll('[class^="iwe-"],[class*=" iwe-"]').forEach((e) => e.remove());
+  // 别的增强功能在模板上留下的标记与节点不能带过来，否则它们会以为这张卡已经处理过：
+  // 我们自己插的节点（类名全是 iwe-*）整个删掉；站点自己的节点上被加了 iwe-* 类的，只摘掉这些类、节点留着。
+  // （以前一律整个删：预览浮窗给站点的底部行 .videoTeaser__bottom 加了 iwe-pv-host，结果翻页后的卡片连头像、作者名一起没了）
+  for (const e of card.querySelectorAll('[class^="iwe-"],[class*=" iwe-"]')) {
+    if (!card.contains(e)) continue; // 外层已整个删掉（克隆件不在文档里，不能用 isConnected 判断）
+    const mine = [...e.classList].filter((c) => c.startsWith('iwe-'));
+    if (mine.length === e.classList.length) e.remove(); else e.classList.remove(...mine);
+  }
+  for (const c of [...card.classList]) if (c.startsWith('iwe-')) card.classList.remove(c);
   for (const e of [card, ...card.querySelectorAll('*')]) for (const a of [...e.attributes]) if (a.name.startsWith('data-iwe-') && a.name !== 'data-iwe-pager-card') e.removeAttribute(a.name);
 
   const href = `/${isImage ? 'image' : 'video'}/${it.id}${it.slug ? '/' + it.slug : ''}`;
   const thumbA = card.querySelector(`.${T}__thumbnail`);
   if (thumbA) {
     thumbA.setAttribute('href', href);
-    const img = thumbA.querySelector('img');
-    if (img) { img.setAttribute('src', thumbOf(it, isImage)); img.removeAttribute('srcset'); }
+    // 缩略图换一只新的 <img>：在克隆来的那只上改 src，浏览器会一直显示模板（上一页）的图，直到新图下载完。
+    // 新图按模板图的宽高比先占住位置（没加载的 <img> 高度是 0，卡片会塌），缩略图位置先显示占位，加载完淡入
+    const old = thumbA.querySelector('img');
+    if (old) {
+      const src0 = tpl.querySelector(`.${T}__thumbnail img`);
+      const ratio = src0 && src0.naturalWidth && src0.naturalHeight ? src0.naturalWidth / src0.naturalHeight : null;
+      const img = old.cloneNode(false);
+      img.removeAttribute('src'); img.removeAttribute('srcset');
+      if (ratio) img.style.aspectRatio = String(ratio);
+      thumbA.classList.add('iwe-pager-thumb');
+      const done = () => { img.style.removeProperty('aspect-ratio'); thumbA.classList.add('iwe-pager-thumb-in'); };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+      img.setAttribute('src', thumbOf(it, isImage));
+      old.replaceWith(img);
+      if (img.complete && img.naturalWidth) done(); // 缓存里已经有：不闪占位
+    }
     setText(thumbA.querySelector('.views .text'), fmtNum(it.numViews));
     setText(thumbA.querySelector('.likes .text'), fmtNum(it.numLikes));
     const dur = thumbA.querySelector('.duration');
@@ -7403,6 +7451,14 @@ function takesOver(pg) {
 site.register('pager', {
   css: `
 .iwe-pager-hidden{display:none!important}
+/* 翻页克隆出来的卡片：缩略图加载前是带微光的占位，加载完淡入 */
+.iwe-pager-thumb{background:rgba(127,127,127,.16) linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%) 0 0/200% 100% no-repeat;animation:iwe-pager-shine 1.2s linear infinite}
+body.dark .iwe-pager-thumb{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%)}
+.iwe-pager-thumb>img{opacity:0;transition:opacity .25s ease}
+.iwe-pager-thumb.iwe-pager-thumb-in{background:none;animation:none}
+.iwe-pager-thumb.iwe-pager-thumb-in>img{opacity:1}
+@keyframes iwe-pager-shine{from{background-position:150% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.iwe-pager-thumb{animation:none}.iwe-pager-thumb>img{transition:none}}
 .iwe-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;width:100%;min-width:0;margin:20px 0;color:var(--fg);font:14px/1 Roboto,Arial,sans-serif}
 .iwe-pager.wf{justify-content:center}
 .iwe-pager button,.iwe-pager input,.iwe-pager-top button{appearance:none;font:inherit;margin:0;box-sizing:border-box}
@@ -7411,14 +7467,14 @@ site.register('pager', {
 .iwe-pager-btn.nav{padding:0;width:32px}
 .iwe-pager-btn:hover:not(:disabled){background:rgba(128,128,128,.28)}
 .iwe-pager-btn:disabled{opacity:.35;cursor:default}
-.iwe-pager-btn.on,.iwe-pager-btn.on:hover:not(:disabled){background:var(--iwe-accent,var(--blue));color:#fff;font-weight:600;opacity:1}
-.iwe-pager-btn:focus-visible,.iwe-pager-seg button:focus-visible,.iwe-pager-more:focus-visible{outline:2px solid var(--iwe-accent,var(--blue));outline-offset:2px}
+.iwe-pager-btn.on,.iwe-pager-btn.on:hover:not(:disabled){background:var(--primary,#1abc9c);color:#fff;font-weight:600;opacity:1}
+.iwe-pager-btn:focus-visible,.iwe-pager-seg button:focus-visible,.iwe-pager-more:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:2px}
 .iwe-pager-gap{flex:none;width:20px;text-align:center;color:var(--fg3)}
 .iwe-pager-jump{display:flex;flex:none;align-items:center;gap:4px}
 .iwe-pager-jump input{width:56px;height:32px;padding:0 4px;border:0;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 1px rgba(128,128,128,.4);color:inherit;text-align:center;outline:0;-moz-appearance:textfield;transition:box-shadow .15s var(--ease)}
 .iwe-pager-jump input::placeholder{color:var(--fg3)}
 .iwe-pager-jump input::-webkit-inner-spin-button,.iwe-pager-jump input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.iwe-pager-jump input:focus{box-shadow:inset 0 0 0 1.5px var(--iwe-accent,var(--blue))}
+.iwe-pager-jump input:focus{box-shadow:inset 0 0 0 1.5px var(--primary,#1abc9c)}
 .iwe-pager-seg{display:inline-flex;flex:none;padding:2px;gap:2px;border-radius:7px;background:rgba(128,128,128,.14)}
 .iwe-pager-seg button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--fg2);cursor:pointer;white-space:nowrap;font-size:13px;line-height:1;transition:background .15s var(--ease),color .15s var(--ease)}
 .iwe-pager-seg button:hover:not(.on){color:var(--fg)}
@@ -8789,6 +8845,7 @@ html.iwe-sb-quiet .page > .menu.menu--open{visibility:hidden}
 .iwe-sb-btn svg{flex:none}
 .page > .menu:not(.menu--open) .iwe-sb-bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 16px;border-top:0}
 .page > .menu:not(.menu--open) .iwe-sb-btn{width:44px;padding:0}
+@media (min-width:992px){.iwe-sb-bar,.page > .menu:not(.menu--open) .iwe-sb-bar{padding-bottom:0}}
 .page > .menu:not(.menu--open) .iwe-sb-btn span{display:none}
 .iwe-sb-pop{position:fixed;z-index:10050;min-width:164px;padding:4px;border-radius:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;animation:iwe-sb-in .14s var(--ease)}
 @keyframes iwe-sb-in{from{opacity:0;transform:translateY(4px) scale(.98)}}
@@ -9449,6 +9506,10 @@ site.register('tagfilter', {
 .iwe-filter-sticky > .block { box-shadow: none !important; }
 /* 右栏卡片之间的间距：站点默认 30px，栏里卡片多，收紧到 16px */
 .iwe-filter-sticky > .block.block--margin { margin-bottom: 16px; }
+/* 站点在右栏里插了 4 块广告（.contentBlock，每块两个 300×250 iframe），穿插在筛选卡片之间、第一块在最上面。
+   原版整页一起滚，看着还行；我们把整列钉住后栏内只有一屏高，这一屏几乎全是广告，筛选被挤到底下。
+   用 order 把广告排到所有筛选卡片后面：不挪 DOM（iframe 换父节点会重新加载广告，也会和站点的 Vue 打架） */
+.iwe-filter-sticky > .contentBlock { order: 1; }
 `,
   scan() {
     // 站点换页 / 换列表时会把原版筛选节点整个重渲染：每个原版节点配一个实例，节点没了就连同我们加的东西一起清掉。
@@ -10773,6 +10834,73 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
     try { return tagDict.name(id) || id; } catch { return id; }
   };
 
+  // ── 简介的 Markdown 渲染（只拼 DOM、不用 innerHTML，原文里的 HTML 一律当普通文字）──
+  // 覆盖站点简介常见的写法：标题、粗体 / 斜体 / 删除线、行内代码、链接 / 裸链接、图片、列表、引用、代码块、分隔线；
+  // 单个换行照站点显示成换行
+  function mdDom(src) {
+    const frag = document.createDocumentFragment();
+    const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
+    const safeHref = (u) => (/^(https?:\/\/|\/(?!\/)|#)/i.test(u) ? u : null);
+    const link = (href, kids) => {
+      const ok = safeHref(href);
+      if (!ok) return document.createTextNode(typeof kids === 'string' ? kids : href);
+      const ext = /^https?:/i.test(ok) && !/^https?:\/\/(www\.)?iwara\.(tv|ai)\//i.test(ok);
+      return h('a', { href: ok, ...(ext ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {}) }, kids);
+    };
+    function inline(text) {
+      const out = [];
+      const re = /(!\[([^\]]*)\]\(([^)\s]+)\))|(\[([^\]]+)\]\(([^)\s]+)\))|(`([^`]+)`)|(\*\*([^*]+)\*\*|__([^_]+)__)|(~~([^~]+)~~)|(\*([^*\s][^*]*)\*|(?<![\w])_([^_\s][^_]*)_(?![\w]))|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"）。，])/g;
+      let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) out.push(text.slice(last, m.index));
+        if (m[1]) { const u = safeHref(m[3]); out.push(u && /^https?:/i.test(u) ? h('img', { src: u, alt: m[2], loading: 'lazy', referrerpolicy: 'no-referrer' }) : m[0]); }
+        else if (m[4]) out.push(link(m[6], inline(m[5])));
+        else if (m[7]) out.push(h('code', m[8]));
+        else if (m[9]) out.push(h('strong', inline(m[10] || m[11])));
+        else if (m[12]) out.push(h('del', inline(m[13])));
+        else if (m[14]) out.push(h('em', inline(m[15] || m[16])));
+        else if (m[17]) out.push(link(m[17], m[17]));
+        last = re.lastIndex;
+      }
+      if (last < text.length) out.push(text.slice(last));
+      return out;
+    }
+    const withBreaks = (ls) => ls.flatMap((l, i) => (i ? [h('br'), ...inline(l)] : inline(l)));
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (!ln.trim()) { i++; continue; }
+      let m;
+      if (/^\s*(```|~~~)/.test(ln)) {
+        const fence = ln.trim().slice(0, 3), body = [];
+        for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) body.push(lines[i]);
+        i++;
+        frag.append(h('pre', h('code', body.join('\n'))));
+      } else if ((m = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(ln))) {
+        frag.append(h('h' + Math.min(6, m[1].length + 2), inline(m[2]))); i++;
+      } else if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(ln)) {
+        frag.append(h('hr')); i++;
+      } else if (/^\s{0,3}>/.test(ln)) {
+        const body = [];
+        for (; i < lines.length && /^\s{0,3}>/.test(lines[i]); i++) body.push(lines[i].replace(/^\s{0,3}>\s?/, ''));
+        frag.append(h('blockquote', mdDom(body.join('\n'))));
+      } else if (/^\s{0,3}([-*+]|\d+[.)])\s+/.test(ln)) {
+        const ordered = /^\s{0,3}\d/.test(ln), items = [];
+        for (; i < lines.length && lines[i].trim(); i++) {
+          const im = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]);
+          if (im) items.push([im[1]]); else if (items.length) items[items.length - 1].push(lines[i].trim());
+        }
+        frag.append(h(ordered ? 'ol' : 'ul', items.map((it) => h('li', withBreaks(it)))));
+      } else {
+        const para = [];
+        for (; i < lines.length && lines[i].trim() && !/^\s*(```|~~~)|^\s{0,3}(#{1,6}\s|>|([-*_])(\s*\3){2,}\s*$)/.test(lines[i]); i++) para.push(lines[i]);
+        if (!para.length) { para.push(lines[i]); i++; }
+        frag.append(h('p', withBreaks(para)));
+      }
+    }
+    return frag;
+  }
+
   function refOf(card) {
     const a = card.querySelector('a[href^="/video/"], a[href^="/image/"]');
     const m = a && /^\/(video|image)\/([A-Za-z0-9]+)/.exec(a.getAttribute('href'));
@@ -11162,15 +11290,21 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
     } else {
       const text = String(s.detail.body || '').trim();
       if (text) {
-        const desc = h('div.iwe-pv-desc', text);
+        const desc = h('div.iwe-pv-desc', mdDom(text));
         const box = h('div.iwe-pv-descbox', desc);
         s.body.append(box);
         requestAnimationFrame(() => {
           if (desc.scrollHeight > desc.clientHeight + 2) {
-            const more = h('button.iwe-pv-expand', { type: 'button', onclick: () => {
+            // 展开 / 收起：整行都是按钮，文字和箭头居中；折叠时简介末尾渐隐，看得出下面还有
+            box.classList.add('clamped');
+            const label = h('span', t('cpExpand'));
+            const chev = h('span.iwe-pv-chev', { 'aria-hidden': 'true' });
+            chev.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>';
+            const more = h('button.iwe-pv-expand', { type: 'button', 'aria-expanded': 'false', onclick: () => {
               const on = box.classList.toggle('open');
-              more.textContent = on ? t('cpCollapse') : t('cpExpand');
-            } }, t('cpExpand'));
+              label.textContent = on ? t('cpCollapse') : t('cpExpand');
+              more.setAttribute('aria-expanded', String(on));
+            } }, label, chev);
             box.append(more);
           }
         });
@@ -11427,9 +11561,28 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-chip.r18{background:rgba(229,72,77,.14);color:#e5484d;font-weight:700}
 .iwe-pv-chip.liked{color:#ec4899;background:rgba(236,72,153,.12)}
 .iwe-pv-descbox{position:relative}
-.iwe-pv-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.6;color:var(--cp-fg2)}
-.iwe-pv-descbox.open .iwe-pv-desc{display:block;-webkit-line-clamp:unset}
-.iwe-pv-expand{margin-top:2px;padding:2px 0;border:0;background:none;color:var(--primary,#1abc9c);font-size:13px;font-weight:600;cursor:pointer}
+.iwe-pv-desc{max-height:6.4em;overflow:hidden;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6;color:var(--cp-fg2)}
+.iwe-pv-descbox.open .iwe-pv-desc{max-height:none}
+.iwe-pv-desc>:first-child{margin-top:0}.iwe-pv-desc>:last-child{margin-bottom:0}
+.iwe-pv-desc p,.iwe-pv-desc ul,.iwe-pv-desc ol,.iwe-pv-desc blockquote,.iwe-pv-desc pre{margin:0 0 .6em}
+.iwe-pv-desc h3,.iwe-pv-desc h4,.iwe-pv-desc h5,.iwe-pv-desc h6{margin:.2em 0 .4em;font-size:14.5px;line-height:1.4;font-weight:700;color:var(--cp-fg)}
+.iwe-pv-desc h3{font-size:15.5px}
+.iwe-pv-desc ul,.iwe-pv-desc ol{padding-left:1.3em}
+.iwe-pv-desc blockquote{padding-left:10px;border-left:3px solid var(--cp-line)}
+.iwe-pv-desc code{padding:.05em .35em;border-radius:4px;background:var(--cp-sunk);font:.9em ui-monospace,Menlo,monospace}
+.iwe-pv-desc pre{padding:8px 10px;border-radius:8px;background:var(--cp-sunk);overflow:auto}
+.iwe-pv-desc pre code{padding:0;background:none}
+.iwe-pv-desc hr{margin:.8em 0;border:0;border-top:1px solid var(--cp-line)}
+.iwe-pv-desc a{color:var(--primary,#1abc9c);text-decoration:none;word-break:break-all}
+.iwe-pv-desc a:hover{text-decoration:underline}
+.iwe-pv-desc img{display:block;max-width:100%;max-height:220px;margin:.3em 0;border-radius:8px}
+.iwe-pv-desc strong{color:var(--cp-fg)}
+.iwe-pv-descbox.clamped:not(.open) .iwe-pv-desc{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
+.iwe-pv-expand{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:32px;margin-top:4px;padding:0;border:0;border-radius:8px;background:none;color:var(--primary,#1abc9c);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+.iwe-pv-expand:hover{background:var(--cp-sunk)}
+.iwe-pv-expand:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:-2px}
+.iwe-pv-chev{display:flex;transition:transform .2s ease}
+.iwe-pv-descbox.open .iwe-pv-chev{transform:rotate(180deg)}
 .iwe-pv-tags{display:flex;flex-wrap:wrap;gap:6px}
 .iwe-pv-tagchip{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--cp-line);color:var(--cp-fg)!important;font-size:12.5px;text-decoration:none!important;transition:background .15s,border-color .15s,color .15s}
 .iwe-pv-tagchip:hover{border-color:var(--primary,#1abc9c);color:var(--primary,#1abc9c)!important}
@@ -11569,22 +11722,373 @@ site.register('footerBg', {
   scan() {},
 });
 
+// ── 99-comments.js ──────────────────────────────────────────────
+// 评论区（视频、图库、作者页）：
+//
+// 1. 默认按时间倒序（最新的在最上面），标题右侧可切「最新 / 最早」，记住上次的选择。
+//    接口不认任何排序参数（实测 sort / order / orderBy / direction 都被忽略），永远按时间正序、每页 32 条。
+//    所以倒序由我们拼：接管站点的评论列表请求（siteData.replace），先取第 0 页拿到总数，再取倒序第 N 页实际落在的那一两页，
+//    切好、反过来交给站点渲染。总数、页数不变，站点的分页条照常工作；发表评论后站点会重新拉列表，新评论就在第一页最上面。
+//    切换时：按钮不动、列表不跳（站点重新加载会临时拿掉标题，我们占住位置），旧列表变淡、切换按钮走光，新数据到了再恢复。
+//    只管一级评论；楼中楼（带 parent 参数的请求）保持正序，读起来是一来一回的对话。
+// 2. 「显示 N 回复」按钮挪到右边。
+//    展开回复：站点点了「显示 N 回复」后先放一个空的回复容器，等请求回来（几百毫秒）再整块换成内容，中间什么都没有，出现时也是一下子蹦出来。
+//    现在点下去就在原处画 N 行骨架（最多 3 行，带一道扫光），内容到了以后高度从骨架平滑过渡到实际高度，子评论依次淡入。
+
+(() => {
+  defineStrings({
+    cm_sortNew: '最新', cm_sortOld: '最早', cm_sortTip: '评论排序', cm_pager: '评论分页',
+  }, {
+    cm_sortNew: 'Newest', cm_sortOld: 'Oldest', cm_sortTip: 'Sort comments', cm_pager: 'Comment pages',
+  }, {
+    cm_sortNew: '新しい順', cm_sortOld: '古い順', cm_sortTip: 'コメントの並び順', cm_pager: 'コメントのページ',
+  });
+
+  const LIST = /^\/(video|image|profile|user)\/[^/]+\/comments$/;
+  const desc = () => store.get('commentsDesc', true) !== false;
+
+  // ── 倒序：接管一级评论列表的请求 ─────────────────────────────────────────
+  siteData.replace((u) => {
+    if (!desc() || u.hostname !== 'api.iwara.tv' || !LIST.test(u.pathname) || u.searchParams.has('parent')) return null;
+    const N = Math.max(0, parseInt(u.searchParams.get('page'), 10) || 0);
+    return async (get) => {
+      const q = new URL(u.href);
+      q.searchParams.set('page', '0');
+      const first = await get(q.href);
+      if (!first || !Array.isArray(first.results) || typeof first.count !== 'number') return first;
+      const count = first.count;
+      const L = first.limit > 0 ? first.limit : first.results.length || 32;
+      // 倒序第 N 页 = 正序下标 [lo, hi] 这一段，反过来
+      const hi = count - 1 - N * L, lo = Math.max(0, count - (N + 1) * L);
+      if (hi < 0) return { ...first, page: N, results: [] };
+      const pages = new Map([[0, first.results]]);
+      const need = [];
+      for (let s = Math.floor(lo / L); s <= Math.floor(hi / L); s++) if (!pages.has(s)) need.push(s);
+      await Promise.all(need.map(async (s) => {
+        const r = new URL(q.href);
+        r.searchParams.set('page', String(s));
+        const j = await get(r.href);
+        pages.set(s, (j && j.results) || []);
+      }));
+      const items = [];
+      for (let i = lo; i <= hi; i++) {
+        const s = Math.floor(i / L), arr = pages.get(s), x = arr && arr[i - s * L];
+        if (x) items.push(x);
+      }
+      return { ...first, page: N, results: items.reverse() };
+    };
+  });
+
+  // 切换顺序后让站点重新拉一次：评论组件的 reload（站点发表评论成功后调的同一个），并回到第 1 页。
+  // 组件是 React 写的，从 .comments 的 fiber 往上找带 { type, id } 属性的那一层，在它的 hooks 里认：
+  // 页码 = 紧挨着列表状态（{count, limit, page, results}）前面的那个数字 state；reload = useCallback 存的 [函数, 依赖]。
+  // 结构对不上就退回去点分页条（翻到别的页再回来），再不行就只记住选择、下次加载生效。
+  /** 评论组件的状态：{ setPage, page(从 0 起), count, limit }；结构对不上返回 null */
+  function listState(box) {
+    try {
+      const key = Object.keys(box).find((k) => k.startsWith('__reactFiber'));
+      let f = key && box[key];
+      while (f && !(f.memoizedProps && f.memoizedProps.type && f.memoizedProps.id)) f = f.return;
+      if (!f) return null;
+      for (let hk = f.memoizedState; hk; hk = hk.next) {
+        const s = hk.memoizedState, nx = hk.next && hk.next.memoizedState;
+        if (typeof s === 'number' && hk.queue && nx && typeof nx === 'object' && 'results' in nx && 'count' in nx)
+          return { setPage: hk.queue.dispatch, page: s, count: +nx.count || 0, limit: +nx.limit || 32 };
+      }
+    } catch (e) { console.warn('[iwe] comments state', e); }
+    return null;
+  }
+
+  // ── 分页：站点自己的分页条（«  ‹ 1 2 3 › »）换成我们列表页同款的分页条（数字 + 前后翻 + 跳页）──
+  // 翻页仍然走站点组件自己的页码 state，只是换了个面板；翻完把评论标题滚回视野顶部
+  function pager(box) {
+    if (typeof iwePagerKit === 'undefined' || !iwePagerKit) return;
+    const st = listState(box);
+    const row = listRow(box);
+    let bar = box.__iwePg;
+    if (!st || !row) { if (bar && !st) bar.hidden = true; return; }
+    const total = Math.max(1, Math.ceil(st.count / st.limit));
+    if (!bar) {
+      bar = box.__iwePg = h('nav.iwe-pager.iwe-cm-pager', { 'aria-label': t('cm_pager') });
+      box.classList.add('iwe-cm-pg');
+    }
+    if (bar.previousElementSibling !== row) row.after(bar);
+    bar.hidden = total <= 1;
+    const sig = st.page + '/' + total;
+    if (bar.__iweSig === sig) return;
+    bar.__iweSig = sig;
+    iwePagerKit.fillBar(bar, {
+      cur: st.page + 1, total, hasNext: st.page + 1 < total, canWaterfall: false,
+      go: (n) => {
+        const s2 = listState(box);
+        if (!s2 || n < 1 || n > total || n === s2.page + 1) return;
+        s2.setPage(n - 1);
+        setLoading(box, true);
+        box.__iweToTop = true;
+        toTop(box);
+      },
+    });
+  }
+
+  // 翻页后把评论标题放回视野顶部（站点顶栏 64px 下面留点空）。点下去时先跳一次，新的一页画出来后再校正一次
+  // （列表换内容时高度会变；平滑滚动会被换内容打断，所以直接跳）
+  function toTop(box) {
+    const top = (box.__iweHd || box).getBoundingClientRect().top;
+    if (top < 64 || top > innerHeight * 0.5) scrollTo(0, scrollY + top - 80);
+  }
+
+  function reloadList(box) {
+    try {
+      const key = Object.keys(box).find((k) => k.startsWith('__reactFiber'));
+      let f = key && box[key];
+      while (f && !(f.memoizedProps && f.memoizedProps.type && f.memoizedProps.id)) f = f.return;
+      if (f) {
+        let setPage = null, page = 0, reload = null;
+        for (let hk = f.memoizedState; hk; hk = hk.next) {
+          const s = hk.memoizedState, nx = hk.next && hk.next.memoizedState;
+          if (typeof s === 'number' && hk.queue && nx && typeof nx === 'object' && 'results' in nx && 'count' in nx) { setPage = hk.queue.dispatch; page = s; }
+          if (Array.isArray(s) && s.length === 2 && typeof s[0] === 'function' && Array.isArray(s[1]) && !reload) reload = s[0];
+        }
+        if (setPage && page !== 0) { setPage(0); return true; }
+        if (reload) { reload(); return true; }
+      }
+    } catch (e) { console.warn('[iwe] comments reload', e); }
+    return false;
+  }
+
+  function sortBar(box) {
+    const mk = (on, label) => h('button.iwe-csort-b', {
+      type: 'button',
+      'aria-pressed': String(desc() === on),
+      onclick: () => {
+        if (desc() === on) return;
+        store.set('commentsDesc', on);
+        for (const b of bar.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === (on ? bNew : bOld)));
+        bar.classList.toggle('old', !on);
+        if (reloadList(box)) setLoading(box, true);
+      },
+    }, label);
+    const bNew = mk(true, t('cm_sortNew')), bOld = mk(false, t('cm_sortOld'));
+    const bar = h('div.iwe-csort', { role: 'group', 'aria-label': t('cm_sortTip') }, h('i.iwe-csort-thumb'), bNew, bOld);
+    bar.classList.toggle('old', !desc());
+    return bar;
+  }
+
+  // 按钮的位置：绝对定位在评论区右上角、和标题行垂直居中，不参与排版（float 会在标题消失时浮到第一条评论旁边、把整列挤窄）。
+  // 站点重新拉列表期间会把「Comments」标题整行删掉、加载完再放回来：这段时间在原处放一块同高的占位，列表不上下跳。
+  // 加载中：旧列表变淡、不可点，切换按钮的滑块上走光、呼吸；新数据到了（旁听到一级评论列表的响应）就恢复。
+  const BAR_H = 34;
+  const listRow = (box) => [...box.children].find((e) => e.classList.contains('row') && e.querySelector('.comment'));
+  function listHeader(box, row) {
+    let e = row && row.previousElementSibling;
+    while (e && (e.classList.contains('iwe-cm-spacer') || e.classList.contains('iwe-csort'))) e = e.previousElementSibling;
+    return e && e.classList.contains('text--h2') ? e : null;
+  }
+  // 站点在中文 / 日文界面里这行标题也是英文「Comments」（站点漏翻）：换成当前语言的「评论」。作者页的同一行由 99-profile 管（还要带条数）
+  function localize(hd) {
+    const tn = [...hd.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+    if (tn && tn.nodeValue.trim() === 'Comments' && t('comments') !== 'Comments') tn.nodeValue = t('comments');
+  }
+  function sync(box) {
+    const bar = box.__iweSort;
+    if (!bar) return;
+    pager(box);
+    const row = listRow(box), hd = listHeader(box, row);
+    const ghost = box.querySelector(':scope > .iwe-cm-spacer');
+    if (hd) {
+      if (ghost) ghost.remove();
+      localize(hd);
+      hd.classList.add('iwe-cm-hd');
+      bar.style.top = hd.offsetTop + (hd.offsetHeight - BAR_H) / 2 + 'px';
+      box.__iweHd = hd;
+      bar.hidden = false;
+    } else if (row && box.__iweHd) {
+      // 标题暂时被站点拿掉了（重新加载中）：原处放一份它的副本，标题不消失、列表不跳
+      if (!ghost) row.before(Object.assign(box.__iweHd.cloneNode(true), { className: box.__iweHd.className + ' iwe-cm-spacer' }));
+      else if (ghost.nextElementSibling !== row) row.before(ghost);
+    } else {
+      bar.hidden = true;
+      if (ghost) ghost.remove();
+    }
+  }
+  function attach(box) {
+    if (box.__iweSort) return;
+    box.__iweSort = sortBar(box);
+    box.classList.add('iwe-cm');
+    box.append(box.__iweSort);
+    // 站点增删标题 / 列表是同步提交的：MutationObserver 在绘制前就能补位，不会闪一帧
+    new MutationObserver(() => sync(box)).observe(box, { childList: true });
+    sync(box);
+  }
+  function setLoading(box, on) {
+    clearTimeout(box.__iweLoadT);
+    box.classList.toggle('iwe-cm-loading', on);
+    if (on) box.__iweLoadT = setTimeout(() => setLoading(box, false), 15000);
+  }
+  siteData.onApi((url) => {
+    let u; try { u = new URL(url); } catch { return; }
+    if (!LIST.test(u.pathname) || u.searchParams.has('parent')) return;
+    // 等站点把新列表画上去再撤掉加载态（分页条也在这时按新页码重画）
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const box of document.querySelectorAll('.comments.iwe-cm-loading')) setLoading(box, false);
+      for (const box of document.querySelectorAll('.comments.iwe-cm')) {
+        sync(box);
+        if (box.__iweToTop) { box.__iweToTop = false; toTop(box); }
+      }
+    }));
+  });
+
+  // ── 展开回复：骨架 + 高度过渡 ────────────────────────────────────────────
+  // 站点点了按钮后：按钮删掉、放一个空的 .comment__replies，下一帧又把它删了，等请求回来才放上带内容的那个——加载期间那里真的什么都没有。
+  // 所以骨架是我们自己插的一块（挂在 .comment__right 末尾，React 往这里加节点用 appendChild，不受影响），内容到了就收掉。
+  const pending = new WeakMap(); // .comment → { at, sk }
+  const SK_ROW = 95; // 和站点真实的回复一行对齐：缩进 24px、头像 64px、一条约 95px
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.comment__showReplies');
+    if (!b) return;
+    const cm = b.closest('.comment'), right = b.closest('.comment__right');
+    if (!cm || !right || pending.has(cm)) return;
+    const n = Math.min(3, parseInt((b.textContent.match(/\d+/) || [])[0], 10) || 1);
+    const sk = h('div.iwe-rp-sk', { 'aria-hidden': 'true', style: { height: n * SK_ROW + 'px' } });
+    const p = { at: Date.now(), sk };
+    pending.set(cm, p);
+    // 点击之后站点才删按钮：等它这一轮改完再插，免得插到按钮前面
+    requestAnimationFrame(() => {
+      if (pending.get(cm) !== p || !right.isConnected) return;
+      if (right.querySelector(':scope > .comment__replies > *')) { pending.delete(cm); return; } // 已经回来了（有缓存）
+      right.append(sk);
+    });
+    // 请求失败、或者站点压根没放内容：15 秒后收掉骨架
+    setTimeout(() => { if (pending.get(cm) === p) { pending.delete(cm); sk.remove(); } }, 15000);
+  }, true);
+
+  function reveal(el, p) {
+    const from = p.sk.isConnected ? p.sk.getBoundingClientRect().height : 0;
+    p.sk.remove();
+    if (reducedMotion()) return;
+    const kids = [...el.children];
+    kids.forEach((k, i) => { k.classList.add('iwe-rp-in'); k.style.animationDelay = Math.min(i, 6) * 40 + 'ms'; });
+    let fin = false;
+    const done = () => {
+      if (fin) return;
+      fin = true;
+      el.classList.remove('iwe-rp-grow');
+      el.style.removeProperty('height');
+      for (const k of kids) { k.classList.remove('iwe-rp-in'); k.style.removeProperty('animation-delay'); }
+    };
+    // 先按骨架的高度卡住；站点放上内容后，正文的「展开更多」组件还会再量一次、把长评论收短（约两帧），等它定下来再量终点
+    el.classList.add('iwe-rp-grow');
+    el.style.height = from + 'px';
+    setTimeout(() => {
+      if (!el.isConnected) return done();
+      el.style.height = 'auto';
+      const to = el.getBoundingClientRect().height;
+      el.style.height = from + 'px';
+      if (Math.abs(to - from) < 2) return void setTimeout(done, 500);
+      void el.offsetHeight;
+      el.style.height = to + 'px';
+      el.addEventListener('transitionend', (e) => { if (e.target === el && e.propertyName === 'height') done(); });
+      setTimeout(done, 700);
+    }, 60);
+  }
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1 || !n.classList.contains('comment__replies') || !n.firstElementChild) continue;
+        const cm = n.closest('.comment'), p = cm && pending.get(cm);
+        if (!p) continue;
+        pending.delete(cm);
+        reveal(n, p);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  site.register('comments', {
+    match: (path) => /^\/(video|image|profile)\//.test(path),
+    css: `
+/* 排序切换：评论区右上角、和标题行垂直居中的分段按钮（绝对定位，不参与排版），滑块跟着选中项走 */
+.comments.iwe-cm{position:relative}
+.comments > .iwe-cm-hd{padding-right:136px}
+.comments > .iwe-csort{position:absolute;right:0;top:0;z-index:1;display:flex;padding:3px;border-radius:999px;background:rgba(127,127,127,.14)}
+.comments > .iwe-csort[hidden]{display:none}
+.iwe-csort-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--primary,#1abc9c);transition:transform .22s cubic-bezier(.2,0,0,1)}
+.iwe-csort.old .iwe-csort-thumb{transform:translateX(100%)}
+.iwe-csort-b{position:relative;flex:1;min-width:56px;height:28px;padding:0 12px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;opacity:.7;transition:color .2s,opacity .2s}
+.iwe-csort-b[aria-pressed=true]{color:#fff;opacity:1}
+.iwe-csort-b:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:2px}
+
+/* 切换顺序后等新列表：旧列表变淡不可点；加载状态由切换按钮自己表现——滑块上走一道光、轻轻呼吸 */
+.comments.iwe-cm > .row,.comments.iwe-cm > .pagination{transition:opacity .2s ease}
+.comments.iwe-cm-loading > .row,.comments.iwe-cm-loading > .pagination{opacity:.45;pointer-events:none}
+/* 换成我们的分页条后，站点自己的那条藏起来；加载中分页条不可点 */
+.comments.iwe-cm-pg > .pagination{display:none!important}
+.comments > .iwe-cm-pager{margin:8px 0 24px}
+.comments.iwe-cm-loading > .iwe-cm-pager{pointer-events:none;opacity:.6;transition:opacity .15s}
+.iwe-cm-loading > .iwe-csort .iwe-csort-thumb{background-image:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.45) 50%,transparent 75%);background-size:250% 100%;background-repeat:no-repeat;
+  animation:iwe-csort-shine 1s linear infinite,iwe-csort-pulse 1s ease-in-out infinite alternate}
+.iwe-cm-loading > .iwe-csort{cursor:progress}
+@keyframes iwe-csort-shine{from{background-position:130% 0}to{background-position:-30% 0}}
+@keyframes iwe-csort-pulse{from{opacity:1}to{opacity:.7}}
+
+/* 「显示 N 回复」按钮靠右，和右上角的「翻译 / 回复」对齐 */
+.comment__right > .comment__showReplies{display:flex;align-items:center;gap:4px;width:fit-content;margin:8px 0 0 auto;padding:4px 10px 4px 8px;border-radius:999px;font-size:13px;line-height:18px;text-decoration:none;transition:background-color .15s}
+.comment__right > .comment__showReplies:hover{background:rgba(127,127,127,.12);text-decoration:none}
+.comment__right > .comment__showReplies .icon{margin:0!important}
+
+/* 展开回复：等数据时的骨架，按站点真实回复的版式画（缩进 24px、64px 头像、名字一行、正文一块，一条 95px），带一道扫光 */
+.iwe-rp-sk{position:relative;overflow:hidden;animation:iwe-sk-in .22s cubic-bezier(.2,0,0,1) both;--iwe-sk:rgba(127,127,127,.16)}
+.iwe-rp-sk::before{content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 56px 44px,var(--iwe-sk) 31.5px,transparent 32px) 0 0/100% 95px repeat-y,
+    linear-gradient(to bottom,transparent 10px,var(--iwe-sk) 10px,var(--iwe-sk) 20px,transparent 20px) 105px 0/150px 95px repeat-y,
+    linear-gradient(to bottom,transparent 28px,var(--iwe-sk) 28px,var(--iwe-sk) 76px,transparent 76px) 105px 0/calc(100% - 105px) 95px repeat-y}
+.iwe-rp-sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%) 0 0/200% 100% no-repeat;animation:iwe-sk-shine 1.2s linear infinite}
+body.dark .iwe-rp-sk::after{background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%)}
+@keyframes iwe-sk-in{from{opacity:0;height:0}}
+@keyframes iwe-sk-shine{from{background-position:150% 0}to{background-position:-50% 0}}
+/* 内容到了：高度从骨架过渡到实际高度，子评论依次淡入上移 */
+.comment__replies.iwe-rp-grow{overflow:hidden;transition:height .3s cubic-bezier(.2,0,0,1)}
+.comment__replies > .iwe-rp-in{animation:iwe-rp-in .22s cubic-bezier(.2,0,0,1) both}
+@keyframes iwe-rp-in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){
+  .iwe-rp-sk,.iwe-rp-sk::after{animation:none}
+  .iwe-csort-thumb{transition:none}
+  .iwe-cm-loading > .iwe-csort .iwe-csort-thumb{animation:none;opacity:.7}
+}
+`,
+    scan() {
+      for (const box of document.querySelectorAll('.comments')) {
+        if (box.__iweSort) { sync(box); continue; }
+        if (listHeader(box, listRow(box))) attach(box);
+      }
+    },
+  });
+})();
+
 // ── 99-defaultblacklist.js ──────────────────────────────────────
-// 默认标签黑名单提醒（与 App 的 DefaultTagBlacklistReminder 同一套规则）。
+// 账号过滤设置的两个提醒（规则与 App 一致：默认黑名单对齐 DefaultTagBlacklistReminder，敏感内容对齐 HideSensitiveReminder）。
 //
-// 站点会给每个新注册账号自动加上一批标签黑名单，含这些标签的视频 / 图片从所有列表里隐藏，很多人并不知道，
-// 只觉得「有些视频搜不到、看不了」。账号的黑名单与站点默认那一套**完全一致**（一个没增、一个没删）时，
-// 说明用户从没管理过它：提醒一次，可以直接去设置页管理。
+// 1. 默认标签黑名单（功能名 defaultBlacklist）
+//    站点会给每个新注册账号自动加上一批标签黑名单，含这些标签的视频 / 图片从所有列表里隐藏，很多人并不知道，
+//    只觉得「有些视频搜不到、看不了」。账号的黑名单与站点默认那一套**完全一致**（一个没增、一个没删）时，
+//    说明用户从没管理过它：提醒一次，可以直接去设置页管理。
+// 2. 「隐藏敏感内容」开关（功能名 sensitiveNotice）
+//    账号设置里还有一个「隐藏敏感内容」，默认勾着：它把**所有**带敏感标签（站点自己定哪些算敏感）的视频和图片从搜索和列表里藏起来，
+//    和标签黑名单是两回事——把 loli 之类从黑名单里删了，这个开关开着照样搜不到。开着时提醒一次：可以当场关掉，或者去设置页。
+//    读：GET /user → user.hideSensitive；写：PUT /user/{id} { hideSensitive }（站点设置页自己就是这么存的）。
 //
-// - 数据：站点自己加载时就会请求 GET /user，响应里带 tagBlacklist（[{ id, type, sensitive }]）——旁听它，不额外发请求。
-// - 每个用户名只提醒一次（无论点「去管理」还是「暂不处理」），记在 store 'blDefaultSeen'。
-// - 「去管理」：站内跳到 /account/account，滚到「列入黑名单的标签」那一块并高亮一下。
+// - 数据：站点自己加载时就会请求 GET /user，响应里带 user 和 tagBlacklist（[{ id, type, sensitive }]）——旁听它，不额外发请求。
+// - 每个用户名每种提醒只提醒一次（无论点哪个按钮），分别记在 store 'blDefaultSeen' / 'hsNoticeSeen'。
+// - 两个都要提醒时排队：一次只弹一个，关了再弹下一个。
+// - 「去管理 / 去设置页」：站内跳到 /account/account，滚到对应那一块并高亮一下。
 // - 桌面：居中卡片；手机（≤575px）：底部抽屉，可下滑关闭。出现与消失都有动画。
-// - 可在设置里单独关掉（功能名 defaultBlacklist）。
+// - 两个功能都可在设置里单独关掉。
 
 (() => {
   const FEATURE = 'defaultBlacklist';
+  const HS_FEATURE = 'sensitiveNotice';
   const SEEN = 'blDefaultSeen';
+  const HS_SEEN = 'hsNoticeSeen';
   const DEFAULT_IDS = ['beastiality', 'guro', 'loli', 'pee', 'rape', 'ryona', 'scat', 'shota'];
   const MANAGE = '/account/account';
 
@@ -11595,6 +12099,22 @@ site.register('footerBg', {
     blNote: '只提醒这一次。之后也可以在「设置 → 账号 → 列入黑名单的标签」里随时调整。',
     blManage: '去管理',
     blLater: '暂不处理',
+    hsTitle: '「隐藏敏感内容」开关是开着的',
+    hsBody: '你的账号开着 Iwara 的「隐藏敏感内容」。它会把所有带敏感标签的视频和图片从搜索和列表里整个藏起来，和标签黑名单是两回事：就算黑名单里没有这些标签，开着它也照样搜不到、看不到。',
+    hsCmpBl: '标签黑名单',
+    hsCmpBlDesc: '只藏你自己加进去的标签',
+    hsCmpHs: '隐藏敏感内容',
+    hsCmpHsDesc: '藏所有被网站标为敏感的标签，不看黑名单',
+    hsNote: '只提醒这一次。之后也可以在「设置 → 账号 → 隐藏敏感内容」里随时开关。',
+    hsKeep: '保持开启',
+    hsSettings: '去设置页',
+    hsTurnOff: '关闭这个开关',
+    hsTurning: '正在关闭…',
+    hsFail: '没关成功（{msg}）。可以再试一次，或者去设置页手动关。',
+    hsOffTitle: '已关闭「隐藏敏感内容」',
+    hsOffBody: '刷新页面后，带敏感标签的视频和图片就会出现在搜索和列表里。想恢复的话，在「设置 → 账号 → 隐藏敏感内容」里重新勾上即可。',
+    hsDone: '完成',
+    hsReload: '刷新页面',
   }, {
     blTitle: 'Default tag blacklist detected',
     blBody: 'Iwara automatically applies a tag blacklist to every new account. Videos and images with these tags are hidden from all lists, which is why some content may seem missing or unavailable to you.',
@@ -11602,6 +12122,22 @@ site.register('footerBg', {
     blNote: 'We will only remind you once. You can change this any time under Settings → Account → Blacklisted tags.',
     blManage: 'Manage',
     blLater: 'Not now',
+    hsTitle: '“Hide sensitive content” is turned on',
+    hsBody: 'Your account has Iwara’s “Hide sensitive content” setting turned on. It hides every video and image with a sensitive tag from search and all lists. This is separate from the tag blacklist: even if those tags are not on your blacklist, the content stays hidden while this is on.',
+    hsCmpBl: 'Tag blacklist',
+    hsCmpBlDesc: 'Hides only the tags you added yourself',
+    hsCmpHs: 'Hide sensitive content',
+    hsCmpHsDesc: 'Hides every tag the site marks as sensitive, regardless of your blacklist',
+    hsNote: 'We will only remind you once. You can switch it any time under Settings → Account → Hide sensitive content.',
+    hsKeep: 'Keep it on',
+    hsSettings: 'Open settings',
+    hsTurnOff: 'Turn it off',
+    hsTurning: 'Turning off…',
+    hsFail: 'Could not turn it off ({msg}). Try again, or turn it off on the settings page.',
+    hsOffTitle: '“Hide sensitive content” is off',
+    hsOffBody: 'Reload the page and videos and images with sensitive tags will show up in search and lists. To turn it back on, check it again under Settings → Account → Hide sensitive content.',
+    hsDone: 'Done',
+    hsReload: 'Reload page',
   }, {
     blTitle: 'サイト既定のタグブラックリストを検出しました',
     blBody: 'Iwara は新規登録のアカウントすべてに、タグのブラックリストを自動で設定します。これらのタグが付いた動画や画像はすべての一覧で非表示になるため、一部の作品が検索にも表示にも出てこないことがあります。',
@@ -11609,60 +12145,87 @@ site.register('footerBg', {
     blNote: 'お知らせは今回だけです。あとから「設定 → アカウント → ブラックリストに入れたタグ」でいつでも変更できます。',
     blManage: '管理する',
     blLater: 'あとで',
+    hsTitle: '「センシティブな内容を非表示」がオンになっています',
+    hsBody: 'このアカウントでは Iwara の「センシティブな内容を非表示」がオンになっています。センシティブなタグが付いた動画や画像を、検索と一覧からまとめて隠す設定です。タグのブラックリストとは別物で、ブラックリストにそのタグがなくても、オンの間は表示されません。',
+    hsCmpBl: 'タグのブラックリスト',
+    hsCmpBlDesc: '自分で追加したタグだけを隠す',
+    hsCmpHs: 'センシティブな内容を非表示',
+    hsCmpHsDesc: 'サイトがセンシティブと定めたタグをすべて隠す（ブラックリストとは無関係）',
+    hsNote: 'お知らせは今回だけです。あとから「設定 → アカウント → センシティブな内容を非表示」でいつでも切り替えられます。',
+    hsKeep: 'オンのままにする',
+    hsSettings: '設定を開く',
+    hsTurnOff: 'オフにする',
+    hsTurning: 'オフにしています…',
+    hsFail: 'オフにできませんでした（{msg}）。もう一度試すか、設定ページでオフにしてください。',
+    hsOffTitle: '「センシティブな内容を非表示」をオフにしました',
+    hsOffBody: 'ページを再読み込みすると、センシティブなタグが付いた動画や画像が検索と一覧に表示されます。元に戻すには「設定 → アカウント → センシティブな内容を非表示」に再びチェックを入れてください。',
+    hsDone: '完了',
+    hsReload: '再読み込み',
   });
 
-  let pending = null; // 等页面就绪后再弹
-  let focusOnArrive = false;
+  // 待弹的提醒，一次只弹一个：{ kind: 'bl' | 'hs', name, id? }
+  const queue = [];
+  let showing = false;
+  let focusTarget = null; // 跳到设置页后要高亮的那一块：'bl' | 'hs'
 
   const isDefault = (list) => {
     const ids = new Set((list || []).map((x) => (x && typeof x === 'object' ? x.id : x)));
     return ids.size === DEFAULT_IDS.length && DEFAULT_IDS.every((id) => ids.has(id));
   };
+  const seen = (key, name) => (store.get(key, []) || []).includes(name);
+  function markSeen(key, name) {
+    const list = store.get(key, []) || [];
+    if (!list.includes(name)) { list.push(name); store.set(key, list.slice(-50)); }
+  }
+  const queued = (kind, name) => queue.some((q) => q.kind === kind && q.name === name);
+  const unqueue = (kind, name) => { const i = queue.findIndex((q) => q.kind === kind && q.name === name); if (i >= 0) queue.splice(i, 1); };
 
   siteData.onApi((url, json) => {
-    if (site.isOff(FEATURE)) return;
     let path;
     try { path = new URL(url).pathname; } catch { return; }
-    if (path !== '/user' || !json || !json.user || !Array.isArray(json.tagBlacklist)) return;
+    if (path !== '/user' || !json || !json.user) return;
     const name = json.user.username;
-    if (!name) return; // 站点一页里会请求好几次 /user：每次都按最新的黑名单判断，弹过一次就记下，不会重复
-    if ((store.get(SEEN, []) || []).includes(name)) return;
-    if (!isDefault(json.tagBlacklist)) return;
-    pending = name;
-    site.schedule();
+    if (!name) return; // 站点一页里会请求好几次 /user：每次都按最新的数据判断，弹过一次就记下，不会重复
+    let changed = false;
+    if (!site.isOff(FEATURE) && Array.isArray(json.tagBlacklist) && !seen(SEEN, name) && !queued('bl', name)) {
+      if (isDefault(json.tagBlacklist)) { queue.push({ kind: 'bl', name }); changed = true; }
+    }
+    if (json.user.hideSensitive === true) {
+      if (!site.isOff(HS_FEATURE) && !seen(HS_SEEN, name) && !queued('hs', name)) { queue.push({ kind: 'hs', name, id: json.user.id }); changed = true; }
+    } else if (json.user.hideSensitive === false) unqueue('hs', name); // 还没弹就已经被关掉了（比如在站点设置页里关的）
+    if (changed) site.schedule();
   });
 
-  function markSeen(name) {
-    const seen = store.get(SEEN, []) || [];
-    if (!seen.includes(name)) { seen.push(name); store.set(SEEN, seen.slice(-50)); }
-  }
-
-  // ── 弹层 ──
-  function show(name) {
-    markSeen(name); // 弹出即算提醒过：和 App 一致，怎么关都只提醒一次
+  // ── 弹层（两种提醒共用） ──
+  // spec：{ mark, tone, title, body: [节点], buttons: [{ label, primary, icon, run(ctl) }] }
+  // ctl：{ close(after), card, foot, render(spec) }——按钮可以把卡片换成另一个状态（关开关后显示结果）
+  function popup(spec) {
+    showing = true;
     const mobile = matchMedia('(max-width: 575.98px)').matches;
     const prevFocus = document.activeElement;
-    const chips = DEFAULT_IDS.map((id) => {
-      const label = tagDict.name(id);
-      return h('li.iwe-bl-chip', { title: id }, h('span', label), !label.toLowerCase().includes(id) && h('span.iwe-bl-id', id)); // 译名里已带原名（「猎奇受虐 (Ryona)」）就不重复
-    });
-    const later = h('button.iwe-bl-btn', { type: 'button', onclick: () => close() }, t('blLater'));
-    const go = h('button.iwe-bl-btn.iwe-bl-primary', { type: 'button', onclick: () => close(manage) }, h('span', t('blManage')), icon('arrowRight', 15));
-    const card = h('div.iwe-bl-card', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'iwe-bl-title', 'aria-describedby': 'iwe-bl-body' },
-      mobile && h('div.iwe-bl-grab', { 'aria-hidden': 'true' }),
-      h('div.iwe-bl-main',
-        h('div.iwe-bl-head', h('div.iwe-bl-mark', icon('eyeOff', 18)), h('h2.iwe-bl-title', { id: 'iwe-bl-title' }, t('blTitle'))),
-        h('p.iwe-bl-body', { id: 'iwe-bl-body' }, t('blBody')),
-        h('div.iwe-bl-label', t('blTags', { n: DEFAULT_IDS.length })),
-        h('ul.iwe-bl-chips', chips),
-        h('p.iwe-bl-note', icon('info', 13), h('span', t('blNote')))),
-      h('div.iwe-bl-foot', later, go));
+    const card = h('div.iwe-bl-card', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'iwe-bl-title', 'aria-describedby': 'iwe-bl-body' });
     const root = h('div.iwe-bl' + (mobile ? '.iwe-bl-sheet' : ''), h('div.iwe-bl-scrim', { onclick: () => close() }), card);
+    let buttons = [];
+    const ctl = { close: (after) => close(after), card, render };
+
+    function render(s) {
+      buttons = s.buttons.map((b) => h('button.iwe-bl-btn' + (b.primary ? '.iwe-bl-primary' : ''), { type: 'button', onclick: () => b.run(ctl) },
+        h('span', b.label), b.icon && icon(b.icon, 15)));
+      card.replaceChildren(
+        mobile ? h('div.iwe-bl-grab', { 'aria-hidden': 'true' }) : '',
+        h('div.iwe-bl-main',
+          h('div.iwe-bl-head', h('div.iwe-bl-mark' + (s.tone ? '.iwe-bl-' + s.tone : ''), icon(s.mark, 18)), h('h2.iwe-bl-title', { id: 'iwe-bl-title' }, s.title)),
+          ...s.body),
+        h('div.iwe-bl-foot', ...buttons));
+      ctl.foot = card.lastChild;
+      const main = buttons.find((b) => b.classList.contains('iwe-bl-primary')) || buttons[buttons.length - 1];
+      setTimeout(() => main && main.focus({ preventScroll: true, focusVisible: false }), 60); // 焦点给主按钮，但不画焦点环（键盘操作时才画）
+    }
+    render(spec);
     document.body.append(root);
     const html = document.documentElement, oldOverflow = html.style.overflow;
     html.style.overflow = 'hidden';
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('iwe-bl-in')));
-    setTimeout(() => go.focus({ preventScroll: true, focusVisible: false }), 60); // 焦点给主按钮，但不画焦点环（键盘操作时才画）
 
     let closed = false;
     function close(after) {
@@ -11675,14 +12238,17 @@ site.register('footerBg', {
       setTimeout(() => {
         root.remove();
         html.style.overflow = oldOverflow;
+        showing = false;
         if (after) after(); else if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
+        if (queue.length) site.schedule(); // 还有排队的提醒：接着弹下一个
       }, 220);
     }
-    // Esc 关闭；Tab 只在弹层里转
+    // Esc 关闭；Tab 只在弹层的按钮间转
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       if (e.key === 'Tab') {
-        const f = [later, go];
+        const f = buttons.filter((b) => !b.disabled);
+        if (!f.length) return;
         const i = f.indexOf(document.activeElement);
         if (i === -1 || (e.shiftKey && i === 0) || (!e.shiftKey && i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length].focus(); }
       }
@@ -11692,9 +12258,11 @@ site.register('footerBg', {
     // 手机抽屉：按住顶部（把手 / 标题区）往下拖，过 90px 或甩得快就关
     if (mobile) {
       let y0 = null, t0 = 0, dy = 0, pid = null;
-      const head = card.querySelector('.iwe-bl-grab');
-      const startDrag = (e) => { if (e.button) return; pid = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0; card.classList.add('iwe-bl-drag'); card.setPointerCapture(pid); };
-      [head, card.querySelector('.iwe-bl-head')].forEach((el) => el.addEventListener('pointerdown', startDrag));
+      card.addEventListener('pointerdown', (e) => {
+        if (e.button || !e.target.closest('.iwe-bl-grab, .iwe-bl-head')) return;
+        pid = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0;
+        card.classList.add('iwe-bl-drag'); card.setPointerCapture(pid);
+      });
       card.addEventListener('pointermove', (e) => {
         if (y0 == null || e.pointerId !== pid) return;
         dy = Math.max(0, e.clientY - y0);
@@ -11712,18 +12280,90 @@ site.register('footerBg', {
     }
   }
 
-  function manage() {
-    focusOnArrive = true;
+  function showBlacklist(item) {
+    markSeen(SEEN, item.name); // 弹出即算提醒过：和 App 一致，怎么关都只提醒一次
+    const chips = DEFAULT_IDS.map((id) => {
+      const label = tagDict.name(id);
+      return h('li.iwe-bl-chip', { title: id }, h('span', label), !label.toLowerCase().includes(id) && h('span.iwe-bl-id', id)); // 译名里已带原名（「猎奇受虐 (Ryona)」）就不重复
+    });
+    popup({
+      mark: 'eyeOff', tone: 'amber', title: t('blTitle'),
+      body: [
+        h('p.iwe-bl-body', { id: 'iwe-bl-body' }, t('blBody')),
+        h('div.iwe-bl-label', t('blTags', { n: DEFAULT_IDS.length })),
+        h('ul.iwe-bl-chips', chips),
+        h('p.iwe-bl-note', icon('info', 13), h('span', t('blNote'))),
+      ],
+      buttons: [
+        { label: t('blLater'), run: (c) => c.close() },
+        { label: t('blManage'), primary: true, icon: 'arrowRight', run: (c) => c.close(() => manage('bl')) },
+      ],
+    });
+  }
+
+  function showSensitive(item) {
+    markSeen(HS_SEEN, item.name);
+    const row = (ic, name, desc) => h('li.iwe-bl-cmp', h('span.iwe-bl-cmp-ic', icon(ic, 14)), h('span', h('b', name), h('span', desc)));
+    const err = h('p.iwe-bl-err', { role: 'alert', hidden: true });
+    let busy = false;
+    async function turnOff(c) {
+      if (busy) return;
+      busy = true;
+      const btn = c.foot.querySelector('.iwe-bl-primary');
+      const label = btn.firstChild;
+      c.foot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      label.textContent = t('hsTurning');
+      err.hidden = true;
+      try {
+        if (!item.id) throw new Error('no user id');
+        await api.call('/user/' + encodeURIComponent(item.id), { method: 'PUT', body: { hideSensitive: false } });
+        c.render({
+          mark: 'check', tone: 'green', title: t('hsOffTitle'),
+          body: [h('p.iwe-bl-body', { id: 'iwe-bl-body' }, t('hsOffBody'))],
+          buttons: [
+            { label: t('hsDone'), run: (c2) => c2.close() },
+            { label: t('hsReload'), primary: true, run: () => location.reload() },
+          ],
+        });
+      } catch (e) {
+        busy = false;
+        c.foot.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+        label.textContent = t('hsTurnOff');
+        err.textContent = t('hsFail', { msg: (e && (e.text || e.status || e.message)) || '?' });
+        err.hidden = false;
+      }
+    }
+    popup({
+      mark: 'eyeOff', tone: 'amber', title: t('hsTitle'),
+      body: [
+        h('p.iwe-bl-body', { id: 'iwe-bl-body' }, t('hsBody')),
+        h('ul.iwe-bl-cmps', row('tag', t('hsCmpBl'), t('hsCmpBlDesc')), row('eyeOff', t('hsCmpHs'), t('hsCmpHsDesc'))),
+        h('p.iwe-bl-note', icon('info', 13), h('span', t('hsNote'))),
+        err,
+      ],
+      buttons: [
+        { label: t('hsKeep'), run: (c) => c.close() },
+        { label: t('hsSettings'), run: (c) => c.close(() => manage('hs')) },
+        { label: t('hsTurnOff'), primary: true, run: turnOff },
+      ],
+    });
+  }
+
+  function manage(target) {
+    focusTarget = target;
     if (location.pathname === MANAGE) { site.schedule(); return; }
     history.pushState(null, '', MANAGE);
     dispatchEvent(new PopStateEvent('popstate'));
     scrollTo(0, 0);
   }
-  // 设置页「列入黑名单的标签」那一块：第一块标题里带「黑名单」的就是它（标签在用户前面）
-  const BL_TITLE = /black\s*-?list|黑名单|黑名單|ブラックリスト/i;
-  function focusBlock() {
+  // 设置页上的那一块：按标题文字找（站点界面是中 / 英 / 日三种之一）。黑名单标签在黑名单用户前面，取第一个
+  const TITLES = {
+    bl: /black\s*-?list|黑名单|黑名單|ブラックリスト/i,
+    hs: /sensitive|敏感|センシティブ/i,
+  };
+  function focusBlock(target) {
     const title = [...document.querySelectorAll('section.content .text--h1, section.content .text--h2, section.content .text--bold')]
-      .find((e) => BL_TITLE.test(e.textContent || ''));
+      .find((e) => TITLES[target].test(e.textContent || ''));
     if (!title) return false;
     const block = title.closest('.block') || title.parentElement;
     const top = block.getBoundingClientRect().top + scrollY - 96;
@@ -11734,13 +12374,37 @@ site.register('footerBg', {
   }
 
   let focusDeadline = 0;
+  let waiting = false;
+  function scan(ctx) {
+    // 站点刚加载完别马上弹：等页面稳定一下；登录 / 注册页、设置页本身（用户正在那里管理）不弹
+    if (queue.length && !showing && !waiting && !/^\/(login|register)\b/.test(ctx.path) && ctx.path !== MANAGE && document.querySelector('section.content')) {
+      waiting = true;
+      setTimeout(() => {
+        waiting = false;
+        if (showing || location.pathname === MANAGE) return;
+        let item;
+        while ((item = queue.shift())) {
+          if (item.kind === 'bl' && !site.isOff(FEATURE)) { showBlacklist(item); return; }
+          if (item.kind === 'hs' && !site.isOff(HS_FEATURE)) { showSensitive(item); return; }
+        }
+      }, 900);
+    }
+    if (focusTarget && ctx.path === MANAGE) {
+      if (!focusDeadline) focusDeadline = Date.now() + 6000;
+      if (focusBlock(focusTarget) || Date.now() > focusDeadline) { focusTarget = null; focusDeadline = 0; }
+    }
+  }
+
+  // 敏感内容提醒单独一个功能名（可单独关掉）。弹层、排队、跳转共用一个 scan：平时由 defaultBlacklist 跑，
+  // 它被关掉时改由这里跑（样式由 register 无条件插入，不受开关影响）
+  site.register(HS_FEATURE, { scan(c) { if (site.isOff(FEATURE)) scan(c); } });
   site.register(FEATURE, {
     css: `
 .iwe-bl{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:16px;
   font:14px/1.5 Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
 .iwe-bl *{box-sizing:border-box}
 .iwe-bl-scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .2s ease}
-.iwe-bl-card{position:relative;width:100%;max-width:448px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;
+.iwe-bl-card{position:relative;width:100%;max-width:468px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden;
   background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.02),0 8px 16px -4px rgba(0,0,0,.08),0 24px 48px -12px rgba(0,0,0,.18);
   opacity:0;transform:translateY(8px) scale(.97);transition:opacity .18s ease,transform .32s var(--ease)}
 .iwe-bl-in .iwe-bl-scrim{opacity:1}
@@ -11748,23 +12412,36 @@ site.register('footerBg', {
 .iwe-bl-out .iwe-bl-card{transition-duration:.15s,.2s;transform:translateY(4px) scale(.98)}
 .iwe-bl-main{padding:24px 24px 20px;overflow-y:auto;overscroll-behavior:contain}
 .iwe-bl-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.iwe-bl-mark{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--sunk);color:var(--amber)}
+.iwe-bl-mark{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--sunk);color:var(--fg2)}
+.iwe-bl-mark.iwe-bl-amber{color:var(--amber)}
+.iwe-bl-mark.iwe-bl-green{color:var(--green)}
 .iwe-bl-title{margin:0;font-size:16px;font-weight:600;line-height:1.35;letter-spacing:-.015em;color:var(--fg)}
 .iwe-bl-body{margin:0 0 18px;color:var(--fg2);font-size:14px;line-height:1.65}
+.iwe-bl-main > .iwe-bl-body:last-child{margin-bottom:0}
 .iwe-bl-label{margin-bottom:8px;font-size:12px;font-weight:500;color:var(--fg3);letter-spacing:.01em}
 .iwe-bl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none}
 .iwe-bl-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:var(--sunk);font-size:12.5px;font-weight:500;color:var(--fg)}
 .iwe-bl-id{font:11px "Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg3)}
+.iwe-bl-cmps{margin:0 0 16px;padding:0;list-style:none;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.iwe-bl-cmp{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;font-size:13px;line-height:1.5}
+.iwe-bl-cmp + .iwe-bl-cmp{border-top:1px solid var(--line);background:var(--sunk)}
+.iwe-bl-cmp b{display:block;font-weight:600;color:var(--fg)}
+.iwe-bl-cmp span > span{color:var(--fg2)}
+.iwe-bl-cmp-ic{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:6px;color:var(--fg3)}
+.iwe-bl-cmp + .iwe-bl-cmp .iwe-bl-cmp-ic{color:var(--amber)}
 .iwe-bl-note{display:flex;gap:6px;margin:0;font-size:12.5px;line-height:1.55;color:var(--fg3)}
 .iwe-bl-note svg{flex:none;margin-top:3px}
+.iwe-bl-err{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:var(--red)}
 .iwe-bl-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--bg)}
 .iwe-bl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--fg);
   font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s,opacity .15s,transform .2s var(--ease)}
 .iwe-bl-btn:hover{background:var(--sunk)}
 .iwe-bl-btn:active{transform:scale(.97)}
+.iwe-bl-btn:disabled{cursor:default;opacity:.6;transform:none}
 .iwe-bl-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .iwe-bl-primary{background:var(--fg);border-color:var(--fg);color:var(--inv)}
 .iwe-bl-primary:hover{background:var(--fg);opacity:.86}
+.iwe-bl-primary:disabled{opacity:.6}
 .iwe-bl-primary svg{transition:transform .2s var(--ease)}
 .iwe-bl-primary:hover svg{transform:translateX(2px)}
 /* 手机：底部抽屉 */
@@ -11784,18 +12461,109 @@ site.register('footerBg', {
 @keyframes iwe-bl-flash{0%,60%{box-shadow:0 0 0 2px var(--primary,#1abc9c),0 0 0 8px color-mix(in srgb,var(--primary,#1abc9c) 22%,transparent)}100%{box-shadow:0 0 0 2px transparent,0 0 0 8px transparent}}
 @media (prefers-reduced-motion:reduce){.iwe-bl-card,.iwe-bl-scrim{transition-duration:.01s!important}.iwe-bl-flash{animation-duration:.01s}}
 `,
-    scan(ctx) {
-      // 站点刚加载完别马上弹：等页面稳定一下；登录 / 注册页、正在管理黑名单时不弹
-      if (pending && !/^\/(login|register)\b/.test(ctx.path) && ctx.path !== MANAGE && document.querySelector('section.content')) {
-        const name = pending;
-        pending = null;
-        setTimeout(() => { if (!site.isOff(FEATURE)) show(name); }, 900);
-      }
-      if (focusOnArrive && ctx.path === MANAGE) {
-        if (!focusDeadline) focusDeadline = Date.now() + 6000;
-        if (focusBlock() || Date.now() > focusDeadline) { focusOnArrive = false; focusDeadline = 0; }
+    scan,
+  });
+})();
+
+// ── 99-followmark.js ────────────────────────────────────────────
+// 关注的人：头像右下角一枚主题色对勾徽章（GitHub issue #141）。
+// 2026-12-09 用户在六版设计里选了 A 版徽章，并去掉了原来「名字变色 + 已关注小标签」，只留徽章。
+//
+// ⛔ 不能用列表里 user.following 判断：作品列表接口（订阅动态、热门、按作者查）里的 following 一律是 false，
+//    哪怕是你关注的人；只有 /profile/<用户名> 给的是对的（2026-12-09 在用户的真实账号上实测）。
+// 不主动拉关注列表（2026-12-09 用户决定）：只记旁听到的个人页结果和页面上亲手点的关注 / 取关，
+// 按账号存在本地。所以对勾只出现在「打开过个人页」或「亲手关注过」的人身上。
+const iweFollows = (() => {
+  const KEY = 'followKnown';
+  store.del('followIds'); // 上一版主动拉取的整份关注列表（已弃用）：清掉，免得占着本地存储
+  // 按登录凭证区分：换了账号（令牌变了）旧记录作废
+  const owner = () => { const t = localStorage.getItem('token') || ''; return t.slice(-16); }; // token-ok
+  let ids = null, loadedFor = null;
+  const load = () => {
+    const who = owner();
+    if (loadedFor === who && ids) return;
+    loadedFor = who;
+    const c = store.get(KEY);
+    ids = new Set(c && c.owner === who && Array.isArray(c.ids) ? c.ids : []);
+  };
+  return {
+    /** 这个用户 id 是不是已知的「我关注的人」 */
+    has(id) { if (!api.signedIn()) return false; load(); return !!(id && ids.has(id)); },
+    set(id, on) {
+      if (!api.signedIn() || !id) return;
+      load();
+      if (on === ids.has(id)) return;
+      if (on) ids.add(id); else ids.delete(id);
+      store.set(KEY, { owner: loadedFor, ids: [...ids] });
+    },
+  };
+})();
+
+(() => {
+  // 关注 / 取关：POST / DELETE /user/<id>/followers。成功后改关注集合
+  siteData.onWrite((url, method, statusP) => {
+    const m = /\/user\/([^/?#]+)\/followers(\?|$)/.exec(url);
+    if (!m || (method !== 'POST' && method !== 'DELETE')) return;
+    statusP.then((s) => {
+      if (s < 200 || s >= 300) return;
+      iweFollows.set(m[1], method === 'POST');
+      site.schedule();
+    });
+  });
+  // 个人页接口给的 following 是准的：旁听到就记下来（列表接口的一律是 false，不能用）
+  siteData.onApi((url, json) => {
+    if (/\/\/api\.iwara\.tv\/profile\/[^/?#]+(\?|$)/.test(url) && json && json.user && json.user.id) iweFollows.set(json.user.id, json.user.following === true);
+    site.schedule();
+  });
+})();
+
+// 站点各处的头像（评论、作品卡片、论坛、用户列表）都是 .avatar__outer > .avatar__inner（圆形、裁切）> img，
+// 徽章挂在 .avatar__outer 上才不会被圆形裁掉。
+// 订阅页、首页的「订阅」区块不标：订阅列表只该标「特别关注」，网站没有这个概念（只有 App 有），插件就什么都不标。
+// 作者页上那位作者自己的作品卡片、详情页右栏「更多来自用户」不标（整片都是同一个人），页面上别人的头像（评论区）照标。
+(() => {
+  const AV = 'img[src*="/image/avatar/"], img[src*="/images/default-avatar"]';
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const nameOf = (a) => {
+    const m = a && /^\/profile\/([^/?#]+)/.exec(a.getAttribute('href') || '');
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+  };
+  const ownerOfPage = () => { const m = /^\/profile\/([^/?#]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]).toLowerCase() : null; };
+  // 标记只用 data-iwe-fb 属性和 .iwe-fb 子节点（翻页模块克隆卡片时会清掉它们，下一轮扫描重新补上）
+  const unbadge = (outer) => { outer.querySelectorAll(':scope > .iwe-fb').forEach((e) => e.remove()); outer.removeAttribute('data-iwe-fb'); };
+
+  site.register('followBadge', {
+    match: (path) => !/^\/subscriptions(\/|$)/.test(path),
+    css: `
+[data-iwe-fb] { position: relative; }
+.iwe-fb { position: absolute; right: -2px; bottom: -2px; width: 42%; aspect-ratio: 1; min-width: 12px; max-width: 22px;
+  border-radius: 50%; background: var(--primary, #1ab394); box-shadow: 0 0 0 2px var(--iwe-fb-ring, #fff);
+  display: grid; place-items: center; pointer-events: none; z-index: 1; }
+.iwe-fb svg { width: 70%; height: 70%; display: block; }
+body.dark .iwe-fb { --iwe-fb-ring: #1a1a1a; }
+`,
+    scan() {
+      const owner = ownerOfPage();
+      // 首页「订阅」区块：区块里有通往 /subscriptions 的按钮（站点原来的「查看更多」或我们换上的图标钮）
+      const subBlocks = location.pathname === '/' ? [...document.querySelectorAll('.block')].filter((b) => b.querySelector('a[href^="/subscriptions"]')) : [];
+      for (const img of document.querySelectorAll(AV)) {
+        const outer = img.closest('.avatar__outer');
+        if (!outer) continue;
+        const name = nameOf(img.closest('a[href^="/profile/"]'));
+        const seen = outer.getAttribute('data-iwe-fb');
+        const u = name && siteData.user(name);
+        const skip = !u || (owner && name.toLowerCase() === owner && img.closest('.videoTeaser, .imageTeaser')) || img.closest('.moreFromUser__items') || subBlocks.some((b) => b.contains(img));
+        if (skip) { if (seen) unbadge(outer); continue; }
+        const on = iweFollows.has(u.id);
+        const sig = name + (on ? '|1' : '|0');
+        if (seen === sig && (!on || outer.querySelector(':scope > .iwe-fb'))) continue;
+        unbadge(outer);
+        outer.setAttribute('data-iwe-fb', sig);
+        if (on) { const b = h('span.iwe-fb'); b.innerHTML = CHECK; outer.append(b); }
       }
     },
+    leave() { document.querySelectorAll('[data-iwe-fb]').forEach(unbadge); },
   });
 })();
 
@@ -14918,6 +15686,1069 @@ site.register('subSticky', {
       if (!bound) { bound = true; addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); }
       if (!btn) btn = build();
       update();
+    },
+  });
+})();
+
+// ── 99-videoplayer.js ───────────────────────────────────────────
+// 视频页播放器增强（站点的播放器是 video.js 7，插件跑在页面主环境里，可以直接用 el.player）：
+//
+// 1. 宽屏模式：播放器撑满内容区整个宽度（像 YouTube 的剧院模式），右栏让到播放器下面；切换时宽、高、位置一起过渡。
+//    不挪 DOM（播放器是站点 Vue 渲染的，<video> 换父节点也会出问题）：播放器用负的左外边距伸出所在的列、宽度设成内容区宽度，
+//    右栏用上外边距推到播放器下面。记住上次的选择；快捷键 T；窄于 768px（单栏布局）时不可用。
+// 2. 剧院模式：和 App 的「剧院模式」同一个效果、同一套参数——把当前画面缩成 45px 高的小图，模糊、压暗后放大铺在画面背后，
+//    黑边里透出与画面同色的柔光；每 5 秒取一次，5 秒交叉淡化，不跟着每一帧闪。默认开（App 也是默认开），在「更多设置」里关。
+//    小画布上画跨域视频会「污染」画布，但我们只显示、不读像素，不受影响。
+// 3. 播放速度：记住上次的倍速（App 默认也记住），切清晰度换源时不被重置。
+// 4. 左右方向键，和 App 一致：点按快进 / 快退 10 秒，对应一侧边缘出两圈波纹；按住超过 350ms（且正在播放）临时 1.75 倍速，
+//    左下角出倍速提示，松开恢复原倍速。站点原来是「播放器有焦点时每次跳 5 秒、按住连着跳」，焦点不在播放器上就没反应；
+//    现在整页都认（输入框、播放器菜单里除外），并拦掉站点原来那份。
+// 5. 底栏整条重做（video.js 自带的控制栏藏起来，播放、进度、音量、倍速、清晰度、全屏都走播放器 API）：
+//    渐变遮罩 + 通栏进度条（悬停变粗、时间提示、可拖）+ 一行按钮：播放、音量（悬停展开滑条、滚轮可调）、时间（点一下切剩余），
+//    右边是倍速、清晰度（文字按钮，显示当前值）、更多设置（循环播放、剧院模式、宽屏、画中画）、全屏。
+//    闲置 2.5 秒收起并隐藏鼠标（暂停、菜单开着、鼠标在底栏上时不收）。音量、静音、清晰度站点自己记（localStorage 的 player-*），
+//    循环播放、剩余时间由我们记。快捷键：空格 / K、M、F、T、0–9；↑↓ 只在焦点在播放器里时调音量（否则留给翻页）。
+
+(() => {
+  defineStrings({
+    vp_play: '播放 (K)', vp_pause: '暂停 (K)', vp_mute: '静音 (M)', vp_unmute: '取消静音 (M)',
+    vp_fs: '全屏 (F)', vp_fsExit: '退出全屏 (F)', vp_more: '更多设置', vp_seek: '播放进度',
+    vp_speed: '播放速度', vp_quality: '清晰度', vp_original: '原画', vp_normal: '正常',
+    vp_loop: '循环播放', vp_theater: '剧院模式', vp_wide: '宽屏模式 (T)', vp_pip: '画中画', vp_aspect: '画面比例', vp_back: '返回', vp_aFit: '适应', vp_aFill: '填充', vp_aStretch: '拉伸', vp_aFitTip: '完整显示，留黑边', vp_aFillTip: '铺满画面，裁掉多余部分', vp_aStretchTip: '铺满画面，拉伸变形',
+    vp_timeToggle: '点击切换剩余时间', vp_volume: '音量 {n}%', vp_muted: '已静音',
+    vp_toggled: '{name}：{state}', vp_on: '开', vp_off: '关', vp_volumeTip: '音量', vp_muteLabel: '静音',
+  }, {
+    vp_play: 'Play (K)', vp_pause: 'Pause (K)', vp_mute: 'Mute (M)', vp_unmute: 'Unmute (M)',
+    vp_fs: 'Full screen (F)', vp_fsExit: 'Exit full screen (F)', vp_more: 'More settings', vp_seek: 'Seek',
+    vp_speed: 'Playback speed', vp_quality: 'Quality', vp_original: 'Original', vp_normal: 'Normal',
+    vp_loop: 'Loop', vp_theater: 'Theater mode', vp_wide: 'Wide mode (T)', vp_pip: 'Picture in picture', vp_aspect: 'Aspect ratio', vp_back: 'Back', vp_aFit: 'Fit', vp_aFill: 'Fill', vp_aStretch: 'Stretch', vp_aFitTip: 'Show the whole picture', vp_aFillTip: 'Fill and crop the edges', vp_aStretchTip: 'Fill and distort',
+    vp_timeToggle: 'Click to show remaining time', vp_volume: 'Volume {n}%', vp_muted: 'Muted',
+    vp_toggled: '{name}: {state}', vp_on: 'on', vp_off: 'off', vp_volumeTip: 'Volume', vp_muteLabel: 'Mute',
+  }, {
+    vp_play: '再生 (K)', vp_pause: '一時停止 (K)', vp_mute: 'ミュート (M)', vp_unmute: 'ミュート解除 (M)',
+    vp_fs: '全画面 (F)', vp_fsExit: '全画面を終了 (F)', vp_more: 'その他の設定', vp_seek: '再生位置',
+    vp_speed: '再生速度', vp_quality: '画質', vp_original: 'オリジナル', vp_normal: '標準',
+    vp_loop: 'ループ再生', vp_theater: 'シアターモード', vp_wide: 'ワイド表示 (T)', vp_pip: 'ピクチャー・イン・ピクチャー', vp_aspect: '画面比率', vp_back: '戻る', vp_aFit: '全体表示', vp_aFill: 'ズーム', vp_aStretch: '引き伸ばし', vp_aFitTip: '映像全体を表示', vp_aFillTip: '画面いっぱいに表示（端を切り取り）', vp_aStretchTip: '画面いっぱいに引き伸ばし',
+    vp_timeToggle: 'クリックで残り時間を表示', vp_volume: '音量 {n}%', vp_muted: 'ミュート中',
+    vp_toggled: '{name}：{state}', vp_on: 'オン', vp_off: 'オフ', vp_volumeTip: '音量', vp_muteLabel: 'ミュート',
+  });
+
+  const RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  // 方向键：与 App 默认值一致（快进 / 快退 10 秒、长按阈值 350ms、长按 1.75 倍、同向 300ms 内只认一次）
+  const SEEK_S = 10, HOLD_MS = 350, HOLD_RATE = 1.75, DEBOUNCE_MS = 300;
+  // 宽屏：过渡时长；站点顶栏高 64px；页面在顶部时播放器下面再留一截让标题露出来（播放器上方常有一块站点广告，所以按播放器的实际顶边算，不按顶栏算）
+  const DUR = 360, HEADER = 64, BELOW = 64, MIN_H = 360, GAP = 16, MIN_W = 768;
+  // 剧院模式（环境光），数值照搬 App（ambient_glow_params.dart）
+  const AMB = { frameH: 45, blur: 5, pad: 15, alpha: 0.4, scale: 2, every: 5000, fade: 5000, firstFade: 1000 };
+  const hasCtxFilter = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+
+  // 图标：自己画的一套，统一 24 网格、1.8 线宽、圆头圆角，外形互不相像；播放 / 暂停用实心（主操作）。原型见 docs/mockups/player-controlbar.html
+  const STROKE = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  const ICONS = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>',
+    vol: STROKE('<path d="M4 9.5h3l4.5-4v13l-4.5-4H4z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+    mute: STROKE('<path d="M4 9.5h3l4.5-4v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+    settings: STROKE('<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'),
+    fs: STROKE('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/>'),
+    fsx: STROKE('<path d="M9 4v4H5M15 4v4h4M9 20v-4H5M15 20v-4h4"/>'),
+    loop: STROKE('<path d="M17 3.5l3 3-3 3"/><path d="M20 6.5H9a5 5 0 0 0-5 5"/><path d="M7 20.5l-3-3 3-3"/><path d="M4 17.5h11a5 5 0 0 0 5-5"/>'),
+    theater: STROKE('<rect x="7" y="8.5" width="10" height="7" rx="1.5"/><path d="M3 10.5v3M21 10.5v3M10.5 4.5h3M10.5 19.5h3M5 6l1 1M19 6l-1 1M5 18l1-1M19 18l-1-1"/>'),
+    wide: STROKE('<path d="M3 5.5v13M21 5.5v13M7 12h10"/><path d="M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5"/>'),
+    pip: STROKE('<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/>'),
+    speed: STROKE('<path d="M4.3 17.5a8.5 8.5 0 1 1 15.4 0"/><path d="M12 14l3.8-4.3"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/>'),
+    check: STROKE('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    aspect: STROKE('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 11V9h2.5M17 13v2h-2.5"/>'),
+    chevR: STROKE('<path d="M10 7l5 5-5 5"/>'),
+    chevL: STROKE('<path d="M14 7l-5 5 5 5"/>'),
+  };
+
+  let wide = !!store.get('vpWide', false);
+  let theater = store.get('vpTheater', true) !== false;
+  let cur = null; // 当前视频的播放器：{ el, p, pv, bar, off[], ro, amb, hud, btnWide, btnTheater }
+  let anim = null; // 宽屏过渡进行中：{ timer, done }
+  let hold = null; // 方向键按住中：{ dir, key, timer, long, saved }
+  let holding = false; // 长按倍速期间：倍速变化不记成用户的选择
+  const lastSeek = new Map();
+  let bound = false;
+
+  const q = (s, r = document) => r.querySelector(s);
+  const tech = () => cur && q('video', cur.el);
+  const canWide = () => innerWidth >= MIN_W;
+  const fmtRate = (r) => String(+r.toFixed(2));
+
+  // ── 播放速度 ────────────────────────────────────────────────────────────
+  function initRate(c) {
+    try { c.p.playbackRates(RATES); } catch { return; }
+    // 记住的倍速同时写进 defaultPlaybackRate：切清晰度换源时媒体元素按它复位，不会掉回 1 倍
+    const apply = (r) => { try { c.p.defaultPlaybackRate(r); if (c.p.playbackRate() !== r) c.p.playbackRate(r); } catch { /* 播放器已销毁 */ } };
+    apply(+store.get('vpRate', 1) || 1);
+    c.p.on('ratechange', () => {
+      if (holding) return;
+      const r = c.p.playbackRate();
+      if (!(r > 0)) return;
+      if (r !== +store.get('vpRate', 1)) store.set('vpRate', r);
+      if (c.p.defaultPlaybackRate() !== r) c.p.defaultPlaybackRate(r);
+    });
+    c.p.on('loadstart', () => { if (!holding) apply(+store.get('vpRate', 1) || 1); });
+  }
+
+  // ── 剧院模式（环境光）──────────────────────────────────────────────────
+  function initTheater(c) {
+    const box = h('div.iwe-vp-amb-box', h('canvas'), h('canvas'));
+    const layer = h('div.iwe-vp-amb', { 'aria-hidden': 'true' }, box);
+    c.el.insertBefore(layer, c.el.firstChild); // 在 <video> 前面：画在画面背后、播放器黑底之上
+    c.amb = { layer, box, cvs: [...box.children], front: -1, timer: 0 };
+    const v = q('video', c.el);
+    const on = (ev, fn) => { v.addEventListener(ev, fn); c.off.push(() => v.removeEventListener(ev, fn)); };
+    on('loadeddata', () => ambUpdate(c, AMB.firstFade));
+    on('seeked', () => ambUpdate(c, AMB.firstFade));
+    on('loadedmetadata', () => ambLayout(c));
+    on('play', () => ambTimer(c));
+    on('pause', () => ambTimer(c));
+    on('ended', () => { ambTimer(c); ambClear(c); });
+    on('emptied', () => { ambTimer(c); ambClear(c); });
+    ambUpdate(c, AMB.firstFade);
+    ambTimer(c);
+  }
+  function ambUpdate(c, ms) {
+    const v = q('video', c.el);
+    if (!theater || !c.amb || !v || v.readyState < 2 || !v.videoWidth) return;
+    const i = (c.amb.front + 1) % 2, cv = c.amb.cvs[i], other = c.amb.cvs[1 - i];
+    const fh = AMB.frameH, fw = Math.max(1, Math.round(fh * v.videoWidth / v.videoHeight)), pad = AMB.pad;
+    cv.width = fw + 2 * pad; cv.height = fh + 2 * pad;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+    if (hasCtxFilter) g.filter = `blur(${AMB.blur}px)`;
+    g.globalAlpha = AMB.alpha;
+    try { g.drawImage(v, pad, pad, fw, fh); } catch { return; }
+    // 新的一张从 0 淡到 1 盖在旧的上面
+    cv.style.transition = 'none'; cv.style.opacity = '0'; cv.style.zIndex = '2'; other.style.zIndex = '1';
+    void cv.offsetWidth;
+    cv.style.transition = `opacity ${reducedMotion() ? 0 : ms}ms linear`; cv.style.opacity = '1';
+    c.amb.front = i;
+    c.amb.layer.classList.add('on');
+    ambLayout(c);
+  }
+  function ambClear(c) { if (c.amb) c.amb.layer.classList.remove('on'); }
+  function ambTimer(c) {
+    if (!c.amb) return;
+    const v = q('video', c.el);
+    const run = theater && v && !v.paused && !v.ended && !document.hidden;
+    if (run && !c.amb.timer) c.amb.timer = setInterval(() => ambUpdate(c, AMB.fade), AMB.every);
+    else if (!run && c.amb.timer) { clearInterval(c.amb.timer); c.amb.timer = 0; }
+  }
+  // 小画布铺到「画面实际所在的矩形」上（按比例放大，带上四周的留边），再以中心放大 2 倍，光才漫进黑边
+  function ambLayout(c) {
+    const v = q('video', c.el);
+    if (!c.amb || !v) return;
+    const er = c.el.getBoundingClientRect(), vr = v.getBoundingClientRect();
+    if (!er.width || !vr.width || !vr.height) return;
+    const vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+    const s = Math.min(vr.width / vw, vr.height / vh);
+    const k = (vh * s) / AMB.frameH; // 一个小画布像素 = 多少屏幕像素
+    const fw = Math.max(1, Math.round(AMB.frameH * vw / vh));
+    const bw = (fw + 2 * AMB.pad) * k, bh = (AMB.frameH + 2 * AMB.pad) * k;
+    const cx = vr.left - er.left + vr.width / 2, cy = vr.top - er.top + vr.height / 2;
+    Object.assign(c.amb.box.style, { width: bw + 'px', height: bh + 'px', left: cx - bw / 2 + 'px', top: cy - bh / 2 + 'px' });
+    if (!hasCtxFilter) c.amb.box.style.filter = `blur(${AMB.blur * k}px)`; // 画布不支持 filter 的浏览器退回 CSS 模糊
+  }
+  function setTheater(on) {
+    theater = on;
+    store.set('vpTheater', on);
+    refreshMore();
+    if (!cur) return;
+    cur.el.classList.toggle('iwe-vp-theater', on);
+    if (on) ambUpdate(cur, AMB.firstFade); else ambClear(cur);
+    ambTimer(cur);
+  }
+
+  // ── 宽屏模式 ────────────────────────────────────────────────────────────
+  function parts() {
+    const pv = cur && cur.pv;
+    if (!pv || !pv.isConnected) return null;
+    const col = pv.parentElement, sec = pv.closest('section.content');
+    if (!col || !sec) return null;
+    return { pv, col, sec, side: q('.page-video__sidebar') };
+  }
+  function measure(e) {
+    const r = e.pv.getBoundingClientRect();
+    return { ml: parseFloat(getComputedStyle(e.pv).marginLeft) || 0, w: r.width, h: r.height, mt: e.side ? parseFloat(getComputedStyle(e.side).marginTop) || 0 : 0 };
+  }
+  function wideTarget(e) {
+    const sr = e.sec.getBoundingClientRect(), scs = getComputedStyle(e.sec);
+    const left = sr.left + (parseFloat(scs.paddingLeft) || 0), right = sr.right - (parseFloat(scs.paddingRight) || 0);
+    const cr = e.col.getBoundingClientRect();
+    const natLeft = cr.left + (parseFloat(getComputedStyle(e.col).paddingLeft) || 0);
+    const w = Math.round(right - left);
+    const top = Math.max(HEADER, e.pv.getBoundingClientRect().top + scrollY);
+    const hgt = Math.round(Math.max(MIN_H, Math.min(w * 9 / 16, innerHeight - top - BELOW)));
+    let mt = 0;
+    if (e.side) {
+      const sideTop0 = e.side.getBoundingClientRect().top - (parseFloat(getComputedStyle(e.side).marginTop) || 0);
+      mt = Math.max(0, Math.round(e.pv.getBoundingClientRect().top + hgt + GAP - sideTop0));
+    }
+    return { ml: Math.round(left - natLeft), w, h: hgt, mt };
+  }
+  function setBox(e, b) {
+    Object.assign(e.pv.style, { marginLeft: b.ml + 'px', width: b.w + 'px', height: b.h + 'px' });
+    if (e.side) e.side.style.marginTop = b.mt + 'px';
+  }
+  function clearBox(e) {
+    e.pv.style.marginLeft = e.pv.style.width = e.pv.style.height = '';
+    if (e.side) e.side.style.marginTop = '';
+  }
+  function stopAnim(e) {
+    if (anim) { clearTimeout(anim.timer); anim = null; }
+    e.pv.classList.remove('iwe-vp-anim');
+    if (e.side) e.side.classList.remove('iwe-vp-anim');
+  }
+  function setWide(on) {
+    wide = on;
+    store.set('vpWide', on);
+    refreshMore();
+    const e = parts();
+    if (!e) return;
+    if (on && !canWide()) return;
+    const from = measure(e); // 上一次过渡没播完时，这是半路上的值：从这里接着往新目标走，不跳
+    stopAnim(e);
+    let to;
+    if (on) {
+      e.pv.classList.add('iwe-vp-wide', 'iwe-vp-fill');
+      to = wideTarget(e);
+    } else {
+      // 先回到原版排布量出终点（同一帧里量完再改回起点，不会画出来）
+      e.pv.classList.remove('iwe-vp-wide', 'iwe-vp-fill');
+      clearBox(e);
+      to = measure(e);
+      e.pv.classList.add('iwe-vp-fill', 'iwe-vp-leaving');
+    }
+    if (reducedMotion()) { finish(e, on); return; }
+    setBox(e, from);
+    void e.pv.offsetWidth;
+    e.pv.classList.add('iwe-vp-anim');
+    if (e.side) e.side.classList.add('iwe-vp-anim');
+    setBox(e, to);
+    anim = { timer: setTimeout(() => { anim = null; finish(e, on); }, DUR + 60) };
+  }
+  function finish(e, on) {
+    e.pv.classList.remove('iwe-vp-anim', 'iwe-vp-leaving');
+    if (e.side) e.side.classList.remove('iwe-vp-anim');
+    if (on) { e.pv.classList.add('iwe-vp-wide', 'iwe-vp-fill'); setBox(e, wideTarget(e)); }
+    else { e.pv.classList.remove('iwe-vp-wide', 'iwe-vp-fill'); clearBox(e); }
+  }
+  // 窗口 / 内容区尺寸变了、换了视频：宽屏时按新尺寸重排（不带动画）；窄到单栏时先收起，变宽了再展开
+  function relayout() {
+    const e = parts();
+    if (!e || anim) return;
+    if (wide && canWide()) {
+      e.pv.classList.add('iwe-vp-wide', 'iwe-vp-fill');
+      setBox(e, wideTarget(e));
+    } else if (e.pv.classList.contains('iwe-vp-wide')) {
+      finish(e, false);
+    }
+  }
+
+  // ── 底栏（替换 video.js 自带的控制栏）─────────────────────────────────
+  const IDLE_MS = 2500;
+  const iconBtn = (icon, onclick) => { const b = h('button.iwe-vp-b', { type: 'button', onclick }); b.innerHTML = ICONS[icon]; return b; };
+  const setTip = (b, s) => { b.title = s; b.setAttribute('aria-label', s); };
+  const setIcon = (b, icon) => { if (b.dataset.icon !== icon) { b.dataset.icon = icon; b.innerHTML = ICONS[icon]; } };
+  const fmtTime = (s) => {
+    s = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
+    const hh = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (hh ? hh + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  };
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+  function initChrome(c) {
+    const p = c.p, v = q('video', c.el), ui = (c.ui = { menus: {} });
+    // 站点在画面上盖了一层点击层 .videoPlayer__bg（单击播放 / 暂停）：鼠标在画面上时事件落在它身上，所以活动检测挂在外层 .videoPlayer
+    c.wrap = c.el.closest('.videoPlayer') || c.el;
+    c.el.classList.add('iwe-vp-ctl');
+
+    // 进度条
+    ui.buf = h('div.iwe-vp-buf'); ui.hov = h('div.iwe-vp-hov'); ui.played = h('div.iwe-vp-played'); ui.knob = h('div.iwe-vp-knob');
+    ui.track = h('div.iwe-vp-track', ui.buf, ui.hov, ui.played, ui.knob);
+    // 悬停预览：站点的预览小视频（preview.mp4）挂在原控制栏的 .vjs-preview 里，原控制栏被我们整只藏了，
+    // 所以借它的地址自己放一只静音 <video>，按悬停位置跳帧
+    ui.pvv = h('video', { muted: true, playsInline: true, preload: 'metadata', disablePictureInPicture: true });
+    ui.pvv.muted = true;
+    ui.pv = h('div.iwe-vp-pv', ui.pvv);
+    ui.tipTime = h('span');
+    ui.tip = h('div.iwe-vp-tip', ui.pv, ui.tipTime);
+    ui.seek = h('div.iwe-vp-seek', { role: 'slider', 'aria-label': t('vp_seek') }, ui.track, ui.tip);
+
+    // 按钮行
+    ui.play = iconBtn('play', () => togglePlay(c));
+    // 音量按钮：鼠标点 = 静音，悬停展开滑条；触屏没有悬停，点一下弹出音量菜单（静音开关 + 滑条）
+    ui.mute = iconBtn('vol', () => (c.touch ? toggleMenu(c, 'vol') : toggleMute(c)));
+    ui.vfill = h('i'); ui.vknob = h('b');
+    ui.vtrack = h('div.iwe-vp-vtrack', ui.vfill, ui.vknob);
+    ui.menus.vol = h('div.iwe-vp-menu.iwe-vp-volmenu', { role: 'dialog', 'aria-label': t('vp_volumeTip') });
+    ui.vol = h('div.iwe-vp-vol.iwe-vp-anchor.iwe-vp-left', ui.mute, h('div.iwe-vp-vslide', ui.vtrack), ui.menus.vol);
+    ui.time = h('button.iwe-vp-time', { type: 'button', onclick: () => { store.set('vpRemain', !store.get('vpRemain', false)); paintTime(c); } });
+    setTip(ui.time, t('vp_timeToggle'));
+    ui.rate = h('button.iwe-vp-b.iwe-vp-pill', { type: 'button', onclick: () => toggleMenu(c, 'rate') });
+    setTip(ui.rate, t('vp_speed'));
+    ui.quality = h('button.iwe-vp-b.iwe-vp-pill', { type: 'button', onclick: () => toggleMenu(c, 'quality') });
+    setTip(ui.quality, t('vp_quality'));
+    ui.more = iconBtn('settings', () => toggleMenu(c, 'more'));
+    setTip(ui.more, t('vp_more'));
+    ui.fs = iconBtn('fs', () => toggleFs(c));
+    const anchor = (key, b) => {
+      const m = (ui.menus[key] = h('div.iwe-vp-menu', { role: 'menu' }));
+      m.addEventListener('scroll', () => edgeFades(m), { passive: true });
+      return h('div.iwe-vp-anchor', b, m);
+    };
+    ui.qAnchor = anchor('quality', ui.quality);
+    ui.row = h('div.iwe-vp-row', ui.play, ui.vol, ui.time, h('div.iwe-vp-gap'), anchor('rate', ui.rate), ui.qAnchor, anchor('more', ui.more), ui.fs);
+    ui.chrome = h('div.iwe-vp-chrome', ui.seek, ui.row);
+    ui.toast = h('div.iwe-vp-toast', { role: 'status' });
+    ui.flash = h('div.iwe-vp-flash', { 'aria-hidden': 'true' });
+    c.el.append(ui.flash, ui.toast, ui.chrome);
+    // 底栏里的点击不往外冒：不让站点 / video.js 当成点了画面
+    for (const ev of ['click', 'dblclick']) ui.chrome.addEventListener(ev, (e) => e.stopPropagation());
+
+    // 进度条：悬停出时间，按下即跳，拖动时画面跟着走（节流，网络流每次跳都要重新缓冲）
+    const frac = (e) => { const r = ui.track.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
+    // 预览跳帧：上一次还没跳完就只记下最新位置，跳完再补，避免排队
+    const pvv = ui.pvv;
+    let pvWant = -1;
+    const pvSeek = () => {
+      if (pvWant < 0 || pvv.seeking || !(pvv.duration > 0)) return;
+      const tt = Math.min(pvv.duration - 0.05, pvWant * pvv.duration);
+      pvWant = -1;
+      if (Math.abs(pvv.currentTime - tt) > 0.05) pvv.currentTime = Math.max(0, tt);
+    };
+    pvv.addEventListener('seeked', pvSeek);
+    pvv.addEventListener('loadedmetadata', () => { ui.pv.style.aspectRatio = pvv.videoWidth && pvv.videoHeight ? pvv.videoWidth + '/' + pvv.videoHeight : ''; ui.seek.classList.add('has-pv'); pvSeek(); });
+    pvv.addEventListener('error', () => ui.seek.classList.remove('has-pv'));
+    const pvSync = (f) => {
+      // 换视频 / 换源时站点会换预览地址，每次悬停都对一下
+      const src = q('.vjs-preview video', c.el)?.getAttribute('src') || '';
+      if (!src) { ui.seek.classList.remove('has-pv'); return; }
+      if (pvv.dataset.src !== src) { pvv.dataset.src = src; ui.seek.classList.remove('has-pv'); pvv.src = src; }
+      pvWant = f;
+      pvSeek();
+    };
+    const hover = (e) => {
+      const f = frac(e), r = ui.seek.getBoundingClientRect();
+      ui.hov.style.width = f * 100 + '%';
+      ui.tipTime.textContent = fmtTime(f * (p.duration() || 0));
+      pvSync(f);
+      const half = Math.max(28, ui.tip.offsetWidth / 2);
+      ui.tip.style.left = Math.min(r.width - half, Math.max(half, e.clientX - r.left)) + 'px';
+      return f;
+    };
+    const seekTo = (f) => { const d = p.duration(); if (d > 0) p.currentTime(f * d); };
+    ui.seek.addEventListener('pointermove', (e) => {
+      const f = hover(e);
+      if (!c.drag) return;
+      c.drag.f = f;
+      paintSeek(c, f);
+      if (performance.now() - c.drag.at > 150) { c.drag.at = performance.now(); seekTo(f); }
+    });
+    ui.seek.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      ui.seek.setPointerCapture(e.pointerId);
+      const f = hover(e);
+      c.drag = { f, at: performance.now() };
+      ui.seek.classList.add('drag');
+      paintSeek(c, f);
+      seekTo(f);
+    });
+    const endDrag = () => { if (!c.drag) return; seekTo(c.drag.f); c.drag = null; ui.seek.classList.remove('drag'); poke(c); };
+    ui.seek.addEventListener('pointerup', endDrag);
+    ui.seek.addEventListener('pointercancel', endDrag);
+
+    // 音量：拖滑条、滚轮
+    bindVolTrack(c, ui.vtrack);
+    ui.vol.addEventListener('wheel', (e) => { e.preventDefault(); nudgeVolume(c, e.deltaY < 0 ? 0.05 : -0.05); }, { passive: false });
+
+    // 播放器状态 → 底栏（这些监听跟着播放器一起销毁）
+    const on = (ev, fn) => { p.on(ev, fn); c.off.push(() => p.off(ev, fn)); };
+    on(['play', 'pause', 'ended'], () => { paintPlay(c); poke(c); });
+    on('volumechange', () => paintVol(c));
+    on(['timeupdate', 'progress', 'durationchange', 'seeked', 'loadedmetadata', 'emptied'], () => { if (!c.drag) paintSeek(c); paintTime(c); });
+    on('ratechange', () => { paintRate(c); if (c.open === 'rate') fillMenu(c, 'rate'); });
+    on('fullscreenchange', () => { paintFs(c); refreshMore(); lockOrientation(c); if (c.open) placeMenu(c, c.open); });
+    // 清晰度菜单是站点挂的 video.js 插件画的（藏在原控制栏里）：选中项变了、换源后重画了，都跟着更新
+    c.mo = new MutationObserver(() => { if (!c.moQueued) { c.moQueued = true; requestAnimationFrame(() => { c.moQueued = false; paintQuality(c); }); } });
+    c.mo.observe(c.bar, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+
+    // 播放中进度条逐帧走（timeupdate 一秒只有 4 次，看着一顿一顿的）；底栏收起或暂停时停
+    const tick = () => {
+      c.raf = 0;
+      if (!c.el.isConnected || v.paused || c.drag || c.wrap.classList.contains('iwe-vp-idle')) return;
+      paintSeek(c);
+      c.raf = requestAnimationFrame(tick);
+    };
+    c.kick = () => { if (!c.raf && !v.paused) c.raf = requestAnimationFrame(tick); };
+
+    // 活动检测：动鼠标就亮出底栏，闲置 2.5 秒收起；鼠标离开播放器就快点收
+    const onMove = (e) => { if (e.pointerType === 'mouse') poke(c); };
+    const onLeave = (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(c.idleT); c.idleT = setTimeout(() => idle(c), 400); };
+    // 触屏：没有悬停，底栏收起时手指落下的第一下只用来叫出底栏——收起的底栏是穿透的，不拦的话这一下会落到站点的点击层上，
+    // 点哪里都变成「播放 / 暂停」（原来想点全屏，结果视频停了）。底栏亮着时点画面才是播放 / 暂停。
+    const onPointerDown = (e) => {
+      c.touch = e.pointerType !== 'mouse';
+      // 每次落指都重新判断（滑动翻页时落了指却没有 click，不能把「吞掉下一下」留到以后）
+      c.wakeTap = c.touch && c.wrap.classList.contains('iwe-vp-idle') && !ui.chrome.contains(e.target);
+      poke(c);
+    };
+    const isPicture = (el) => el === v || (el.classList && (el.classList.contains('videoPlayer__bg') || el.classList.contains('vjs-poster')));
+    const onClickCapture = (e) => {
+      if (c.wakeTap) { c.wakeTap = false; e.stopPropagation(); e.preventDefault(); return; }
+      // 全屏时画面上是 <video>：video.js 在触屏上把点按当成「切换控制栏」而不播放 / 暂停，这里补上，和不全屏时一致
+      if (c.touch && e.target === v && !ui.chrome.contains(e.target)) { e.stopPropagation(); togglePlay(c); }
+    };
+    // 单击画面（站点的点击层，或全屏时的 <video>）后，在中间闪一下现在的状态
+    const onClick = (e) => {
+      if (ui.chrome.contains(e.target)) return;
+      if (isPicture(e.target)) setTimeout(() => flash(c, v.paused ? 'pause' : 'play'), 0);
+    };
+    // 站点的点击层不认双击：双击切全屏（全屏时 video.js 自己会处理 <video> 上的双击）。
+    // 触屏不做：双击之前已经各算了一次单击（播放 / 暂停来回切），再全屏只会更乱，全屏用底栏按钮
+    const onDbl = (e) => { if (!c.touch && e.target.classList && e.target.classList.contains('videoPlayer__bg')) toggleFs(c); };
+    const onDown = (e) => { if (c.open && !ui.menus[c.open].parentElement.contains(e.target)) closeMenu(c); };
+    c.wrap.addEventListener('pointermove', onMove);
+    c.wrap.addEventListener('pointerdown', onPointerDown);
+    c.wrap.addEventListener('pointerleave', onLeave);
+    c.wrap.addEventListener('click', onClickCapture, true);
+    c.wrap.addEventListener('click', onClick);
+    c.wrap.addEventListener('dblclick', onDbl);
+    document.addEventListener('pointerdown', onDown, true);
+    c.off.push(() => {
+      c.wrap.removeEventListener('pointermove', onMove);
+      c.wrap.removeEventListener('pointerdown', onPointerDown);
+      c.wrap.removeEventListener('click', onClickCapture, true);
+      c.wrap.removeEventListener('pointerleave', onLeave);
+      c.wrap.removeEventListener('click', onClick);
+      c.wrap.removeEventListener('dblclick', onDbl);
+      document.removeEventListener('pointerdown', onDown, true);
+      c.wrap.classList.remove('iwe-vp-idle');
+      clearTimeout(c.idleT);
+      if (c.raf) cancelAnimationFrame(c.raf);
+      if (c.mo) c.mo.disconnect();
+      clearTimeout(c.toastT);
+      ui.chrome.remove(); ui.flash.remove(); ui.toast.remove();
+      c.el.classList.remove('iwe-vp-ctl');
+    });
+
+    // 循环播放：记住上次的设置；切清晰度换源后再补一次
+    const applyLoop = () => { try { p.loop(!!store.get('vpLoop', false)); } catch { /* 播放器已销毁 */ } };
+    applyLoop();
+    on('loadstart', applyLoop);
+    applyAspect(c);
+    on('loadedmetadata', () => applyAspect(c));
+    paintPlay(c); paintVol(c); paintSeek(c); paintTime(c); paintRate(c); paintQuality(c); paintFs(c);
+    poke(c);
+  }
+
+  // 音量滑条（底栏里那条和触屏音量菜单里那条共用）：按下即跳、可拖
+  function bindVolTrack(c, track) {
+    const p = c.p;
+    const from = (e) => { const r = track.getBoundingClientRect(); const x = clamp01((e.clientX - r.left) / r.width); p.volume(x); p.muted(x === 0); };
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { track.setPointerCapture(e.pointerId); } catch { /* 指针已经抬起 */ }
+      c.ui.vol.classList.add('drag');
+      from(e);
+    });
+    track.addEventListener('pointermove', (e) => { if (c.ui.vol.classList.contains('drag')) from(e); });
+    const end = () => { c.ui.vol.classList.remove('drag'); poke(c); };
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+  }
+  // iPhone / iPad 的网页改不了音量（只能用机身按键，volume 永远是 1）：试改一下，改不动就只给静音
+  function volumeSettable(v) {
+    if (v.__iweVolOk != null) return v.__iweVolOk;
+    const prev = v.volume;
+    try { v.volume = prev === 1 ? 0.99 : 1; } catch { /* 只读 */ }
+    const ok = v.volume !== prev;
+    try { v.volume = prev; } catch { /* 只读 */ }
+    return (v.__iweVolOk = ok);
+  }
+  function poke(c) {
+    if (!c || !c.ui) return;
+    c.wrap.classList.remove('iwe-vp-idle');
+    clearTimeout(c.idleT);
+    c.idleT = setTimeout(() => idle(c), IDLE_MS);
+    c.kick();
+  }
+  function idle(c) {
+    const v = q('video', c.el);
+    if (!v || v.paused || v.ended || c.open || c.drag || c.ui.vol.classList.contains('drag') || (!c.touch && c.ui.chrome.matches(':hover'))) return;
+    c.wrap.classList.add('iwe-vp-idle');
+  }
+  function toggleFs(c) {
+    const p = c.p;
+    try { if (p.isFullscreen()) p.exitFullscreen(); else p.requestFullscreen(); } catch { /* 浏览器不让全屏 */ }
+  }
+  // 手机上全屏后屏幕还竖着，横版视频只占中间一条：横版视频全屏时锁横屏，退出全屏时放开（安卓 Chrome 支持；iPhone 走系统播放器，自己会转）
+  function lockOrientation(c) {
+    const o = screen.orientation;
+    if (!o || typeof o.lock !== 'function' || !c.touch) return;
+    const v = q('video', c.el);
+    if (c.p.isFullscreen()) {
+      if (v && v.videoWidth > v.videoHeight) o.lock('landscape').catch(() => {});
+    } else {
+      try { o.unlock(); } catch { /* 没锁过 */ }
+    }
+  }
+  function togglePlay(c) {
+    const v = q('video', c.el);
+    if (!v) return;
+    if (v.paused || v.ended) { const r = c.p.play(); if (r && r.catch) r.catch(() => {}); } else c.p.pause();
+    flash(c, v.paused ? 'pause' : 'play');
+  }
+  function toggleMute(c) {
+    const p = c.p;
+    if (p.muted() || p.volume() === 0) { p.muted(false); if (p.volume() === 0) p.volume(c.lastVol || 0.5); }
+    else { c.lastVol = p.volume(); p.muted(true); }
+    vpNote(c, p.muted() ? t('vp_muted') : t('vp_volume', { n: Math.round(p.volume() * 100) }));
+  }
+  function nudgeVolume(c, d) {
+    const p = c.p, x = Math.round(clamp01((p.muted() ? 0 : p.volume()) + d) * 100) / 100;
+    p.volume(x); p.muted(x === 0);
+    vpNote(c, x === 0 ? t('vp_muted') : t('vp_volume', { n: Math.round(x * 100) }));
+  }
+  function flash(c, icon) {
+    if (reducedMotion()) return;
+    const f = c.ui.flash;
+    f.innerHTML = ICONS[icon];
+    f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  }
+  function vpNote(c, text) {
+    const el = c.ui.toast;
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(c.toastT);
+    c.toastT = setTimeout(() => el.classList.remove('show'), 1000);
+    poke(c);
+  }
+  const onOff = (name, on) => t('vp_toggled', { name: name.replace(/\s*\(.\)$/, ''), state: t(on ? 'vp_on' : 'vp_off') });
+
+  function paintPlay(c) {
+    const paused = c.p.paused();
+    setIcon(c.ui.play, paused ? 'play' : 'pause');
+    setTip(c.ui.play, t(paused ? 'vp_play' : 'vp_pause'));
+  }
+  function paintVol(c) {
+    const p = c.p, x = p.muted() ? 0 : p.volume();
+    setIcon(c.ui.mute, x === 0 ? 'mute' : 'vol');
+    setTip(c.ui.mute, t(x === 0 ? 'vp_unmute' : 'vp_mute'));
+    c.ui.vfill.style.width = x * 100 + '%';
+    c.ui.vknob.style.left = x * 100 + '%';
+    const vm = c.ui.volMenu;
+    if (vm) { vm.fill.style.width = x * 100 + '%'; vm.knob.style.left = x * 100 + '%'; vm.pct.textContent = Math.round(x * 100) + '%'; }
+    if (c.open === 'vol') { const sw = c.ui.menus.vol.querySelector('.iwe-vp-sw'); if (sw) sw.classList.toggle('on', x === 0); }
+  }
+  function paintSeek(c, f) {
+    const p = c.p, v = q('video', c.el), d = p.duration();
+    const now = p.currentTime();
+    const at = f != null ? f : d > 0 ? clamp01(now / d) : 0;
+    c.ui.played.style.width = at * 100 + '%';
+    c.ui.knob.style.left = at * 100 + '%';
+    let end = 0;
+    if (v && d > 0) for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= now + 0.5) end = Math.max(end, v.buffered.end(i));
+    c.ui.buf.style.width = (d > 0 ? clamp01(end / d) : 0) * 100 + '%';
+    c.ui.seek.setAttribute('aria-valuetext', fmtTime(now));
+  }
+  function paintTime(c) {
+    const now = c.p.currentTime(), d = c.p.duration();
+    c.ui.time.textContent = (store.get('vpRemain', false) && d > 0 ? '-' + fmtTime(d - now) : fmtTime(now)) + ' / ' + fmtTime(d);
+  }
+  function paintRate(c) { c.ui.rate.textContent = fmtRate(c.p.playbackRate()) + '×'; }
+  const resItems = (c) => [...c.el.querySelectorAll('.vjs-resolution-button .vjs-menu-item')];
+  const resRaw = (it) => (q('.vjs-menu-item-text', it) || it).textContent.trim();
+  const resLabel = (raw) => (/^\d+$/.test(raw) ? raw + 'p' : raw === 'Source' ? t('vp_original') : raw);
+  const resActive = (it) => it.classList.contains('active') || it.classList.contains('vjs-selected');
+  function paintQuality(c) {
+    const items = resItems(c), act = items.find(resActive);
+    c.ui.qAnchor.hidden = items.length < 2;
+    c.ui.quality.textContent = act ? resLabel(resRaw(act)) : '';
+    if (c.open === 'quality') fillMenu(c, 'quality');
+  }
+  function paintFs(c) {
+    const on = c.p.isFullscreen();
+    setIcon(c.ui.fs, on ? 'fsx' : 'fs');
+    setTip(c.ui.fs, t(on ? 'vp_fsExit' : 'vp_fs'));
+  }
+
+  // 菜单：倍速、清晰度是单选列表；「更多设置」是开关 + 画中画
+  function toggleMenu(c, key) { if (c.open === key) closeMenu(c); else openMenu(c, key); }
+  function openMenu(c, key) {
+    closeMenu(c);
+    c.open = key;
+    fillMenu(c, key);
+    placeMenu(c, key);
+    c.ui.menus[key].parentElement.classList.add('open');
+    c.wrap.classList.remove('iwe-vp-idle');
+    clearTimeout(c.idleT);
+  }
+  // 菜单从按钮往上弹：高度、左右都夹在播放器里（再夹在站点固定顶栏下面）。手机上播放器只有两百来像素高，
+  // 原来按固定 360px 算会顶出播放器、钻到顶栏底下；放不下就在菜单里滚动，并把选中项滚进视野
+  function placeMenu(c, key) {
+    const m = c.ui.menus[key], anchor = m.parentElement;
+    if (!m) return;
+    const pr = c.el.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    const fs = c.p.isFullscreen();
+    const top = Math.max(pr.top, fs ? 0 : HEADER) + 8;
+    m.style.maxHeight = Math.max(96, Math.min(360, ar.top - 8 - top)) + 'px';
+    m.style.removeProperty('right');
+    m.style.minWidth = Math.min(200, pr.width - 16) + 'px';
+    if (anchor.classList.contains('iwe-vp-left')) { // 左边的按钮：菜单左边和按钮对齐，右边出了播放器再往左挪
+      const w0 = m.offsetWidth;
+      m.style.left = Math.min(0, pr.right - 8 - (ar.left + w0)) + 'px';
+      m.style.right = 'auto';
+      edgeFades(m);
+      return;
+    }
+    const w = m.offsetWidth;
+    // 默认右边和按钮对齐；左边出了播放器就往右挪，右边出了就往左挪
+    let right = 0;
+    const left = ar.right - w;
+    if (left < pr.left + 8) right = -(pr.left + 8 - left);
+    if (ar.right - right > pr.right - 8) right = ar.right - (pr.right - 8);
+    m.style.right = right + 'px';
+    const sel = m.querySelector('[aria-checked="true"]');
+    if (sel && m.scrollHeight > m.clientHeight + 1) m.scrollTop = sel.offsetTop - (m.clientHeight - sel.offsetHeight) / 2;
+    edgeFades(m);
+  }
+  // 菜单放不下要滚动时：哪一侧还有内容，哪一侧的边缘就盖一层模糊遮罩；滚到头的那一侧不盖
+  function edgeFades(m) {
+    const more = m.scrollHeight - m.clientHeight;
+    m.classList.toggle('fade-top', more > 1 && m.scrollTop > 1);
+    m.classList.toggle('fade-bottom', more > 1 && m.scrollTop < more - 1);
+  }
+  function closeMenu(c) {
+    if (!c || !c.open) return;
+    c.ui.menus[c.open].parentElement.classList.remove('open');
+    c.open = null;
+    c.sub = null;
+    poke(c);
+  }
+  function fillMenu(c, key) {
+    const m = c.ui.menus[key], p = c.p;
+    const radio = (label, on, onclick) => h('button.iwe-vp-mi', { type: 'button', role: 'menuitemradio', 'aria-checked': String(on), onclick },
+      h('span.iwe-vp-ck', on ? (() => { const s = h('span'); s.innerHTML = ICONS.check; return s; })() : null), label);
+    const toggle = (icon, label, on, onclick) => {
+      const ic = h('span.iwe-vp-ic'); ic.innerHTML = ICONS[icon];
+      return h('button.iwe-vp-mi', { type: 'button', role: 'menuitemcheckbox', 'aria-checked': String(on), onclick }, ic, label, h('span.iwe-vp-sw' + (on ? '.on' : '')));
+    };
+    const ic2 = (icon) => { const e = h('span.iwe-vp-ic'); e.innerHTML = ICONS[icon]; return e; };
+    const action = (icon, label, onclick) => { const ic = h('span.iwe-vp-ic'); ic.innerHTML = ICONS[icon]; return h('button.iwe-vp-mi', { type: 'button', role: 'menuitem', onclick }, ic, label); };
+    if (key === 'vol') {
+      const v = q('video', c.el), muted = p.muted() || p.volume() === 0;
+      const kids = [toggle('mute', t('vp_muteLabel'), muted, () => { toggleMute(c); fillMenu(c, 'vol'); })];
+      if (v && volumeSettable(v)) {
+        const fill = h('i'), knob = h('b'), track = h('div.iwe-vp-vtrack.iwe-vp-vtrack-lg', fill, knob);
+        const pct = h('span.iwe-vp-volpct');
+        bindVolTrack(c, track);
+        c.ui.volMenu = { fill, knob, pct };
+        kids.push(h('div.iwe-vp-volrow', ic2('vol'), track, pct));
+      } else c.ui.volMenu = null;
+      m.replaceChildren(...kids);
+      paintVol(c);
+      return;
+    }
+    if (key === 'rate') {
+      const r = p.playbackRate();
+      m.replaceChildren(h('div.iwe-vp-mh', t('vp_speed')), ...RATES.map((x) => radio(x === 1 ? t('vp_normal') : fmtRate(x) + '×', Math.abs(r - x) < 1e-6, () => { p.playbackRate(x); closeMenu(c); })));
+    } else if (key === 'quality') {
+      const items = resItems(c);
+      m.replaceChildren(h('div.iwe-vp-mh', t('vp_quality')), ...items.map((it) => radio(resLabel(resRaw(it)), resActive(it), () => { if (!resActive(it)) it.click(); closeMenu(c); })));
+    } else if (c.sub === 'aspect') {
+      const cur0 = aspectOf(c);
+      m.replaceChildren(
+        h('button.iwe-vp-mi.iwe-vp-back', { type: 'button', onclick: () => goSub(c, null, -1) }, ic2('chevL'), t('vp_aspect')),
+        h('div.iwe-vp-sep'),
+        ...ASPECTS.map((a) => {
+          const b = radio(aspectLabel(a), a === cur0, () => { setAspect(c, a); goSub(c, null, -1); vpNote(c, t('vp_toggled', { name: t('vp_aspect'), state: aspectLabel(a) })); });
+          const tip = ASPECT_TIP[a];
+          if (tip) b.append(h('span.iwe-vp-mi-sub', t(tip)));
+          return b;
+        }));
+    } else {
+      const v = q('video', c.el);
+      const kids = [
+        toggle('loop', t('vp_loop'), p.loop(), () => { const on = !p.loop(); p.loop(on); store.set('vpLoop', on); fillMenu(c, 'more'); vpNote(c, onOff(t('vp_loop'), on)); }),
+        toggle('theater', t('vp_theater'), theater, () => { setTheater(!theater); vpNote(c, onOff(t('vp_theater'), theater)); }),
+      ];
+      kids.push(h('button.iwe-vp-mi.iwe-vp-next', { type: 'button', role: 'menuitem', 'aria-haspopup': 'menu', onclick: () => goSub(c, 'aspect', 1) },
+        ic2('aspect'), t('vp_aspect'), h('span.iwe-vp-val', aspectLabel(aspectOf(c))), ic2('chevR')));
+      if (canWide() && !p.isFullscreen()) kids.push(toggle('wide', t('vp_wide').replace(/\s*\(.\)$/, ''), wide, () => { setWide(!wide); vpNote(c, onOff(t('vp_wide'), wide)); }));
+      if (document.pictureInPictureEnabled && v && !v.disablePictureInPicture) {
+        kids.push(action('pip', t('vp_pip'), () => {
+          closeMenu(c);
+          const r = document.pictureInPictureElement ? document.exitPictureInPicture() : v.requestPictureInPicture();
+          if (r && r.catch) r.catch(() => {});
+        }));
+      }
+      m.replaceChildren(...kids);
+    }
+  }
+  function refreshMore() { if (cur && cur.ui && cur.open === 'more' && !cur.sub) fillMenu(cur, 'more'); }
+
+  // ── 设置菜单里的二级菜单：内容整块横滑换掉（进入从右滑入、返回从左滑入），菜单高度跟着平滑变化 ──
+  function goSub(c, sub, dir) {
+    const m = c.ui.menus.more;
+    const h0 = m.offsetHeight;
+    const kb = !!(document.activeElement && m.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+    c.sub = sub;
+    fillMenu(c, 'more');
+    placeMenu(c, 'more');
+    // 用键盘进出时把焦点放到新内容的第一项上（鼠标 / 触屏点的不移焦点，免得多出一圈描边）
+    const first = m.querySelector('.iwe-vp-mi');
+    if (kb && first) first.focus({ preventScroll: true });
+    if (reducedMotion()) return;
+    const h1 = m.offsetHeight;
+    for (const k of m.children) k.animate([{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (h0 !== h1) m.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+
+  // ── 画面比例：适应（默认）/ 填充（裁边）/ 拉伸，或强制成 16:9、4:3、21:9、1:1 ──
+  // 适应 / 填充 / 拉伸记住；强制比例只对当前这个视频生效（记住的话会把之后每个视频都拉变形）
+  const ASPECTS = ['fit', 'fill', 'stretch', '16:9', '4:3', '21:9', '1:1'];
+  const ASPECT_TIP = { fit: 'vp_aFitTip', fill: 'vp_aFillTip', stretch: 'vp_aStretchTip' };
+  const aspectLabel = (a) => ({ fit: t('vp_aFit'), fill: t('vp_aFill'), stretch: t('vp_aStretch') }[a] || a);
+  const aspectOf = (c) => c.aspect || store.get('vpAspect', 'fit');
+  function setAspect(c, a) {
+    c.aspect = a;
+    if (['fit', 'fill', 'stretch'].includes(a)) store.set('vpAspect', a);
+    applyAspect(c);
+  }
+  function applyAspect(c) {
+    const v = q('video', c.el);
+    if (!v) return;
+    const a = aspectOf(c), st = v.style;
+    c.el.classList.toggle('iwe-vp-aspect', a !== 'fit');
+    // 一律带 important 写：宽屏模式的样式表用 !important 把 <video> 钉成 100% 宽高（.iwe-vp-fill），
+    // 不带的话只有 left / top 生效，画面整个被推到一边（用户 2026-12-09 截图：宽屏 + 1:1 偏到右侧）
+    const set = (k, val) => st.setProperty(k, val, 'important');
+    for (const k of ['width', 'height', 'left', 'top', 'max-width', 'max-height', 'object-fit']) st.removeProperty(k);
+    if (a === 'fit' || a === 'fill' || a === 'stretch') {
+      if (a !== 'fit') set('object-fit', a === 'fill' ? 'cover' : 'fill');
+      return;
+    }
+    const [rw, rh] = a.split(':').map(Number), r = rw / rh;
+    const W = c.el.clientWidth, H = c.el.clientHeight;
+    if (!W || !H) return;
+    const w = W / H > r ? H * r : W, hh = W / H > r ? H : W / r;
+    set('width', w + 'px'); set('height', hh + 'px'); set('left', (W - w) / 2 + 'px'); set('top', (H - hh) / 2 + 'px');
+    set('max-width', 'none'); set('max-height', 'none'); set('object-fit', 'fill');
+  }
+
+  // ── 方向键：点按跳 10 秒，按住临时倍速 ─────────────────────────────────
+  function initOverlay(c) {
+    const v = q('video', c.el);
+    const arrows = h('span.iwe-vp-arrows', h('i'), h('i'), h('i'));
+    c.hud = { rate: h('b'), el: null };
+    c.hud.el = h('div.iwe-vp-speed', { 'aria-hidden': 'true' }, arrows, (() => { const s = h('span.iwe-vp-speed-ic'); s.innerHTML = ICONS.speed; return s; })(), c.hud.rate);
+    c.ripples = h('div.iwe-vp-ripples', { 'aria-hidden': 'true' });
+    // 紧跟在 <video> 后面：盖在画面上、在控制栏和大播放按钮下面
+    v.after(c.ripples, c.hud.el);
+  }
+  function ripple(dir) {
+    const c = cur;
+    if (!c || !c.ripples || reducedMotion()) return;
+    const side = dir > 0 ? 'r' : 'l';
+    if (c.ripples.querySelector('.iwe-vp-rp.' + side)) return; // 这一侧还在放就不重起（App 同样如此）
+    const r = Math.round(c.el.clientHeight * 2 / 3);
+    for (const delay of [0, 200]) {
+      const d = h('i.iwe-vp-rp.' + side, { style: { width: 2 * r + 'px', height: 2 * r + 'px', top: `calc(50% - ${r}px)`, [dir > 0 ? 'right' : 'left']: -r + 'px', animationDelay: delay + 'ms' } });
+      d.addEventListener('animationend', () => d.remove());
+      c.ripples.append(d);
+    }
+  }
+  function seekStep(dir) {
+    const now = performance.now();
+    if (now - (lastSeek.get(dir) || 0) < DEBOUNCE_MS) return;
+    lastSeek.set(dir, now);
+    const p = cur.p;
+    const d = p.duration();
+    let to = p.currentTime() + dir * SEEK_S;
+    to = Math.max(0, Number.isFinite(d) && d > 0 ? Math.min(to, d) : to);
+    p.currentTime(to);
+    ripple(dir);
+  }
+  function showSpeedHud(on, rate) {
+    if (!cur || !cur.hud) return;
+    if (on) cur.hud.rate.textContent = '×' + fmtRate(rate);
+    cur.hud.el.style.setProperty('--iwe-vp-flow', Math.round(Math.min(2000, Math.max(500, 1400 / Math.min(3, Math.max(0.5, rate || 1))))) + 'ms');
+    cur.hud.el.classList.toggle('show', on);
+  }
+  function beginHold(dir, key) {
+    if (hold) cancelHold();
+    hold = { dir, key, long: false, saved: 1, timer: setTimeout(enterLong, HOLD_MS) };
+  }
+  function enterLong() {
+    const v = tech();
+    if (!hold || !v) return;
+    if (v.paused || v.seeking || v.readyState < 3) return; // 暂停 / 缓冲中不进倍速，松开时照常跳一次
+    hold.long = true;
+    hold.saved = v.playbackRate;
+    holding = true;
+    v.playbackRate = HOLD_RATE;
+    showSpeedHud(true, HOLD_RATE);
+  }
+  function exitLong(hd) {
+    const v = tech();
+    if (v) v.playbackRate = hd.saved;
+    // ratechange 是异步派发的：等它派完再放开「记住倍速」，不然 1.75 → 原倍速之间那一下会被记下来
+    setTimeout(() => { if (!hold || !hold.long) holding = false; }, 0);
+    showSpeedHud(false);
+  }
+  function finishHold() {
+    const hd = hold;
+    hold = null;
+    if (!hd) return;
+    clearTimeout(hd.timer);
+    if (hd.long) exitLong(hd);
+    else if (cur) seekStep(hd.dir);
+  }
+  function cancelHold() {
+    const hd = hold;
+    hold = null;
+    if (!hd) return;
+    clearTimeout(hd.timer);
+    if (hd.long) exitLong(hd);
+  }
+  // 这些地方的方向键留给原来的用途：输入框、下拉框、可编辑区、音量条、播放器里的菜单
+  const keepsArrows = (el) => !!el && el.nodeType === 1 && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
+    !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, [role=menu], [role=listbox], [role=dialog]'));
+  function onKeyDown(e) {
+    if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || keepsArrows(e.target)) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      e.stopImmediatePropagation(); // 站点原来那份（播放器有焦点时跳 5 秒）不再执行
+      if (e.repeat) return; // 按住时浏览器连发的 keydown 不算新的一次：长按由计时器判断
+      beginHold(e.key === 'ArrowRight' ? 1 : -1, e.code || e.key);
+      return;
+    }
+    if (e.shiftKey) return;
+    const c = cur, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const inPlayer = !!(c.wrap && e.target.closest && e.target.closest('.videoPlayer, .video-js'));
+    const onPage = e.target === document.body || e.target === document.documentElement;
+    let act = null;
+    if (k === 't' && canWide()) act = () => { setWide(!wide); if (c.ui) vpNote(c, onOff(t('vp_wide'), wide)); };
+    else if (!c.ui) act = null;
+    else if (k === 'k' || (k === ' ' && (onPage || (inPlayer && !e.target.closest('button'))))) act = () => togglePlay(c);
+    else if (k === 'm') act = () => toggleMute(c);
+    else if (k === 'f') act = () => toggleFs(c);
+    else if (/^[0-9]$/.test(k)) act = () => { const d = c.p.duration(); if (d > 0) { c.p.currentTime(d * +k / 10); poke(c); } };
+    // ↑↓ 只在焦点落在播放器里时调音量：焦点在页面上时留给滚动
+    else if ((k === 'ArrowUp' || k === 'ArrowDown') && inPlayer) act = () => nudgeVolume(c, k === 'ArrowUp' ? 0.05 : -0.05);
+    else if (k === 'Escape' && c.open) act = () => (c.sub ? goSub(c, null, -1) : closeMenu(c));
+    if (!act) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat && !/^Arrow/.test(k)) return;
+    act();
+  }
+  function onKeyUp(e) {
+    if (!hold || (e.code || e.key) !== hold.key) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    finishHold();
+  }
+
+  // ── 装配 ────────────────────────────────────────────────────────────────
+  function bindGlobal() {
+    if (bound) return;
+    bound = true;
+    addEventListener('keydown', onKeyDown, true);
+    addEventListener('keyup', onKeyUp, true);
+    // 切窗口、弹系统对话框时松开事件可能收不到：主动收尾，免得卡在倍速里
+    addEventListener('blur', cancelHold);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHold(); if (cur) ambTimer(cur); });
+    addEventListener('resize', relayout);
+  }
+  function teardown(c) {
+    cancelHold();
+    for (const f of c.off) { try { f(); } catch { /* 元素已销毁 */ } }
+    if (c.ro) c.ro.disconnect();
+    if (c.amb && c.amb.timer) clearInterval(c.amb.timer);
+  }
+  function setup(el) {
+    const p = el.player, bar = q('.vjs-control-bar', el), v = q('video', el);
+    if (!p || !bar || !v) return null; // 播放器还没初始化完，下一轮扫描再来
+    const c = { el, p, bar, pv: el.closest('.page-video__player'), off: [] };
+    cur = c;
+    el.classList.toggle('iwe-vp-theater', theater);
+    initRate(c);
+    initTheater(c);
+    initOverlay(c);
+    initChrome(c);
+    c.ro = new ResizeObserver(() => { ambLayout(c); relayout(); applyAspect(c); if (c.open) placeMenu(c, c.open); });
+    c.ro.observe(el);
+    const sec = el.closest('section.content');
+    if (sec) c.ro.observe(sec);
+    if (c.pv && c.pv.parentElement) c.ro.observe(c.pv.parentElement);
+    return c;
+  }
+
+  site.register('videoPlayer', {
+    match: (path) => /^\/video\/[^/]+/.test(path),
+    css: `
+/* 底栏：自带的控制栏和大播放按钮藏起来（清晰度插件的菜单还在里面，靠点它的隐藏菜单项切换），换成自己的一套 */
+.video-js.iwe-vp-ctl .vjs-control-bar,.video-js.iwe-vp-ctl .vjs-big-play-button{display:none!important}
+/* 站点在画面上盖了一层 z-index:10 的点击层（.videoPlayer__bg），底栏和提示都要压在它上面 */
+.iwe-vp-chrome{position:absolute;left:0;right:0;bottom:0;z-index:12;padding:28px 12px 4px;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.32) 55%,transparent);color:#fff;
+  font:500 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .25s ease,transform .25s ease}
+.iwe-vp-idle .iwe-vp-chrome{opacity:0;transform:translateY(6px);pointer-events:none}
+.iwe-vp-idle,.iwe-vp-idle *{cursor:none!important}
+.iwe-vp-chrome button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer}
+.iwe-vp-chrome svg{display:block;width:24px;height:24px}
+.iwe-vp-seek{position:relative;height:16px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.iwe-vp-track{position:relative;flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.22);transition:height .15s ease}
+.iwe-vp-seek:hover .iwe-vp-track,.iwe-vp-seek.drag .iwe-vp-track{height:6px}
+.iwe-vp-buf,.iwe-vp-hov,.iwe-vp-played{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit}
+.iwe-vp-buf{background:rgba(255,255,255,.32)}
+.iwe-vp-hov{background:rgba(255,255,255,.3);opacity:0}
+.iwe-vp-seek:hover .iwe-vp-hov{opacity:1}
+.iwe-vp-played{background:var(--primary,#1abc9c)}
+.iwe-vp-knob{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--primary,#1abc9c);box-shadow:0 0 0 2px rgba(0,0,0,.18);transform:scale(0);transition:transform .15s ease}
+.iwe-vp-seek:hover .iwe-vp-knob,.iwe-vp-seek.drag .iwe-vp-knob{transform:scale(1)}
+.iwe-vp-tip{position:absolute;bottom:18px;transform:translateX(-50%);padding:4px 7px;border-radius:6px;background:rgba(20,20,20,.9);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.iwe-vp-seek:hover .iwe-vp-tip,.iwe-vp-seek.drag .iwe-vp-tip{opacity:1}
+.iwe-vp-tip{display:flex;flex-direction:column;align-items:center;gap:4px}
+.iwe-vp-pv{display:none;width:176px;aspect-ratio:16/9;margin:-1px -4px 0;border-radius:4px;overflow:hidden;background:#000}
+.iwe-vp-seek.has-pv .iwe-vp-pv{display:block}
+.iwe-vp-pv>video{display:block;width:100%;height:100%;object-fit:contain}
+.iwe-vp-row{display:flex;align-items:center;gap:2px;height:44px}
+.iwe-vp-gap{flex:1}
+.iwe-vp-chrome .iwe-vp-b{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;opacity:.92;transition:background .15s,opacity .15s}
+.iwe-vp-chrome .iwe-vp-b:hover,.iwe-vp-chrome .iwe-vp-anchor.open>.iwe-vp-b{opacity:1;background:rgba(255,255,255,.12)}
+.iwe-vp-chrome .iwe-vp-b:focus-visible,.iwe-vp-chrome .iwe-vp-time:focus-visible,.iwe-vp-chrome .iwe-vp-mi:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:-2px}
+.iwe-vp-chrome .iwe-vp-pill{width:auto;min-width:40px;padding:0 9px;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.iwe-vp-vol{display:flex;align-items:center}
+.iwe-vp-vslide{width:0;overflow:hidden;transition:width .2s ease}
+.iwe-vp-vol:hover .iwe-vp-vslide,.iwe-vp-vol.drag .iwe-vp-vslide,.iwe-vp-vol:focus-within .iwe-vp-vslide{width:76px}
+.iwe-vp-vtrack{position:relative;width:64px;height:24px;margin:0 6px;cursor:pointer;touch-action:none}
+.iwe-vp-vtrack::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:rgba(255,255,255,.28)}
+.iwe-vp-vtrack i{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:#fff}
+.iwe-vp-vtrack b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff}
+.iwe-vp-chrome .iwe-vp-time{height:40px;padding:0 8px;border-radius:10px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.92}
+.iwe-vp-chrome .iwe-vp-time:hover{background:rgba(255,255,255,.12)}
+.iwe-vp-anchor{position:relative}
+/* 触屏的音量菜单：静音开关 + 一条加粗的滑条和百分比 */
+.iwe-vp-volmenu{min-width:220px}
+.iwe-vp-volrow{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px}
+.iwe-vp-chrome .iwe-vp-vtrack-lg{flex:1;width:auto;height:32px;margin:0}
+.iwe-vp-chrome .iwe-vp-vtrack-lg::before,.iwe-vp-chrome .iwe-vp-vtrack-lg i{height:4px;margin-top:-2px}
+.iwe-vp-chrome .iwe-vp-vtrack-lg b{width:16px;height:16px;margin:-8px 0 0 -8px}
+.iwe-vp-volpct{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;opacity:.75}
+.iwe-vp-menu{position:absolute;right:0;bottom:calc(100% + 8px);min-width:200px;max-height:min(360px,60vh);overflow:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;background:rgba(24,24,27,.94);
+  box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  opacity:0;transform:translateY(6px) scale(.98);transform-origin:bottom right;pointer-events:none;visibility:hidden;transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+/* 菜单滚动时的边缘遮罩：吸在上 / 下边缘的一条，只把背后的内容模糊掉（不压暗）；只在那一侧还有内容时出现 */
+.iwe-vp-menu::before,.iwe-vp-menu::after{content:"";position:sticky;z-index:1;display:block;height:28px;pointer-events:none;opacity:0;transition:opacity .15s ease;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.iwe-vp-menu::before{top:-6px;margin:-6px -6px -22px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.iwe-vp-menu::after{bottom:-6px;margin:-22px -6px -6px;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}
+.iwe-vp-menu.fade-top::before,.iwe-vp-menu.fade-bottom::after{opacity:1}
+.iwe-vp-anchor.open>.iwe-vp-menu{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .16s ease,transform .16s ease}
+.iwe-vp-mh{padding:6px 10px 8px;font-size:12px;color:rgba(255,255,255,.55)}
+.iwe-vp-chrome .iwe-vp-mi{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border-radius:8px;text-align:left;white-space:nowrap}
+.iwe-vp-chrome .iwe-vp-mi:hover{background:rgba(255,255,255,.1)}
+/* 进二级菜单的那一行：右侧是当前值 + 箭头；二级菜单顶上是返回行 */
+.iwe-vp-val{margin-left:auto;font-size:12.5px;color:rgba(255,255,255,.6)}
+.iwe-vp-next .iwe-vp-ic:last-child{width:16px;margin-right:-4px;opacity:.6}
+.iwe-vp-next .iwe-vp-ic:last-child svg{width:16px;height:16px}
+.iwe-vp-chrome .iwe-vp-back{font-weight:600}
+.iwe-vp-back .iwe-vp-ic{opacity:.75}
+.iwe-vp-sep{height:1px;margin:4px 6px;background:rgba(255,255,255,.12)}
+.iwe-vp-mi-sub{margin-left:auto;padding-left:16px;font-size:11.5px;color:rgba(255,255,255,.45)}
+.iwe-vp-menu{will-change:auto}
+/* 强制比例 / 填充时，画面可能比播放器大（填充）：裁在播放器里 */
+.video-js.iwe-vp-aspect{overflow:hidden}
+.iwe-vp-ck{width:18px;display:grid;place-items:center;color:var(--primary,#1abc9c)}
+.iwe-vp-ck svg{width:18px;height:18px}
+.iwe-vp-ic{width:20px;display:grid;place-items:center;opacity:.9}
+.iwe-vp-ic svg{width:20px;height:20px}
+.iwe-vp-chrome .iwe-vp-sw{display:block;flex:none;position:relative;margin-left:auto;width:32px;height:18px;border-radius:9px;background:rgba(255,255,255,.25);transition:background .15s}
+.iwe-vp-chrome .iwe-vp-sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s ease}
+.iwe-vp-chrome .iwe-vp-sw.on{background:var(--primary,#1abc9c)}
+.iwe-vp-chrome .iwe-vp-sw.on::after{transform:translateX(14px)}
+/* 单击画面时中间闪一下现在的状态 */
+.iwe-vp-flash{position:absolute;left:50%;top:50%;z-index:11;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;opacity:0;pointer-events:none}
+.iwe-vp-flash svg{width:30px;height:30px}
+.iwe-vp-flash.go{animation:iwe-vp-flash .5s ease-out both}
+@keyframes iwe-vp-flash{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.25)}}
+/* 键盘调音量、开关切换时上方的小提示 */
+.iwe-vp-toast{position:absolute;left:50%;top:12%;z-index:11;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:600 14px/1 system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.iwe-vp-toast.show{opacity:1}
+/* 长按倍速提示：底栏收起时往下挪，不悬空 */
+.iwe-vp-idle .iwe-vp-speed{bottom:20px}
+/* 触屏（手机、平板）：音量用机身按键调，不放音量控件；进度条加高好按、圆点常显；没有悬停，去掉悬停底色 */
+@media (hover:none) and (pointer:coarse){
+  .iwe-vp-chrome .iwe-vp-vslide{display:none}
+  .iwe-vp-seek{height:24px}
+  .iwe-vp-track,.iwe-vp-seek:hover .iwe-vp-track{height:4px}
+  .iwe-vp-seek .iwe-vp-knob{transform:scale(1)}
+  .iwe-vp-seek:not(.drag) .iwe-vp-tip,.iwe-vp-seek:not(.drag) .iwe-vp-hov{opacity:0}
+  .iwe-vp-chrome .iwe-vp-b:hover,.iwe-vp-chrome .iwe-vp-time:hover{background:none}
+}
+@media (max-width:575.98px){.iwe-vp-chrome{padding-left:6px;padding-right:6px}.iwe-vp-chrome .iwe-vp-time{padding:0 4px}.iwe-vp-chrome .iwe-vp-pill{padding:0 6px}}
+
+/* 剧院模式：画面背后的环境光 */
+.iwe-vp-amb{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .5s ease}
+.video-js.iwe-vp-theater .iwe-vp-amb.on{opacity:1}
+.iwe-vp-amb-box{position:absolute;transform:scale(${AMB.scale})}
+.iwe-vp-amb-box canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+
+/* 宽屏：播放器撑满内容区；过渡中、宽屏时画面跟着框走（等比放进框里），离开宽屏的过渡结束后才回到站点原来的排法 */
+.page-video__player.iwe-vp-fill{max-height:none!important}
+.page-video__player.iwe-vp-fill .video-js>video.vjs-tech{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain}
+/* 起播前的封面：站点写的是 cover，宽屏下会被裁掉上下一截，改成等比完整显示 */
+.page-video__player.iwe-vp-fill .video-js .vjs-poster{background-size:contain}
+.page-video__player.iwe-vp-wide,.page-video__player.iwe-vp-leaving{position:relative;z-index:3;background:#000}
+.page-video__player.iwe-vp-anim{transition:margin-left ${DUR}ms cubic-bezier(.2,0,0,1),width ${DUR}ms cubic-bezier(.2,0,0,1),height ${DUR}ms cubic-bezier(.2,0,0,1)}
+.page-video__sidebar.iwe-vp-anim{transition:margin-top ${DUR}ms cubic-bezier(.2,0,0,1)}
+
+/* 方向键：快进 / 快退的波纹（从左右边缘中点扩散，两圈错开 200ms） */
+.iwe-vp-ripples{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.iwe-vp-rp{position:absolute;border-radius:50%;background:var(--primary,#1abc9c);transform:scale(0);opacity:0;animation:iwe-vp-rp .8s linear both}
+@keyframes iwe-vp-rp{0%{transform:scale(0);opacity:.3}25%{transform:scale(.125);opacity:.28}50%{transform:scale(.5);opacity:.22}75%{transform:scale(.875);opacity:.13}100%{transform:scale(1);opacity:0}}
+
+/* 方向键：长按倍速提示（左下角胶囊：流动的箭头 + 仪表 + 倍数） */
+.iwe-vp-speed{position:absolute;left:20px;bottom:84px;z-index:11;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(0,0,0,.54);border:1px solid rgba(255,255,255,.22);color:#fff;font:600 14px/1 system-ui,sans-serif;letter-spacing:.2px;pointer-events:none;
+  opacity:0;transform:scale(.92);transition:opacity .18s cubic-bezier(.55,.06,.68,.19),transform .18s cubic-bezier(.55,.06,.68,.19)}
+.iwe-vp-speed.show{opacity:1;transform:none;transition:opacity .26s cubic-bezier(.22,1,.36,1),transform .26s cubic-bezier(.34,1.56,.64,1)}
+.iwe-vp-speed b{margin-left:2px;font-weight:600}
+.iwe-vp-arrows{display:flex;gap:0}
+.iwe-vp-arrows i{width:9px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 4 10 16'%3E%3Cpath d='M9.29 6.71a1 1 0 0 0 0 1.41L13.17 12l-3.88 3.88a1 1 0 1 0 1.42 1.41l4.59-4.59a1 1 0 0 0 0-1.41l-4.6-4.59a1 1 0 0 0-1.41.01z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 4 10 16'%3E%3Cpath d='M9.29 6.71a1 1 0 0 0 0 1.41L13.17 12l-3.88 3.88a1 1 0 1 0 1.42 1.41l4.59-4.59a1 1 0 0 0 0-1.41l-4.6-4.59a1 1 0 0 0-1.41.01z'/%3E%3C/svg%3E") center/contain no-repeat;
+  opacity:.25;animation:iwe-vp-flow var(--iwe-vp-flow,800ms) linear infinite}
+.iwe-vp-arrows i:nth-child(1){animation-delay:calc(var(--iwe-vp-flow,800ms) * -1)}
+.iwe-vp-arrows i:nth-child(2){animation-delay:calc(var(--iwe-vp-flow,800ms) * -2 / 3)}
+.iwe-vp-arrows i:nth-child(3){animation-delay:calc(var(--iwe-vp-flow,800ms) * -1 / 3)}
+@keyframes iwe-vp-flow{0%,100%{opacity:.25}50%{opacity:1}}
+.iwe-vp-speed-ic{display:flex;animation:iwe-vp-wobble var(--iwe-vp-flow,800ms) ease-in-out infinite}
+@keyframes iwe-vp-wobble{0%,100%{transform:rotate(-3.4deg)}50%{transform:rotate(3.4deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  .page-video__player.iwe-vp-anim,.page-video__sidebar.iwe-vp-anim{transition:none}
+  .iwe-vp-arrows i,.iwe-vp-speed-ic{animation:none;opacity:1}
+  .iwe-vp-speed,.iwe-vp-speed.show{transform:none;transition:opacity .15s linear}
+  .iwe-vp-chrome,.iwe-vp-menu,.iwe-vp-anchor.open>.iwe-vp-menu{transition:opacity .15s linear;transform:none}
+}
+`,
+    scan() {
+      const el = q('.page-video__player .video-js');
+      if (!el || (cur && cur.el === el)) return;
+      if (cur) { teardown(cur); cur = null; }
+      if (!setup(el)) return;
+      bindGlobal();
+      relayout();
+    },
+    leave() {
+      if (cur) { teardown(cur); cur = null; }
+      if (anim) { clearTimeout(anim.timer); anim = null; }
     },
   });
 })();
