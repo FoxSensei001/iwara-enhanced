@@ -277,7 +277,13 @@
     // 进度条
     ui.buf = h('div.iwe-vp-buf'); ui.hov = h('div.iwe-vp-hov'); ui.played = h('div.iwe-vp-played'); ui.knob = h('div.iwe-vp-knob');
     ui.track = h('div.iwe-vp-track', ui.buf, ui.hov, ui.played, ui.knob);
-    ui.tip = h('div.iwe-vp-tip');
+    // 悬停预览：站点的预览小视频（preview.mp4）挂在原控制栏的 .vjs-preview 里，原控制栏被我们整只藏了，
+    // 所以借它的地址自己放一只静音 <video>，按悬停位置跳帧
+    ui.pvv = h('video', { muted: true, playsInline: true, preload: 'metadata', disablePictureInPicture: true });
+    ui.pvv.muted = true;
+    ui.pv = h('div.iwe-vp-pv', ui.pvv);
+    ui.tipTime = h('span');
+    ui.tip = h('div.iwe-vp-tip', ui.pv, ui.tipTime);
     ui.seek = h('div.iwe-vp-seek', { role: 'slider', 'aria-label': t('vp_seek') }, ui.track, ui.tip);
 
     // 按钮行
@@ -313,11 +319,33 @@
 
     // 进度条：悬停出时间，按下即跳，拖动时画面跟着走（节流，网络流每次跳都要重新缓冲）
     const frac = (e) => { const r = ui.track.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
+    // 预览跳帧：上一次还没跳完就只记下最新位置，跳完再补，避免排队
+    const pvv = ui.pvv;
+    let pvWant = -1;
+    const pvSeek = () => {
+      if (pvWant < 0 || pvv.seeking || !(pvv.duration > 0)) return;
+      const tt = Math.min(pvv.duration - 0.05, pvWant * pvv.duration);
+      pvWant = -1;
+      if (Math.abs(pvv.currentTime - tt) > 0.05) pvv.currentTime = Math.max(0, tt);
+    };
+    pvv.addEventListener('seeked', pvSeek);
+    pvv.addEventListener('loadedmetadata', () => { ui.pv.style.aspectRatio = pvv.videoWidth && pvv.videoHeight ? pvv.videoWidth + '/' + pvv.videoHeight : ''; ui.seek.classList.add('has-pv'); pvSeek(); });
+    pvv.addEventListener('error', () => ui.seek.classList.remove('has-pv'));
+    const pvSync = (f) => {
+      // 换视频 / 换源时站点会换预览地址，每次悬停都对一下
+      const src = q('.vjs-preview video', c.el)?.getAttribute('src') || '';
+      if (!src) { ui.seek.classList.remove('has-pv'); return; }
+      if (pvv.dataset.src !== src) { pvv.dataset.src = src; ui.seek.classList.remove('has-pv'); pvv.src = src; }
+      pvWant = f;
+      pvSeek();
+    };
     const hover = (e) => {
       const f = frac(e), r = ui.seek.getBoundingClientRect();
       ui.hov.style.width = f * 100 + '%';
-      ui.tip.style.left = Math.min(r.width - 28, Math.max(28, e.clientX - r.left)) + 'px';
-      ui.tip.textContent = fmtTime(f * (p.duration() || 0));
+      ui.tipTime.textContent = fmtTime(f * (p.duration() || 0));
+      pvSync(f);
+      const half = Math.max(28, ui.tip.offsetWidth / 2);
+      ui.tip.style.left = Math.min(r.width - half, Math.max(half, e.clientX - r.left)) + 'px';
       return f;
     };
     const seekTo = (f) => { const d = p.duration(); if (d > 0) p.currentTime(f * d); };
@@ -895,6 +923,10 @@
 .iwe-vp-seek:hover .iwe-vp-knob,.iwe-vp-seek.drag .iwe-vp-knob{transform:scale(1)}
 .iwe-vp-tip{position:absolute;bottom:18px;transform:translateX(-50%);padding:4px 7px;border-radius:6px;background:rgba(20,20,20,.9);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .iwe-vp-seek:hover .iwe-vp-tip,.iwe-vp-seek.drag .iwe-vp-tip{opacity:1}
+.iwe-vp-tip{display:flex;flex-direction:column;align-items:center;gap:4px}
+.iwe-vp-pv{display:none;width:176px;aspect-ratio:16/9;margin:-1px -4px 0;border-radius:4px;overflow:hidden;background:#000}
+.iwe-vp-seek.has-pv .iwe-vp-pv{display:block}
+.iwe-vp-pv>video{display:block;width:100%;height:100%;object-fit:contain}
 .iwe-vp-row{display:flex;align-items:center;gap:2px;height:44px}
 .iwe-vp-gap{flex:1}
 .iwe-vp-chrome .iwe-vp-b{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;opacity:.92;transition:background .15s,opacity .15s}
