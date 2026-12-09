@@ -82,6 +82,26 @@ export const CHANGELOG = [
   {
     version: null,
     date: null,
+    title: L('评论框重做，手机上更好写', 'A rebuilt comment box that works on phones', 'コメント欄を作り直し、スマホでも書きやすく'),
+    lead: L('写评论的地方挪到了评论列表最上面，平时只占一行，点进去才展开。',
+      'The comment box now sits at the top of the comments. It stays one line tall until you click into it.',
+      'コメント入力欄をコメント一覧のいちばん上へ。ふだんは 1 行だけで、クリックすると広がります。'),
+    groups: [
+      { icon: 'comment', name: L('评论', 'Comments', 'コメント'), items: [
+        L('输入框在排序开关下面，左边是你的头像；格式说明、同意规则和发送都在卡片底行', 'The box sits under the sort switch, next to your avatar. Formatting help, the rules checkbox and Send share its bottom row', '入力欄は並び替えスイッチの下、あなたのアバターの隣に。書式ヘルプ、規約への同意、送信は下の行にまとまりました'),
+        L('Ctrl / ⌘ + Enter 发送，Esc 收起；字数快到上限才显示', 'Ctrl or ⌘ + Enter sends and Esc folds it away. The character count only shows up near the limit', 'Ctrl / ⌘ + Enter で送信、Esc でたたみます。文字数は上限が近づいたときだけ表示'),
+        L('手机上滚到评论区，底部浮出一条输入框，点开是底部面板，键盘弹起时跟着上移；点外面收起，草稿留着', 'On phones, a comment bar appears at the bottom once you reach the comments. Tap it for a sheet that rides above the keyboard. Tap outside to close it; your draft stays', 'スマホではコメント欄までスクロールすると下に入力バーが現れ、タップするとキーボードの上に乗るシートが開きます。外をタップすれば閉じ、下書きは残ります'),
+        L('评论分页的页码和跳页并成居中的一条，窄屏显示「2 / 9」；只有一页时不再显示分页栏', 'Comment page numbers and the jump box share one centered row, with a compact “2 / 9” on narrow screens. A single page shows no pager at all', 'コメントのページ番号とページ移動は中央の 1 行に。狭い画面では「2 / 9」と表示し、1 ページだけならページ送りは出しません'),
+      ] },
+      { icon: 'spark', name: L('修复', 'Fixes', '修正'), items: [
+        L('鼠标停在播放器控制栏上滚轮，页面照常滚动，不再调音量', 'Scrolling over the player’s control bar scrolls the page again instead of changing the volume', 'プレーヤーのコントロールバー上でホイールを回すと、音量ではなくページがスクロールするようになりました'),
+        L('评论框里能正常打数字和字母，不再触发播放器快捷键', 'Typing digits and letters in the comment box no longer triggers player shortcuts', 'コメント欄で数字や文字を入力しても、プレーヤーのショートカットが反応しなくなりました'),
+      ] },
+    ],
+  },
+  {
+    version: '0.2',
+    date: '2026-12-09',
     title: L('播放器重做，评论默认最新在前', 'A new video player, and newest comments first', 'プレーヤーを一新、コメントは新しい順に'),
     lead: L('控制栏换成我们自己画的一套：常用设置一层就到，进度条上能看到那一刻的画面，键盘和触屏都顺手了。',
       'The control bar is ours now. Common settings are one click away, the seek bar previews the moment you point at, and it’s comfortable with a keyboard or a finger.',
