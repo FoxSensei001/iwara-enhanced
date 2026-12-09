@@ -355,6 +355,10 @@ site.register('tagfilter', {
 .iwe-filter-sticky > .block { box-shadow: none !important; }
 /* 右栏卡片之间的间距：站点默认 30px，栏里卡片多，收紧到 16px */
 .iwe-filter-sticky > .block.block--margin { margin-bottom: 16px; }
+/* 站点在右栏里插了 4 块广告（.contentBlock，每块两个 300×250 iframe），穿插在筛选卡片之间、第一块在最上面。
+   原版整页一起滚，看着还行；我们把整列钉住后栏内只有一屏高，这一屏几乎全是广告，筛选被挤到底下。
+   用 order 把广告排到所有筛选卡片后面：不挪 DOM（iframe 换父节点会重新加载广告，也会和站点的 Vue 打架） */
+.iwe-filter-sticky > .contentBlock { order: 1; }
 `,
   scan() {
     // 站点换页 / 换列表时会把原版筛选节点整个重渲染：每个原版节点配一个实例，节点没了就连同我们加的东西一起清掉。
