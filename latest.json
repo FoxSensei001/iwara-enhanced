@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "Iwara Enhanced",
-  "version": "0.2",
+  "version": "0.2.1",
   "date": "2026-12-09",
   "downloadPage": "https://foxsensei001.github.io/iwara-enhanced/",
   "userscript": {
@@ -9,8 +9,8 @@
     "meta": "https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced.meta.js"
   },
   "chromium": {
-    "zip": "https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced-chromium-0.2.zip",
-    "sha256": "6e23d74e9bcdb0da62ad4830fc007555bd8ccdf4cbfc7b964a06bb8690db817c",
+    "zip": "https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced-chromium-0.2.1.zip",
+    "sha256": "e4fd66ee9ccd353509e66231009f678eaa04bcc5248f0f47f2fc22dffac78dd0",
     "minVersion": "111"
   },
   "firefox": {
