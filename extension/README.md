@@ -37,11 +37,12 @@ npm run build:ext        # 先构建 user.js，再生成下面所有产物
 下载页由 `tool/release-page.mjs` 生成，用到的素材放在 `extension/page/`，构建时会一起复制进 `extension/release/`：
 - Geist 字体（来自 npm 上的 `geist` 包，SIL OFL，许可证随字体一起发布）。
 - `shot-studio.jpg`：只用作分享链接时的预览图（`og:image`）。由 `docs/images/studio.png` 裁成只剩浏览器窗口（裁掉上方标题，下边留 72px），再转成 JPEG（质量 80）。
+- `cl-*.jpg`：更新日志里的截图。从 `docs/screenshots/.raw/*.after.png`（`docs/screenshots/capture.mjs` 拍的原始截图，虚构数据、不带 README 的标题条）裁出要用的区域，转成 JPEG（质量约 80、宽 ≤ 1600）。`.raw` 被 gitignore，页面不能直接引用它。
 
-功能展示不用截图，而是 `tool/release-demos.mjs` 用 HTML 搭的迷你 Iwara 窗口，五个功能各一个，都能直接点：
-- 右上角可以切「原版 / 增强后」对比。
-- 窗口里有分步指引，也可以点「演示给我看」，让光标自己操作一遍。第一次滚到窗口时会自动演示一遍；系统设了减少动画时不播。
-- 视频、作者、评论都是编的。界面文字照抄插件源码里的三语文案，插件改了文案，这里也要跟着改（文件开头列了对应的源文件）。
+hero 下面是更新日志，内容在 `tool/release-changelog.mjs` 的 `CHANGELOG` 数组里，按版本从新到旧排，每版一个标题、一句概述和几组改动，只写用户能感觉到的变化：
+- 发新版时在数组顶上加一段，`version` / `date` 写 `null`，构建时取 `latest.json` 的版本号和日期；再把原来顶上那段的 `version` / `date` 改成写死的值。顶栏「新版本已发布」会跳到最新那一段。
+- 文案三种语言都写，英文、日文按产品文案的口吻写，不逐字直译。
+- 配图：能截图的放 `extension/page/cl-*.jpg`（见上）；截不出来的（播放器控制栏、评论排序、提示框等）照文件里 `FIG` 的写法用 HTML 画静态示意，颜色用页面的 CSS 变量，跟着深浅色走。
 
 页面不连任何第三方，也没有统计。推荐油猴脚本和 Firefox 版（都会自动更新），Chrome 手动加载只作备选；手机上只显示油猴脚本。安装引导每步一句话，配一张照真实界面画的示意图，按访客的浏览器和系统显示对应的步骤。语言默认跟随浏览器的语言偏好、主题默认跟随系统，都可以在顶栏的下拉菜单里改。改了浏览器、扩展的界面用语时，示意图里的文字（`tool/release-page.mjs` 的 `MOCK`）要跟着改。
 

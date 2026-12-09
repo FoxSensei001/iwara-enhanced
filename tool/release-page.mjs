@@ -6,8 +6,8 @@
 // - 安装引导每步一句话，上面配一张「别的软件」的示意图（照真实界面画、固定浅色、标「示意图」、不可点，要点的地方用橙红圈 + 鼠标指针标注），
 //   真按钮只在卡片底部；按访客的浏览器 / 系统显示对应的步骤
 // - 不开脚本时显示中文和桌面 Chrome 的步骤，所有链接照常可用
-// - 功能展示是可以直接点的迷你 Iwara 窗口（tool/release-demos.mjs），不再用截图轮播；shot-studio.jpg 只用作分享预览图
-import { buildDemos } from './release-demos.mjs';
+// - hero 下面是按版本排的更新日志（tool/release-changelog.mjs）：只列重要的更新和优化，配静态截图和 HTML 示意图；shot-studio.jpg 只用作分享预览图
+import { changelogSection, latestId, CHANGELOG_CSS } from './release-changelog.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 一段文字的三种语言（参数是已经安全的 HTML 片段）
@@ -232,8 +232,6 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   const v = esc(latest.version);
   const abs = (f) => (baseUrl ? `${esc(baseUrl)}/${f}` : f);
   const check = `<span class="ck">${ico('check', 15, 2)}</span>`;
-  const demos = buildDemos({ L, esc, today: new Date(`${latest.date}T00:00:00Z`) });
-  const DL = demos.list;
 
   const copyAddr = (vendor, addr) => `<span class="addr v-${vendor}"><code>${esc(addr)}</code><button class="btn sm copy-addr" type="button" data-copy-text="${esc(addr)}"><span class="cp-ic">${ico('copy', 13)}</span><span class="ok-ic">${ico('check', 13, 2)}</span><span>${L('复制地址', 'Copy address', 'アドレスをコピー')}</span></button></span>`;
   const scriptSteps = [
@@ -380,7 +378,7 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   [data-lang="zh"] [data-l="zh"], [data-lang="en"] [data-l="en"], [data-lang="ja"] [data-l="ja"] { display: inline; }
   .wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding: 0 24px; }
   :focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: 6px; }
-  [data-lang="zh"] :is(h1, h2, .lead, .sub, .caption, .detect, .feat), [data-lang="ja"] :is(h1, h2, .lead, .sub, .caption, .detect, .feat) { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+  [data-lang="zh"] :is(h1, h2, .lead, .sub, .detect, .cl-title), [data-lang="ja"] :is(h1, h2, .lead, .sub, .detect, .cl-title) { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
   .g-text, .notice { line-break: strict; }
 
   /* 按访客环境显示的片段（不开脚本时按桌面 Chrome） */
@@ -466,28 +464,7 @@ export function releasePage(latest, { repoUrl = '', baseUrl = '' } = {}) {
   .cta { margin-top: 34px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .detect { margin: 16px auto 0; min-height: 22px; font-size: 13px; color: var(--fg-3); display: flex; gap: 8px; justify-content: center; align-items: center; }
 
-  /* ── showcase：宽屏左边功能列表 + 右边可以点的演示窗口；窄屏窗口上方一排标签 ── */
-  .showcase { margin-top: 64px; }
-  .sc-hint { margin: 0 auto 22px; max-width: 46em; text-align: center; }
-  .sc-hint p { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13.5px; color: var(--fg-2); text-wrap: balance; }
-  .sc-hint .sc-note { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--fg-3); }
-  .sc-hint svg { color: var(--hl); flex: none; }
-  .chips { display: none; }
-  .sc-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
-  .feats { display: flex; flex-direction: column; gap: 6px; }
-  .feat { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 14px 16px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--fg-2); text-align: left; cursor: pointer; overflow: hidden; transition: background .2s, border-color .2s, color .2s; }
-  .feat .fi { grid-row: span 2; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg-2); transition: color .2s, border-color .2s; }
-  .feat b { font-weight: 600; color: var(--fg); font-size: 15px; letter-spacing: -.01em; line-height: 1.4; }
-  .feat .fd { font-size: 13.5px; line-height: 1.5; color: var(--fg-3); }
-  .feat:hover { background: var(--bg-1); }
-  .feat[aria-selected="true"] { background: var(--bg-1); border-color: var(--line-2); }
-  .feat[aria-selected="true"] .fi { color: var(--fg); border-color: var(--line-3); }
-  .feat[aria-selected="true"] .fd { color: var(--fg-2); }
-  .feat .fn { position: absolute; top: 14px; right: 14px; font: 11px/1 var(--mono); color: var(--fg-3); }
-  .stage { position: relative; min-width: 0; }
-  .caption { display: none; }
-  html:not(.js) .co, html:not(.js) .dw-ab, html:not(.js) .dw-re { display: none; }
-${demos.css}
+${CHANGELOG_CSS}
 
   /* ── sections ── */
   section.block { padding: 112px 0 0; }
@@ -725,16 +702,6 @@ ${demos.css}
 
   /* ── 中等宽度 ── */
   @media (max-width: 1023px) {
-    .sc-grid { display: block; }
-    .feats { display: none; }
-    .chips { display: flex; gap: 4px; padding: 4px; margin: 0 auto 18px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-1); overflow-x: auto; scrollbar-width: none; }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip-t { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: none; color: var(--fg-2); font-size: 14px; line-height: 1; cursor: pointer; white-space: nowrap; }
-    .chip-t[aria-selected="true"] { color: var(--fg); background: var(--bg-2); box-shadow: 0 0 0 1px var(--line-2); }
-    .caption { display: grid; margin: 16px auto 0; max-width: 40em; text-align: center; color: var(--fg-2); font-size: 15px; }
-    .caption > div { grid-area: 1 / 1; visibility: hidden; }
-    .caption > div.on { visibility: visible; }
-    .caption b { color: var(--fg); font-weight: 600; }
     nav.links { display: none; }
     .bento { grid-template-columns: repeat(2, 1fr); }
     .methods { grid-template-columns: 1fr; }
@@ -749,20 +716,6 @@ ${demos.css}
     h1 { font-size: clamp(36px, 11vw, 48px); }
     .lead { font-size: 16px; margin-top: 18px; }
     .cta { margin-top: 28px; flex-direction: column; align-items: stretch; }
-    .showcase { margin-top: 44px; }
-    .chips { width: auto; max-width: none; margin: 0 -16px 14px; border-radius: 0; border-width: 1px 0; padding: 6px 12px; }
-    .chip-t { height: 38px; }
-    .stage { margin: 0 -8px; }
-    .dw { border-radius: 12px; }
-    .dw-body { height: 600px; }
-    .dw-dots, .dw-url > span { display: none; }
-    .dw-url b { margin-left: 0; }
-    .dw-bar { padding-left: 8px; gap: 6px; }
-    .caption { font-size: 14px; text-align: left; }
-    .sc-hint { margin-bottom: 16px; }
-    .sc-hint p { font-size: 13px; }
-    .sc-hint svg { display: none; }
-    .sc-hint .sc-note { font-size: 12px; }
     section.block { padding-top: 80px; }
     .bento { grid-template-columns: 1fr; }
     .cell { padding: 18px 18px 20px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
@@ -797,7 +750,7 @@ ${demos.css}
     <a class="brand" href="#top" aria-label="Iwara Enhanced"><img src="icon.png" alt="" width="26" height="26">Iwara Enhanced</a>
     <span class="ver">v${v}</span>
     <nav class="links" aria-label="Sections">
-      <a href="#features">${L('功能', 'Features', '機能')}</a>
+      <a href="#changelog">${L('更新日志', 'Changelog', '更新履歴')}</a>
       <a href="#install">${L('安装', 'Install', '導入')}</a>
       <a href="#faq">${L('常见问题', 'FAQ', 'よくある質問')}</a>
     </nav>
@@ -829,7 +782,7 @@ ${demos.css}
   <section class="hero">
     <div class="wrap">
       <div class="hero-txt">
-        <a class="badge-link rv" href="#install"><span>${L('新版本已发布', 'New release', '新バージョン公開')}</span><span class="pill">v${v} ${ico('arrow', 12, 2)}</span></a>
+        <a class="badge-link rv" href="#${latestId(latest)}"><span>${L('新版本已发布', 'New release', '新バージョン公開')}</span><span class="pill">v${v} ${ico('arrow', 12, 2)}</span></a>
         <h1 class="rv">${L('让 Iwara 用起来<br>更顺手', 'Iwara, made<br>more convenient', 'Iwara を、<br>もっと快適に')}</h1>
         <p class="lead rv">${L(
           '创作工作台、高级搜索、卡片预览、订阅筛选、原地翻译……直接加在官方网站上，原来的页面照常可用。',
@@ -837,31 +790,14 @@ ${demos.css}
           'クリエイタースタジオ、詳細検索、カードプレビュー、購読フィルター、その場翻訳など。公式サイトにそのまま追加し、元のページもいつも通り使えます。')}</p>
         <div class="cta rv">
           <a class="btn primary lg" href="#install" id="hero-cta">${L('开始安装', 'Get started', 'インストール')}${ico('arrow', 15)}</a>
-          <a class="btn lg" href="#features">${L('看看有什么', 'See what’s inside', '機能を見る')}</a>
+          <a class="btn lg" href="#changelog">${L('看看更新了什么', 'See what’s new', '更新内容を見る')}</a>
         </div>
         <p class="detect rv" id="detect" aria-live="polite"></p>
       </div>
 
-      <div class="showcase rv" id="features">
-        <div class="sc-hint">
-          <p>${ico('spark', 15)}<span>${L('下面的窗口可以直接点，照插件的真实界面做的。右上角能切到「原版」对比。', 'The window below is live, built from the add-on’s real UI. Switch to “Original” at the top right to compare.', '下のウィンドウは操作できます（拡張機能の実際の画面を再現）。右上で「元のサイト」と比較できます。')}</span></p>
-          <p class="sc-note">${L('这里只是大致还原效果，实际以装好插件后的表现为准；还有很多优化没在这里展示，下面「还有更多」列了一部分。', 'This is only an approximation; the add-on itself is the real thing. Many more improvements aren’t shown here, and a few are listed under “And more” below.', 'ここはおおよその再現です。実際の動作はインストール後にご確認ください。ここで紹介していない改善も多く、一部は下の「ほかにも」にあります。')}</p>
-        </div>
-        <div class="chips" role="tablist" aria-label="Features">
-          ${DL.map((s, i) => `<button class="chip-t" type="button" role="tab" id="ct-${s.id}" aria-controls="dw" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${ico(s.icon, 15)}${s.t}</button>`).join('')}
-        </div>
-        <div class="sc-grid">
-          <div class="feats" role="tablist" aria-orientation="vertical" aria-label="Features">
-            ${DL.map((s, i) => `<button class="feat" type="button" role="tab" id="ft-${s.id}" aria-controls="dw" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span class="fi">${ico(s.icon, 16)}</span><b>${s.t}</b><span class="fd">${s.d}</span><span class="fn">0${i + 1}</span></button>`).join('')}
-          </div>
-          <div class="stage">${demos.html}</div>
-        </div>
-        <div class="caption">
-          ${DL.map((s, i) => `<div${i === 0 ? ' class="on"' : ''}><b>${s.t}</b> — ${s.d}</div>`).join('')}
-        </div>
-      </div>
     </div>
   </section>
+${changelogSection(latest, { esc, repoUrl })}
 
   <section class="block">
     <div class="wrap">
@@ -1023,32 +959,6 @@ ${demos.css}
   const onScroll = () => hdr.classList.toggle('scrolled', scrollY > 8);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  // ── 功能演示：左侧列表 / 窄屏标签条切换窗口里的演示。切换时只滚动标签条自己，不动页面 ──
-  ${demos.js}
-  const IDS = ${JSON.stringify(DL.map((x) => x.id))};
-  const chipsBar = $('.chips'), feats = $$('.feat'), chips = $$('.chip-t'), caps = $$('.caption > div');
-  const N = IDS.length;
-  let cur = 0;
-  const show = (i, focusSet) => {
-    cur = (i + N) % N;
-    [feats, chips].forEach((set) => set.forEach((t, k) => { t.setAttribute('aria-selected', String(k === cur)); t.tabIndex = k === cur ? 0 : -1; }));
-    caps.forEach((c, k) => c.classList.toggle('on', k === cur));
-    const chip = chips[cur];
-    if (chipsBar.offsetParent && chipsBar.scrollWidth > chipsBar.clientWidth) {
-      chipsBar.scrollTo({ left: chip.offsetLeft - (chipsBar.clientWidth - chip.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
-    }
-    if (focusSet) focusSet[cur].focus({ preventScroll: true });
-    DEMO.show(IDS[cur]);
-  };
-  [[feats, 'ArrowDown', 'ArrowUp'], [chips, 'ArrowRight', 'ArrowLeft']].forEach(([set, nextKey, prevKey]) => set.forEach((t, i) => {
-    t.addEventListener('click', () => show(i));
-    t.addEventListener('keydown', (e) => {
-      const to = e.key === nextKey ? cur + 1 : e.key === prevKey ? cur - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : null;
-      if (to !== null) { e.preventDefault(); show(to, set); }
-    });
-  }));
-  DEMO.el.addEventListener('demo:nav', (e) => show(IDS.indexOf(e.detail)));
-
   // ── 访客环境：决定推荐哪种装法、显示哪些步骤 ──
   const ua = navigator.userAgent, iPadOS = ua.includes('Macintosh') && navigator.maxTouchPoints > 1;
   const os = /Android/i.test(ua) ? 'android' : (/iPhone|iPad|iPod/i.test(ua) || iPadOS) ? 'ios' : 'desktop';
@@ -1115,10 +1025,8 @@ ${demos.css}
   }
 
   // ── 手机底部安装栏：首屏按钮滚出后出现，到了安装区收起 ──
-  // 演示窗口在屏幕上时也收起，免得挡住窗口底部
-  const dock = $('#dock'), dockBtn = $('#dock-main'), seen = { hero: true, install: false, demo: false };
-  new IntersectionObserver(([e]) => { seen.demo = e.isIntersecting; paintDock(); }, { threshold: .15 }).observe($('#dw'));
-  const paintDock = () => { const on = !seen.hero && !seen.install && !seen.demo; dock.classList.toggle('show', on); dock.setAttribute('aria-hidden', String(!on)); dockBtn.tabIndex = on ? 0 : -1; };
+  const dock = $('#dock'), dockBtn = $('#dock-main'), seen = { hero: true, install: false };
+  const paintDock = () => { const on = !seen.hero && !seen.install; dock.classList.toggle('show', on); dock.setAttribute('aria-hidden', String(!on)); dockBtn.tabIndex = on ? 0 : -1; };
   new IntersectionObserver(([e]) => { seen.hero = e.isIntersecting; paintDock(); }).observe($('#hero-cta'));
   new IntersectionObserver(([e]) => { seen.install = e.isIntersecting; paintDock(); }, { rootMargin: '0px 0px -30% 0px' }).observe($('#install'));
 
