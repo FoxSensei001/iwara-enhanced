@@ -132,7 +132,7 @@ const STR = {
     category: '类别', searchTags: '搜索标签：英文、简体中文、繁體中文、日本語都能搜', videoTags: '视频标签', mdFormat: '格式参考', tagProject: '有疑问，或者想一起改进译名？去标签项目看看', imageTags: '图片标签', tagSourceTip: '标签都来自 Iwara 站点，只有英文是站点的原名；简体中文、繁體中文、日本語的译名是 AI 翻译的，可能不准。拿不准时以英文原名为准，发布时提交的也是英文原名。本地词库里没有的标签会再去站点搜，那边只能用英文搜。', frequent: '常用', lastUsed: '上次用过', characters: '角色', series: '作品', general: '通用', noResult: '没有找到', usedTags: '用过的标签', forgetTag: '不再显示', tagForgotten: '已移除「{n}」', searching: '搜索中', searchingUsers: '正在搜索用户', searchingSite: '正在搜索站点标签', fromSite: '站点标签', suggestTag: '在原版页面申请新标签', clearAll: '清空', needCategory: '选一个类别',
     rating: '分级', ratingGeneral: '普通', ratingEcchi: '成人', visibility: '可见范围', vPublic: '公开', vUnlisted: '不列出', vPrivate: '仅好友', sensitive: '敏感内容', cover: '封面', coverCustom: '自定义', coverCustomTip: '上传自己的封面图（高级会员）', coverReplaceTip: '点击更换封面图', coverRemove: '移除自定义封面', coverCustomNote: '自定义封面发布后只能更换，不能再改回视频截帧（服务端不支持）', coverLockedNote: '这个视频已有自定义封面：只能点它换一张图，不能改回视频截帧（服务端不支持）', reach: '谁能看到',
     reachPublic: '会出现在列表和搜索里', reachUnlisted: '不进列表和搜索，只有拿到链接的人能看到', reachPrivate: '只有好友能看到', reachSensitive: '带有「{n}」：站点默认把这类标签加进每个用户的屏蔽列表，只有自己去掉屏蔽的人才看得到', reachEcchi: '成人分级：分级筛选选了「普通」的人看不到',
-    rules: '我已阅读并同意', rulesLink: '网站规则', checkTitle: '标题', checkFile: '文件', checkCategory: '类别', checkSlots: '{n} 处填空未填', checkRules: '同意规则',
+    rules: '我已阅读并同意', rulesLink: '网站规则', checkTitle: '标题', checkFile: '文件', checkCategory: '类别', checkSlots: '{n} 处填空未填', checkRules: '同意规则', stepFailed: '这一步没能打开：编辑器内核没有加载，请重新安装脚本后刷新页面',
     cooldown: '冷却中', publishing: '发布中', saving: '保存中', published: '已发布', saved: '已保存', transcoding: '转码中', live: '已上线', viewPage: '查看页面', another: '再发一个', manage: '内容管理',
     templates: '模板', useTemplate: '用模板', saveAsTemplate: '存为模板', templateName: '模板名称', myTemplates: '我的模板', samples: '示例', lastPublish: '上次发布', applied: '已套用「{n}」', tplSaved: '已存为模板', makeSlot: '设为填空', slotName: '填空名称', slotNameTip: '填空名是给自己看的提示，比如「角色」「曲名」', slotHowTo: '在标题或简介里选中一段文字，就能把它设为填空', searchTpl: '搜索模板：名称、标题、标签', keepTitle: '标题格式', keepBody: '简介', keepTags: '标签', keepSettings: '分级与可见范围', exportTpl: '导出模板', importTpl: '导入模板', blank: '空白', update: '更新', episode: '期数',
     original: '原版页面', backToStudio: '回到工作台', draftRestored: '已恢复草稿', discardDraft: '丢弃草稿', unsaved: '有未保存的修改',
@@ -164,7 +164,7 @@ const STR = {
     category: 'Category', searchTags: 'Search tags in English, 简体中文, 繁體中文 or 日本語', videoTags: 'Video tags', mdFormat: 'Formatting', tagProject: 'Questions, or want to help improve the translations? Visit the tag project', imageTags: 'Image tags', tagSourceTip: 'Tags come from Iwara. Only the English names are the site’s own; the Simplified Chinese, Traditional Chinese and Japanese names are AI translations and may be off. When unsure, go by the English name — that is what gets submitted. Tags missing from the local list are also searched on the site, which only understands English.', frequent: 'Frequent', lastUsed: 'Last used', characters: 'Characters', series: 'Series', general: 'General', noResult: 'Nothing found', usedTags: 'Used tags', forgetTag: 'Remove from here', tagForgotten: 'Removed “{n}”', searching: 'Searching', searchingUsers: 'Searching users', searchingSite: 'Searching site tags', fromSite: 'Site tags', suggestTag: 'Suggest a new tag on the original page', clearAll: 'Clear', needCategory: 'Pick a category', // i18n-ok 语言自称
     rating: 'Rating', ratingGeneral: 'General', ratingEcchi: 'Ecchi', visibility: 'Visibility', vPublic: 'Public', vUnlisted: 'Unlisted', vPrivate: 'Friends', sensitive: 'Sensitive content', cover: 'Cover', coverCustom: 'Custom', coverCustomTip: 'Upload your own cover image (Premium)', coverReplaceTip: 'Click to replace the cover image', coverRemove: 'Remove custom cover', coverCustomNote: 'Once published, a custom cover can only be replaced, not switched back to a video frame (server limitation)', coverLockedNote: 'This video has a custom cover: click it to replace the image; it cannot go back to a video frame (server limitation)', reach: 'Who can see it',
     reachPublic: 'Shows up in lists and search', reachUnlisted: 'Kept out of lists and search; anyone with the link can watch', reachPrivate: 'Only your friends can see it', reachSensitive: 'Tagged “{n}”: the site blocks these tags for everyone by default, so only people who unblocked them will see it', reachEcchi: 'Ecchi rating: hidden from people filtering for General only',
-    rules: 'I have read and agree to the', rulesLink: 'site rules', checkTitle: 'Title', checkFile: 'File', checkCategory: 'Category', checkSlots: '{n} blanks left', checkRules: 'Rules',
+    rules: 'I have read and agree to the', rulesLink: 'site rules', checkTitle: 'Title', checkFile: 'File', checkCategory: 'Category', checkSlots: '{n} blanks left', checkRules: 'Rules', stepFailed: 'This step failed to open: the editor core did not load. Reinstall the script and refresh the page.',
     cooldown: 'Cooldown', publishing: 'Publishing', saving: 'Saving', published: 'Published', saved: 'Saved', transcoding: 'Transcoding', live: 'Live', viewPage: 'View page', another: 'Publish another', manage: 'Content',
     templates: 'Templates', useTemplate: 'Use template', saveAsTemplate: 'Save as template', templateName: 'Template name', myTemplates: 'My templates', samples: 'Samples', lastPublish: 'Last publish', applied: 'Applied “{n}”', tplSaved: 'Template saved', makeSlot: 'Make it a blank', slotName: 'Blank name', slotNameTip: 'A hint for yourself, like “Character” or “Song”', slotHowTo: 'Select some text in the title or description to turn it into a blank', searchTpl: 'Search templates: name, title, tags', keepTitle: 'Title pattern', keepBody: 'Description', keepTags: 'Tags', keepSettings: 'Rating & visibility', exportTpl: 'Export templates', importTpl: 'Import templates', blank: 'Blank', update: 'Update', episode: 'Episode',
     original: 'Original page', backToStudio: 'Back to studio', draftRestored: 'Draft restored', discardDraft: 'Discard draft', unsaved: 'Unsaved changes',
@@ -197,7 +197,7 @@ const STR = {
     category: 'カテゴリ', searchTags: 'タグを検索：English、简体中文、繁體中文、日本語で検索できます', videoTags: '動画タグ', mdFormat: '書式の参考', tagProject: '質問や、訳語の改善への協力はこちら：タグプロジェクト', imageTags: '画像タグ', tagSourceTip: 'タグはすべて Iwara のものです。サイト本来の名前は英語のみで、简体中文・繁體中文・日本語の名前は AI 翻訳のため、不正確な場合があります。迷ったときは英語の原名を基準にしてください。公開時に送信されるのも英語の原名です。ローカル辞書にないタグはサイトでも検索しますが、サイト側は英語でしか検索できません。', frequent: 'よく使う', lastUsed: '前回使用', characters: 'キャラクター', series: '作品', general: '一般', noResult: '見つかりません', usedTags: '使用したタグ', forgetTag: '表示しない', tagForgotten: '「{n}」を外しました', searching: '検索中', searchingUsers: 'ユーザーを検索中', searchingSite: 'サイトのタグを検索中', fromSite: 'サイトのタグ', suggestTag: '元のページで新しいタグを申請', clearAll: 'クリア', needCategory: 'カテゴリを選択', // i18n-ok 语言自称
     rating: 'レーティング', ratingGeneral: '一般', ratingEcchi: 'エッチ', visibility: '公開範囲', vPublic: '公開', vUnlisted: '限定公開', vPrivate: 'フレンドのみ', sensitive: 'センシティブな内容', cover: 'サムネイル', coverCustom: 'カスタム', coverCustomTip: '自分のサムネイル画像をアップロード（プレミアム会員）', coverReplaceTip: 'クリックしてサムネイルを差し替え', coverRemove: 'カスタムサムネイルを外す', coverCustomNote: '公開後はカスタムサムネイルの差し替えのみ可能で、動画のフレームには戻せません（サーバーの仕様）', coverLockedNote: 'この動画にはカスタムサムネイルがあります：クリックして別の画像に差し替えられますが、動画のフレームには戻せません（サーバーの仕様）', reach: '見られる人',
     reachPublic: '一覧と検索に表示されます', reachUnlisted: '一覧と検索には表示されず、リンクを知っている人だけが見られます', reachPrivate: 'フレンドだけが見られます', reachSensitive: '「{n}」付き：サイトの初期設定ではこの種のタグが全ユーザーのブロックリストに入っているため、ブロックを外した人だけが見られます', reachEcchi: 'エッチのレーティング：レーティングで「一般」を選んでいる人には表示されません',
-    rules: '次の内容を読み、同意します：', rulesLink: 'サイトルール', checkTitle: 'タイトル', checkFile: 'ファイル', checkCategory: 'カテゴリ', checkSlots: '空欄が {n} 箇所未入力', checkRules: 'ルールへの同意',
+    rules: '次の内容を読み、同意します：', rulesLink: 'サイトルール', checkTitle: 'タイトル', checkFile: 'ファイル', checkCategory: 'カテゴリ', checkSlots: '空欄が {n} 箇所未入力', checkRules: 'ルールへの同意', stepFailed: 'このステップを開けませんでした：エディタのコアが読み込まれていません。スクリプトを再インストールしてページを再読み込みしてください',
     cooldown: 'クールダウン中', publishing: '公開処理中', saving: '保存中', published: '公開しました', saved: '保存しました', transcoding: '変換中', live: '公開中', viewPage: 'ページを見る', another: '続けて投稿', manage: 'コンテンツ管理',
     templates: 'テンプレート', useTemplate: 'テンプレートを使う', saveAsTemplate: 'テンプレートとして保存', templateName: 'テンプレート名', myTemplates: 'マイテンプレート', samples: 'サンプル', lastPublish: '前回の投稿', applied: '「{n}」を適用しました', tplSaved: 'テンプレートを保存しました', makeSlot: '空欄にする', slotName: '空欄の名前', slotNameTip: '自分用のヒントです。例：「キャラ」「曲名」', slotHowTo: 'タイトルか説明の文字列を選択すると、空欄にできます', searchTpl: 'テンプレートを検索：名前、タイトル、タグ', keepTitle: 'タイトルの形式', keepBody: '説明', keepTags: 'タグ', keepSettings: 'レーティングと公開範囲', exportTpl: 'テンプレートを書き出し', importTpl: 'テンプレートを読み込み', blank: '空白', update: '更新', episode: '話数',
     original: '元のページ', backToStudio: 'スタジオに戻る', draftRestored: '下書きを復元しました', discardDraft: '下書きを破棄', unsaved: '未保存の変更があります',
@@ -3192,7 +3192,10 @@ async function mountWizard(host, { kind, editId, app }) {
   function applyTemplate(tpl) {
     const undo = templates.apply(draft, tpl);
     changed();
-    go(order.indexOf('content'), true);
+    // 文件还没传（或还在传）就停在上传这一步：模板只把标题、简介、标签先填好，等传完再往下走。
+    // 视频和图库共用这里；编辑视频没有上传步，up 为 -1，照常跳到内容
+    const up = order.indexOf('upload');
+    if (!(up >= 0 && cur <= up && !stepOk('upload'))) go(order.indexOf('content'), true);
     toast(t('applied', { n: tpl.name }), { action: t('undo'), onAction: () => { undo(); changed(); go(cur, true); } });
   }
 
@@ -3653,9 +3656,17 @@ async function mountWizard(host, { kind, editId, app }) {
     i = clamp(i, 0, order.length - 1);
     if (i === cur && stepView && !force) return;
     const dir = i >= cur ? 1 : -1;
+    // 先把新的一步建出来再切：建的时候抛错（比如编辑器内核没加载）就留在原地，
+    // 不然 cur 已经改了、画面还是旧的，下一步会按错的步骤判断（上传步弹「N 处填空未填」）
+    let next;
+    try { next = builders[order[i]](); } catch (e) {
+      console.error('[iwe] step', order[i], e);
+      toast(MK ? e.message || String(e) : t('stepFailed'), { error: true });
+      return;
+    }
     cur = i;
     if (stepView && stepView.dispose) stepView.dispose();
-    stepView = builders[order[cur]]();
+    stepView = next;
     const old = stage.firstElementChild;
     stage.replaceChildren(stepView.el);
     if (old && !reducedMotion()) stepView.el.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -8834,6 +8845,7 @@ html.iwe-sb-quiet .page > .menu.menu--open{visibility:hidden}
 .iwe-sb-btn svg{flex:none}
 .page > .menu:not(.menu--open) .iwe-sb-bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 16px;border-top:0}
 .page > .menu:not(.menu--open) .iwe-sb-btn{width:44px;padding:0}
+@media (min-width:992px){.iwe-sb-bar,.page > .menu:not(.menu--open) .iwe-sb-bar{padding-bottom:0}}
 .page > .menu:not(.menu--open) .iwe-sb-btn span{display:none}
 .iwe-sb-pop{position:fixed;z-index:10050;min-width:164px;padding:4px;border-radius:10px;background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;animation:iwe-sb-in .14s var(--ease)}
 @keyframes iwe-sb-in{from{opacity:0;transform:translateY(4px) scale(.98)}}
@@ -12454,73 +12466,104 @@ body.dark .iwe-rp-sk::after{background-image:linear-gradient(100deg,transparent 
 })();
 
 // ── 99-followmark.js ────────────────────────────────────────────
-// 列表卡片标出「已关注」的作者（GitHub issue #141）：作者名变成主题色，名字后面带一枚「已关注」小标签。
+// 关注的人：头像右下角一枚主题色对勾徽章（GitHub issue #141）。
+// 2026-12-09 用户在六版设计里选了 A 版徽章，并去掉了原来「名字变色 + 已关注小标签」，只留徽章。
 //
-// 数据不额外请求：登录状态下站点自己拉列表时，每条作品的 user 里就带着 following（旁听见 siteData）。
-// 没登录时接口里 following 一律是 false，自然不标。
-// 订阅页、作者页不标：订阅页的作品全是关注的人发的，作者页整页是同一个人，逐张标只是噪音。
-// 视频 / 图库详情页右栏「更多来自用户」同理不标（「更像这样」照标）。
-// 在页面上点了关注 / 取消关注，旁听到写请求成功后就地改缓存并重扫，不用刷新。
+// ⛔ 不能用列表里 user.following 判断：作品列表接口（订阅动态、热门、按作者查）里的 following 一律是 false，
+//    哪怕是你关注的人；只有 /profile/<用户名> 给的是对的（2026-12-09 在用户的真实账号上实测）。
+// 不主动拉关注列表（2026-12-09 用户决定）：只记旁听到的个人页结果和页面上亲手点的关注 / 取关，
+// 按账号存在本地。所以对勾只出现在「打开过个人页」或「亲手关注过」的人身上。
+const iweFollows = (() => {
+  const KEY = 'followKnown';
+  store.del('followIds'); // 上一版主动拉取的整份关注列表（已弃用）：清掉，免得占着本地存储
+  // 按登录凭证区分：换了账号（令牌变了）旧记录作废
+  const owner = () => { const t = localStorage.getItem('token') || ''; return t.slice(-16); }; // token-ok
+  let ids = null, loadedFor = null;
+  const load = () => {
+    const who = owner();
+    if (loadedFor === who && ids) return;
+    loadedFor = who;
+    const c = store.get(KEY);
+    ids = new Set(c && c.owner === who && Array.isArray(c.ids) ? c.ids : []);
+  };
+  return {
+    /** 这个用户 id 是不是已知的「我关注的人」 */
+    has(id) { if (!api.signedIn()) return false; load(); return !!(id && ids.has(id)); },
+    set(id, on) {
+      if (!api.signedIn() || !id) return;
+      load();
+      if (on === ids.has(id)) return;
+      if (on) ids.add(id); else ids.delete(id);
+      store.set(KEY, { owner: loadedFor, ids: [...ids] });
+    },
+  };
+})();
 
 (() => {
-  defineStrings({ fm_tag: '已关注' }, { fm_tag: 'Following' }, { fm_tag: 'フォロー中' });
-
-  const CARD = '.videoTeaser, .imageTeaser';
-  const skipPage = (path) => /^\/subscriptions(\/|$)/.test(path) || /^\/profile\//.test(path);
-
-  const userOfCard = (card) => {
-    const a = card.querySelector('a.username');
-    const m = a && /^\/profile\/([^/?#]+)/.exec(a.getAttribute('href') || '');
-    if (!m) return null;
-    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
-  };
-
-  // 标记只用 data-iwe-fm 属性和 .iwe-fm-tag 子节点，卡片本身不加 iwe- 类：翻页模块克隆卡片时
-  // 会删掉所有带 iwe- 类的节点、清掉 data-iwe-* 属性（见 92-pager.js buildCard），加在卡片上就整张被删了
-  const unmark = (card) => card.querySelectorAll('.iwe-fm-tag').forEach((e) => e.remove());
-
-  // 关注 / 取关：POST / DELETE /user/<id>/followers。成功后把缓存里这个人的 following 改掉
+  // 关注 / 取关：POST / DELETE /user/<id>/followers。成功后改关注集合
   siteData.onWrite((url, method, statusP) => {
     const m = /\/user\/([^/?#]+)\/followers(\?|$)/.exec(url);
     if (!m || (method !== 'POST' && method !== 'DELETE')) return;
     statusP.then((s) => {
       if (s < 200 || s >= 300) return;
-      const u = siteData.user(m[1]);
-      if (u) { siteData.remember({ ...u, following: method === 'POST' }); site.schedule(); }
+      iweFollows.set(m[1], method === 'POST');
+      site.schedule();
     });
   });
-  // 卡片常常先于旁听到的列表数据画出来：有新数据就再扫一遍
-  siteData.onApi(() => site.schedule());
+  // 个人页接口给的 following 是准的：旁听到就记下来（列表接口的一律是 false，不能用）
+  siteData.onApi((url, json) => {
+    if (/\/\/api\.iwara\.tv\/profile\/[^/?#]+(\?|$)/.test(url) && json && json.user && json.user.id) iweFollows.set(json.user.id, json.user.following === true);
+    site.schedule();
+  });
+})();
 
-  site.register('followMark', {
-    match: (path) => !skipPage(path),
+// 站点各处的头像（评论、作品卡片、论坛、用户列表）都是 .avatar__outer > .avatar__inner（圆形、裁切）> img，
+// 徽章挂在 .avatar__outer 上才不会被圆形裁掉。
+// 订阅页、首页的「订阅」区块不标：订阅列表只该标「特别关注」，网站没有这个概念（只有 App 有），插件就什么都不标。
+// 作者页上那位作者自己的作品卡片、详情页右栏「更多来自用户」不标（整片都是同一个人），页面上别人的头像（评论区）照标。
+(() => {
+  const AV = 'img[src*="/image/avatar/"], img[src*="/images/default-avatar"]';
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const nameOf = (a) => {
+    const m = a && /^\/profile\/([^/?#]+)/.exec(a.getAttribute('href') || '');
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+  };
+  const ownerOfPage = () => { const m = /^\/profile\/([^/?#]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]).toLowerCase() : null; };
+  // 标记只用 data-iwe-fb 属性和 .iwe-fb 子节点（翻页模块克隆卡片时会清掉它们，下一轮扫描重新补上）
+  const unbadge = (outer) => { outer.querySelectorAll(':scope > .iwe-fb').forEach((e) => e.remove()); outer.removeAttribute('data-iwe-fb'); };
+
+  site.register('followBadge', {
+    match: (path) => !/^\/subscriptions(\/|$)/.test(path),
     css: `
-[data-iwe-fm$="|1"] a.username, [data-iwe-fm$="|1"] a.username .text { color: var(--primary, #1ab394) !important; }
-.iwe-fm-tag { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 6px; vertical-align: 1px;
-  font-size: 10px; line-height: 14px; font-weight: 600; white-space: nowrap;
-  background: color-mix(in srgb, var(--primary, #1ab394) 18%, transparent); color: var(--primary, #1ab394); }
+[data-iwe-fb] { position: relative; }
+.iwe-fb { position: absolute; right: -2px; bottom: -2px; width: 42%; aspect-ratio: 1; min-width: 12px; max-width: 22px;
+  border-radius: 50%; background: var(--primary, #1ab394); box-shadow: 0 0 0 2px var(--iwe-fb-ring, #fff);
+  display: grid; place-items: center; pointer-events: none; z-index: 1; }
+.iwe-fb svg { width: 70%; height: 70%; display: block; }
+body.dark .iwe-fb { --iwe-fb-ring: #1a1a1a; }
 `,
     scan() {
-      for (const card of document.querySelectorAll(CARD)) {
-        if (card.closest('.moreFromUser__items')) continue;
-        const name = userOfCard(card);
-        // 同一节点被站点换成了别人的作品（翻页时复用 DOM）：按作者名对账
-        const seen = card.getAttribute('data-iwe-fm');
+      const owner = ownerOfPage();
+      // 首页「订阅」区块：区块里有通往 /subscriptions 的按钮（站点原来的「查看更多」或我们换上的图标钮）
+      const subBlocks = location.pathname === '/' ? [...document.querySelectorAll('.block')].filter((b) => b.querySelector('a[href^="/subscriptions"]')) : [];
+      for (const img of document.querySelectorAll(AV)) {
+        const outer = img.closest('.avatar__outer');
+        if (!outer) continue;
+        const name = nameOf(img.closest('a[href^="/profile/"]'));
+        const seen = outer.getAttribute('data-iwe-fb');
         const u = name && siteData.user(name);
-        if (!u) { if (seen && !seen.startsWith(name + '|')) { unmark(card); card.removeAttribute('data-iwe-fm'); } continue; } // 数据还没到：下次再看
-        const on = u.following === true;
+        const skip = !u || (owner && name.toLowerCase() === owner && img.closest('.videoTeaser, .imageTeaser')) || img.closest('.moreFromUser__items') || subBlocks.some((b) => b.contains(img));
+        if (skip) { if (seen) unbadge(outer); continue; }
+        const on = iweFollows.has(u.id);
         const sig = name + (on ? '|1' : '|0');
-        if (seen === sig) continue;
-        card.setAttribute('data-iwe-fm', sig);
-        unmark(card);
-        if (!on) continue;
-        const a = card.querySelector('a.username');
-        if (a) a.append(h('span.iwe-fm-tag', t('fm_tag')));
+        if (seen === sig && (!on || outer.querySelector(':scope > .iwe-fb'))) continue;
+        unbadge(outer);
+        outer.setAttribute('data-iwe-fb', sig);
+        if (on) { const b = h('span.iwe-fb'); b.innerHTML = CHECK; outer.append(b); }
       }
     },
-    leave() {
-      for (const card of document.querySelectorAll('[data-iwe-fm]')) { unmark(card); card.removeAttribute('data-iwe-fm'); }
-    },
+    leave() { document.querySelectorAll('[data-iwe-fb]').forEach(unbadge); },
   });
 })();
 
@@ -15969,7 +16012,6 @@ site.register('subSticky', {
 
     // 进度条：悬停出时间，按下即跳，拖动时画面跟着走（节流，网络流每次跳都要重新缓冲）
     const frac = (e) => { const r = ui.track.getBoundingClientRect(); return clamp01((e.clientX - r.left) / r.width); };
-    const hover = (e) => {
     // 预览跳帧：上一次还没跳完就只记下最新位置，跳完再补，避免排队
     const pvv = ui.pvv;
     let pvWant = -1;
@@ -15990,6 +16032,7 @@ site.register('subSticky', {
       pvWant = f;
       pvSeek();
     };
+    const hover = (e) => {
       const f = frac(e), r = ui.seek.getBoundingClientRect();
       ui.hov.style.width = f * 100 + '%';
       ui.tipTime.textContent = fmtTime(f * (p.duration() || 0));
@@ -16573,11 +16616,11 @@ site.register('subSticky', {
 .iwe-vp-seek:hover .iwe-vp-knob,.iwe-vp-seek.drag .iwe-vp-knob{transform:scale(1)}
 .iwe-vp-tip{position:absolute;bottom:18px;transform:translateX(-50%);padding:4px 7px;border-radius:6px;background:rgba(20,20,20,.9);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .iwe-vp-seek:hover .iwe-vp-tip,.iwe-vp-seek.drag .iwe-vp-tip{opacity:1}
-.iwe-vp-row{display:flex;align-items:center;gap:2px;height:44px}
 .iwe-vp-tip{display:flex;flex-direction:column;align-items:center;gap:4px}
 .iwe-vp-pv{display:none;width:176px;aspect-ratio:16/9;margin:-1px -4px 0;border-radius:4px;overflow:hidden;background:#000}
 .iwe-vp-seek.has-pv .iwe-vp-pv{display:block}
 .iwe-vp-pv>video{display:block;width:100%;height:100%;object-fit:contain}
+.iwe-vp-row{display:flex;align-items:center;gap:2px;height:44px}
 .iwe-vp-gap{flex:1}
 .iwe-vp-chrome .iwe-vp-b{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;opacity:.92;transition:background .15s,opacity .15s}
 .iwe-vp-chrome .iwe-vp-b:hover,.iwe-vp-chrome .iwe-vp-anchor.open>.iwe-vp-b{opacity:1;background:rgba(255,255,255,.12)}
