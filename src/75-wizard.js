@@ -180,7 +180,10 @@ async function mountWizard(host, { kind, editId, app }) {
   function applyTemplate(tpl) {
     const undo = templates.apply(draft, tpl);
     changed();
-    go(order.indexOf('content'), true);
+    // 文件还没传（或还在传）就停在上传这一步：模板只把标题、简介、标签先填好，等传完再往下走。
+    // 视频和图库共用这里；编辑视频没有上传步，up 为 -1，照常跳到内容
+    const up = order.indexOf('upload');
+    if (!(up >= 0 && cur <= up && !stepOk('upload'))) go(order.indexOf('content'), true);
     toast(t('applied', { n: tpl.name }), { action: t('undo'), onAction: () => { undo(); changed(); go(cur, true); } });
   }
 
@@ -641,9 +644,17 @@ async function mountWizard(host, { kind, editId, app }) {
     i = clamp(i, 0, order.length - 1);
     if (i === cur && stepView && !force) return;
     const dir = i >= cur ? 1 : -1;
+    // 先把新的一步建出来再切：建的时候抛错（比如编辑器内核没加载）就留在原地，
+    // 不然 cur 已经改了、画面还是旧的，下一步会按错的步骤判断（上传步弹「N 处填空未填」）
+    let next;
+    try { next = builders[order[i]](); } catch (e) {
+      console.error('[iwe] step', order[i], e);
+      toast(MK ? e.message || String(e) : t('stepFailed'), { error: true });
+      return;
+    }
     cur = i;
     if (stepView && stepView.dispose) stepView.dispose();
-    stepView = builders[order[cur]]();
+    stepView = next;
     const old = stage.firstElementChild;
     stage.replaceChildren(stepView.el);
     if (old && !reducedMotion()) stepView.el.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
