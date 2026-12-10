@@ -269,6 +269,7 @@ site.register('subFilter', {
     const col = menuBlock.parentElement;
     if (!filterCard || !filterCard.card.isConnected || filterCard.card.parentElement !== col || !tagCard.card.isConnected) {
       if (filterCard) { filterCard.card.remove(); tagCard.card.remove(); }
+      if (tagInst) tagInst.destroy(); // 旧卡片里的标签一栏和它开着的面板一起收掉
       build(col);
     }
     col.classList.add('iwe-sf-col');
@@ -287,6 +288,7 @@ site.register('subFilter', {
   },
   leave() {
     if (filterCard) { filterCard.card.remove(); tagCard.card.remove(); }
+    if (tagInst) tagInst.destroy();
     filterCard = tagCard = tagInst = null; sig = null;
     document.querySelectorAll('.iwe-sf-col').forEach((e) => e.classList.remove('iwe-sf-col'));
   },

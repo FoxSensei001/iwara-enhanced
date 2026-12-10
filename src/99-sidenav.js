@@ -9,11 +9,11 @@
 
 (() => {
   defineStrings(
-    { snSubs: '订阅', snVideos: '视频', snImages: '图像', snPosts: '帖子', snRecent: '最近', snAnnounce: '公告', snForum: '论坛', snSort: '排列方式', snTags: '标签', snNew: '最新', snHot: '流行', snPop: '人气', snViews: '最多人观看', snLikes: '最多赞',
+    { snSubs: '订阅', snVideos: '视频', snImages: '图像', snPosts: '帖子', snRecent: '最近', snAnnounce: '公告', snForum: '论坛', snSort: '排列方式', snTags: '标签', snOpenMenu: '展开子菜单', snNew: '最新', snHot: '流行', snPop: '人气', snViews: '最多人观看', snLikes: '最多赞',
       sn_cat_ai_generated: 'AI生成', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: '甜心选择', sn_cat_koikatsu: '恋活', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: '未分类', sn_cat_virt_a_mate: 'Virt-A-Mate' },
-    { snSubs: 'Subscriptions', snVideos: 'Videos', snImages: 'Images', snPosts: 'Posts', snRecent: 'Recent', snAnnounce: 'Announcements', snForum: 'Forum', snSort: 'Sort by', snTags: 'Tags', snNew: 'Latest', snHot: 'Trending', snPop: 'Popular', snViews: 'Most viewed', snLikes: 'Most liked',
+    { snSubs: 'Subscriptions', snVideos: 'Videos', snImages: 'Images', snPosts: 'Posts', snRecent: 'Recent', snAnnounce: 'Announcements', snForum: 'Forum', snSort: 'Sort by', snTags: 'Tags', snOpenMenu: 'Open submenu', snNew: 'Latest', snHot: 'Trending', snPop: 'Popular', snViews: 'Most viewed', snLikes: 'Most liked',
       sn_cat_ai_generated: 'AI Generated', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: 'Honey Select', sn_cat_koikatsu: 'Koikatsu', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: 'Uncategorized', sn_cat_virt_a_mate: 'Virt-A-Mate' },
-    { snSubs: '購読', snVideos: '動画', snImages: '画像', snPosts: '投稿', snRecent: '最近', snAnnounce: 'お知らせ', snForum: 'フォーラム', snSort: '並び順', snTags: 'タグ', snNew: '最新', snHot: 'トレンド', snPop: '人気', snViews: '閲覧数順', snLikes: 'いいね順',
+    { snSubs: '購読', snVideos: '動画', snImages: '画像', snPosts: '投稿', snRecent: '最近', snAnnounce: 'お知らせ', snForum: 'フォーラム', snSort: '並び順', snTags: 'タグ', snOpenMenu: 'サブメニューを開く', snNew: '最新', snHot: 'トレンド', snPop: '人気', snViews: '閲覧数順', snLikes: 'いいね順',
       sn_cat_ai_generated: 'AI生成', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: 'ハニーセレクト', sn_cat_koikatsu: 'コイカツ', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: '未分類', sn_cat_virt_a_mate: 'Virt-A-Mate' },
   );
   // 图标：Font Awesome Free 6 Solid（CC BY 4.0，https://fontawesome.com/license/free），与站点菜单里的实心图标同一套
@@ -36,7 +36,9 @@
 
   // 站点的视频 / 图片分类（侧栏展开子菜单里那几项，按分类标签筛选）
   const CATS = ['ai_generated', 'blender', 'hmv', 'honey_select', 'koikatsu', 'mikumikudance', 'sfm', 'uncategorized', 'virt_a_mate'];
-  const cats = (kind) => CATS.map((id) => ({ href: `/${kind}?tags=${id}&page=0`, label: t('sn_cat_' + id), icon: 'tag' }));
+  // 分类后面一项「浏览全部标签」：开统一标签组件的面板（按分组翻全部标签），点一个标签 = 跳这个标签的列表
+  const cats = (kind) => [...CATS.map((id) => ({ href: `/${kind}?tags=${id}&page=0`, label: t('sn_cat_' + id), icon: 'tag' })),
+    { sep: true }, { label: t('tk_browseAll'), icon: 'tag', act: () => browseTags(kind) }];
   // 视频 / 图片：先给五种排列方式，底部一个「标签」，悬停再弹出第三级（分类标签）
   const sorts = (kind) => [
     { head: t('snSort') },
@@ -95,6 +97,25 @@
   }
   const plain = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
+  // 「浏览全部标签」的面板（commit: jump）：宽屏居中，窄屏底部弹层。同一时刻只开一个；换页、功能关掉时收掉
+  let tagPanel = null;
+  function browseTags(kind) {
+    if (tagPanel) tagPanel.close();
+    const kit = iweTagFilterKit;
+    const st = tagKit.createState({
+      title: t('tk_browseAll'), commit: 'jump', home: kit.home(), poolAction: kit.pool,
+      onJump: (id) => go(`/${kind}?tags=${encodeURIComponent(id)}&page=0`),
+    });
+    const me = tagPanel = tagKit.openPanel(st, {
+      onClose: () => {
+        if (tagPanel === me) tagPanel = null;
+        // 面板没有锚点、开它的菜单也已经收起：焦点落空时还给侧栏上这一栏（键盘用户接着走）
+        const a = document.activeElement;
+        if (!a || a === document.body) { const l = document.querySelector(`.page > .menu li[data-iwe-nav="/${kind}"] > .menu__item > a`); if (l) l.focus({ preventScroll: true }); }
+      },
+    });
+  }
+
   // ── 子菜单：有鼠标时悬停弹出（挂在 body 上用固定定位，不被侧栏的滚动容器裁掉）；触屏时点箭头 / 行右侧按钮弹出底部面板（可上下滑动）──
   let cur = null, curSub = null, timer = 0, back = null;
   const pops = new Set();
@@ -114,7 +135,8 @@
     const ico = h('span.icon.ml-3'); ico.innerHTML = it.svgHtml || svgStr(it.icon);
     const a = h('a.userDropdownContent__link', { href: it.href || '#', role: 'menuitem' }, ico, h('span.text.iwe-fly-label', it.label));
     if (it.color) for (const e of [a, ...a.children]) e.style.setProperty('color', it.color, 'important'); // 站点的菜单文字 / 图标各自有颜色，要逐个盖；默认灰就不动（深色模式跟站点）
-    if (!it.sub) a.addEventListener('click', (e) => { if (!plain(e)) return; e.preventDefault(); hideNow(); go(it.href); });
+    if (it.act) a.addEventListener('click', (e) => { e.preventDefault(); hideNow(); it.act(); });
+    else if (!it.sub) a.addEventListener('click', (e) => { if (!plain(e)) return; e.preventDefault(); hideNow(); go(it.href); });
     return a;
   }
 
@@ -135,15 +157,14 @@
           li.append(inner);
           a.addEventListener('click', (e) => { e.preventDefault(); li.classList.toggle('open'); });
         } else {
-          a.addEventListener('click', (e) => e.preventDefault());
           const sp = h('div.dropdown__content.iwe-nav-pop.iwe-nav-subpop', { role: 'menu' });
           const sl = h('ul'); sp.append(sl);
           fillList(sl, it.sub, false);
           sp.addEventListener('pointerenter', keep);
           sp.addEventListener('pointerleave', hideSoon);
+          menuKeys(sp, () => { hideSub(); a.focus(); }); // ← / Esc：收起这一级，焦点回到「标签」那一行
           document.body.append(sp); pops.add(sp);
-          li.addEventListener('pointerenter', (e) => {
-            if (e.pointerType !== 'mouse') return;
+          const openSub = (focus) => {
             keep();
             if (curSub && curSub !== sp) curSub.classList.remove('show');
             const pr = parentPop.getBoundingClientRect(), r = li.getBoundingClientRect();
@@ -155,7 +176,12 @@
             sp.style.maxHeight = (innerHeight - 16) + 'px';
             sp.classList.add('show');
             curSub = sp;
-          });
+            if (focus) focusFirst(sp);
+          };
+          li.__openSub = openSub;
+          li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openSub(false); });
+          // 点一下（含键盘回车）也打开下一级：悬停只是加速
+          a.addEventListener('click', (e) => { e.preventDefault(); openSub(e.detail === 0); });
         }
       } else if (!inline && parentPop) { // 只有一级菜单的普通项才收起已展开的下一级；下一级自己的项不能把自己收了
         li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hideSub(); });
@@ -170,9 +196,40 @@
     fillList(list, MODEL[href](), inline, pop);
     pop.addEventListener('pointerenter', keep);
     pop.addEventListener('pointerleave', hideSoon);
+    if (!inline) menuKeys(pop, () => { const back = pop.__back; hideNow(); if (back && back.isConnected) back.focus(); });
     pop.__href = href;
     document.body.append(pop); pops.add(pop);
     return pop;
+  }
+
+  /** 菜单里的第一项拿到焦点（键盘 / 点箭头打开时）。 */
+  function focusFirst(p) { const a = p.querySelector(':scope > ul > li > a'); if (a) a.focus({ preventScroll: true }); }
+  /**
+   * 弹出菜单的键盘：↑ ↓ 在这一级里走，→ 打开「标签」的下一级，← / Esc 调 back（收起并把焦点还回去）。
+   * 焦点离开所有菜单和侧栏那一行、鼠标也不在上面时收起。
+   */
+  function menuKeys(p, back) {
+    p.addEventListener('keydown', (e) => {
+      const links = [...p.querySelectorAll(':scope > ul > li > a')];
+      const i = links.indexOf(e.target.closest && e.target.closest('a'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = links[(i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length];
+        if (n) n.focus({ preventScroll: true });
+      } else if (e.key === 'ArrowRight') {
+        const li = e.target.closest && e.target.closest('li.iwe-nav-hassub');
+        if (li && li.__openSub) { e.preventDefault(); li.__openSub(true); }
+      } else if (e.key === 'Escape' || (e.key === 'ArrowLeft' && p.classList.contains('iwe-nav-subpop'))) {
+        e.preventDefault(); e.stopPropagation();
+        back();
+      }
+    });
+    p.addEventListener('focusout', () => setTimeout(() => {
+      const a = document.activeElement;
+      if (!cur || cur.classList.contains('iwe-nav-sheet') || hovering()) return;
+      if ([curRow, cur, curSub].some((x) => x && a && x.contains(a))) return;
+      hideNow();
+    }, 0));
   }
 
   function ensureBack() {
@@ -187,7 +244,9 @@
     const row = li.querySelector(':scope > .menu__item');
     if (!row) return;
     li.dataset.iweNav = href;
-    row.append(h('span.iwe-nav-caret', icon('chevronDown', 14)));
+    // 右侧箭头是个按钮（有鼠标、侧栏展开时显示）：点一下打开菜单、焦点进第一项；悬停弹出只是加速
+    const caret = h('button.iwe-nav-caret', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('snOpenMenu'), title: t('snOpenMenu') }, icon('chevronDown', 14));
+    row.append(caret);
     // 点「视频 / 图片」本身 → 直接进「流行」排序（而不是站点默认的最新）；Ctrl / 中键等仍走链接本身
     if (href === '/videos' || href === '/images') {
       const link = row.querySelector(':scope > a');
@@ -200,6 +259,24 @@
     let pop = null, sheet = null;
     row.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || !fine() || Date.now() < quietUntil) return;
+      show();
+    });
+    /** 打开这一行的菜单；from 给了（点箭头 / 键盘）就把焦点放进第一项，Esc 时还给它 */
+    function openBy(from) {
+      show();
+      pop.__back = from;
+      focusFirst(pop);
+    }
+    // 鼠标移过去时菜单已经悬停弹出了，所以点箭头不做开关，只是打开并把焦点放进去（Esc 关）
+    caret.addEventListener('click', (e) => {
+      if (!fine()) return; // 触屏走下面「弹出底部面板」那一路
+      e.preventDefault(); e.stopPropagation();
+      openBy(caret);
+    });
+    // 侧栏收起（只剩图标）时箭头不显示：焦点在这一行的链接上按 → 一样打开
+    const link = row.querySelector(':scope > a');
+    if (link) link.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && fine()) { e.preventDefault(); openBy(link); } });
+    function show() {
       keep(); curRow = row;
       if (!pop || !pop.isConnected) pop = buildPop(href, false);
       if (cur && cur !== pop) { hideSub(); cur.classList.remove('show'); }
@@ -216,7 +293,7 @@
       pop.style.maxHeight = (innerHeight - 16) + 'px';
       pop.classList.add('show');
       cur = pop;
-    });
+    }
     row.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideSoon(); });
     // 触屏：站点那个展开按钮（箭头）改为弹出底部面板；点文字仍是进该栏目首页
     row.addEventListener('click', (e) => {
@@ -288,7 +365,8 @@
 .iwe-nav-pop .userDropdownContent__link{flex-direction:row!important;justify-content:flex-start!important;gap:12px}
 .iwe-nav-pop .icon{display:inline-flex;align-items:center}
 .iwe-nav-pop .icon svg{height:1em;width:auto}
-.iwe-nav-caret{display:none}
+.iwe-nav-caret{display:none;appearance:none;margin:0;padding:0;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+.iwe-nav-caret:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
 .page > .menu li[data-iwe-grouped]{display:none!important}
 /* 上半组只剩 主页 / 查找 / 订阅 后，和下面「视频」之间不再留那条空隙 */
 .page > .menu > ul:has(li[data-iwe-nav-subs]){margin-bottom:0!important}
@@ -313,8 +391,9 @@
   .page > .menu li[data-iwe-nav] > .menu__item > button,.page > .menu li[data-iwe-nav] > ul.menu__children,.page > .menu li[data-iwe-nav] .iwe-forum-toggle{display:none!important}
   .page > .menu.menu--open li[data-iwe-nav] > .menu__item{display:flex;align-items:center}
   .page > .menu li[data-iwe-nav] > .menu__item{position:relative}
-  .page > .menu.menu--open .iwe-nav-caret{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:14px;top:50%;width:16px;height:16px;margin:-8px 0 0;padding:0;opacity:.55;transform:rotate(-90deg);transition:opacity .15s}
-  .page > .menu li[data-iwe-nav] > .menu__item:hover .iwe-nav-caret{opacity:1}
+  .page > .menu.menu--open .iwe-nav-caret{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:8px;top:50%;width:28px;height:28px;margin:-14px 0 0;padding:0;opacity:.55;transform:rotate(-90deg);transition:opacity .15s,background .15s}
+  .page > .menu li[data-iwe-nav] > .menu__item:hover .iwe-nav-caret,.page > .menu .iwe-nav-caret:focus-visible{opacity:1}
+  .page > .menu .iwe-nav-caret:hover{background:rgba(128,128,128,.18)}
 }
 @media not all and (hover:hover) and (pointer:fine){
   /* 触屏：论坛和视频 / 图片一样，箭头点开底部面板——不再原地展开「最近」，箭头也不翻转 */
@@ -333,7 +412,8 @@
 @media (prefers-reduced-motion:reduce){.page > .menu,.page > .menu .text{transition:none!important;animation:none!important}}
 @media (prefers-reduced-motion:reduce){.dropdown__content.iwe-nav-pop{transition:none!important}}
 `,
-    scan() {
+    scan(ctx) {
+      if (tagPanel && ctx && ctx.routeChanged) tagPanel.close();
       const menu = document.querySelector('.page > .menu');
       if (!menu) { hideNow(); return; }
       // 文字淡入只在「收缩→展开」那一刻播（换页时站点会重绘菜单项，不该跟着闪）
@@ -364,7 +444,7 @@
       }
       for (const p of pops) if (!p.isConnected) pops.delete(p);
     },
-    leave: hideNow,
+    leave() { hideNow(); if (tagPanel) tagPanel.close(); },
   });
   // 手机 / 窄屏：侧栏是点开的抽屉，点「主页 / 查找 / 订阅」跳转后顺手收起（站点自己只在点别的项时才收）。
   // 延后一拍，等站点自己的点击处理（跳转、重绘）跑完；收起走站点汉堡钮，保持它内部状态一致

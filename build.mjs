@@ -73,7 +73,16 @@ if (!process.env.IWE_ONLY) {
 const target = path.join(root, 'dist', process.env.IWE_ONLY ? `dev-${process.env.IWE_ONLY.split(',')[0].replace(/\.js$/, '')}.user.js` : 'iwara-enhanced.user.js');
 fs.writeFileSync(target, out);
 // 开发壳脚本只 @require 这一个固定文件：内核 + 主脚本拼好（去掉脚本头）。以后依赖怎么变，壳都不用重装
-if (!process.env.IWE_ONLY) fs.writeFileSync(path.join(root, 'dist', 'dev-bundle.js'), `${vendorJs}\n${out.slice(header.length)}`);
+// 开发包自带本机的标签词库（仓库里 tool/data/iwara_tags/ 那份）：还没推送的词库改动（比如分组字段）在开发版里直接看得到。
+// 只进 dev-bundle.js，正式脚本照常从线上取。一个标签一行，不出超长行
+const devDictFile = path.join(root, '..', '..', 'tool', 'data', 'iwara_tags', 'iwara_tags.min.json');
+let devDict = '';
+if (fs.existsSync(devDictFile)) {
+  const j = JSON.parse(fs.readFileSync(devDictFile, 'utf8'));
+  const rows = Object.entries(j.tags).map(([id, e]) => `${JSON.stringify(id)}:${JSON.stringify(e)}`).join(',\n');
+  devDict = `var IWE_DEV_DICT = { rev: ${JSON.stringify(String(j.rev || ''))}, tags: {\n${rows}\n} };\n`;
+}
+if (!process.env.IWE_ONLY) fs.writeFileSync(path.join(root, 'dist', 'dev-bundle.js'), `${vendorJs}\n${devDict}${out.slice(header.length)}`);
 console.log(`${path.relative(process.cwd(), target)}  ${(out.length / 1024).toFixed(1)} KB${useRequire ? `  + @require ${vendorName}  ${(vendorJs.length / 1024).toFixed(1)} KB` : '（编辑器内核已拼在里面）'}`);
 
 // 站点页面上我们建的元素，别用和站点 CSS 同名的类（详见 tool/check-site-classes.mjs）。产物照常写出，只报错、返回非 0

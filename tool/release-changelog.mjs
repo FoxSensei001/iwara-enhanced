@@ -18,6 +18,7 @@ const ICONS = {
   vol: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
   fs: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
@@ -28,6 +29,7 @@ const ICONS = {
   spark: '<path d="m12 3 1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/>',
   lang: '<path d="M4 5h8M8 3v2M11 5c-1 4-3.6 7-7 8M6 9c1.4 2 3.4 3.4 6 4M13 21l4-9 4 9M14.5 18h5"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8Z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
   rocket: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 15l-3-3c1-4 4.5-8 12-9-1 7.5-5 11-9 12Z"/><circle cx="14.5" cy="9.5" r="1.5"/>',
 };
 const ico = (n, size = 16, sw = 1.7) => `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -74,6 +76,53 @@ const FIG = {
   <p>${L('开着时站点会直接隐藏一部分视频，这和标签黑名单不是一回事。', 'While it’s on, the site hides some videos outright. That’s separate from your tag blacklist.', 'オンの間は一部の動画がそもそも表示されません。タグのブラックリストとは別の設定です。')}</p>
   <div class="nt-act"><span class="nb">${L('以后不提醒', 'Don’t remind me', '今後表示しない')}</span><span class="nb pri">${L('关掉这个开关', 'Turn it off', 'オフにする')}</span></div>
 </figure>`,
+  // 0.3：详情页的标签按分组显示
+  vtags: `<figure class="cl-fig vt" aria-hidden="true">
+  <div class="tkf-cap"><i style="--c:215"></i>${L('作品', 'Series', '作品')}</div>
+  <div class="tkf-w"><span>${L('原神', 'Genshin Impact', '原神')}</span></div>
+  <div class="tkf-cap"><i style="--c:265"></i>${L('角色', 'Characters', 'キャラクター')}</div>
+  <div class="tkf-w"><span>${L('甘雨', 'Ganyu', '甘雨')}</span><span>${L('刻晴', 'Keqing', '刻晴')}</span></div>
+  <div class="tkf-cap"><i style="--c:28"></i>${L('题材', 'Genre', 'ジャンル')}</div>
+  <div class="tkf-w"><span>${L('舞蹈', 'Dance', 'ダンス')}</span><span>MMD</span><span class="more">⋯</span></div>
+  <div class="vt-menu"><span>${L('加入常用', 'Add to favorites', 'よく使うタグに追加')}</span><span>${L('复制原名', 'Copy original name', '元の名前をコピー')}</span></div>
+</figure>`,
+  // 0.3：「更多设置」里的自动播放开关
+  autoplay: `<figure class="cl-fig ap" aria-hidden="true">
+  <div class="pl-row">${L('循环播放', 'Loop', 'ループ')}${tg(false)}</div>
+  <div class="pl-row">${L('自动播放', 'Autoplay', '自動再生')}${tg(true)}</div>
+  <div class="pl-row">${L('剧院模式', 'Theater mode', 'シアターモード')}${tg(false)}</div>
+</figure>`,
+  // 0.2.1：评论框平时一行，点进去展开
+  composer: `<figure class="cl-fig cpz" aria-hidden="true">
+  <div class="cpz-row"><i class="av" style="--a:150"></i><span class="cpz-in">${L('写下你的评论…', 'Write a comment…', 'コメントを書く…')}</span></div>
+  <div class="cpz-row"><i class="av" style="--a:150"></i><div class="cpz-card">
+    <p>${L('镜头运动很稳，求相机设置。', 'Such smooth camera work. What settings did you use?', 'カメラワークが安定してる。設定を知りたいです。')}<i class="cpz-caret"></i></p>
+    <div class="cpz-ft"><span>Markdown</span><kbd>Ctrl</kbd><kbd>Enter</kbd><span class="nb pri">${L('发送', 'Send', '送信')}</span></div>
+  </div></div>
+</figure>`,
+  // 0.3：「浏览全部标签」面板（左边分组，右边按小组排开）
+  tags: `<figure class="cl-hero" role="img" aria-label="Tag browser">
+  <div class="cl-fig tkf">
+    <div class="tkf-top"><b>${L('标签', 'Tags', 'タグ')}</b><span class="tkf-q">${ico('search', 14)}${L('搜索标签', 'Search tags', 'タグを検索')}</span></div>
+    <div class="tkf-main">
+      <div class="tkf-rail">
+        <span class="on">${L('推荐', 'Featured', 'おすすめ')}</span>
+        <span style="--c:215"><i></i>${L('作品', 'Series', '作品')}<em>231</em></span>
+        <span style="--c:265"><i></i>${L('角色', 'Characters', 'キャラクター')}<em>1308</em></span>
+        <span style="--c:330"><i></i>${L('音乐', 'Music', '音楽')}<em>148</em></span>
+        <span style="--c:28"><i></i>${L('题材', 'Genre', 'ジャンル')}<em>121</em></span>
+        <span style="--c:150"><i></i>${L('外观', 'Appearance', '外見')}<em>189</em></span>
+        <span style="--c:190"><i></i>${L('服装', 'Outfits', '衣装')}<em>146</em></span>
+      </div>
+      <div class="tkf-body">
+        <div class="tkf-cap">${L('最近', 'Recent', '最近')}</div>
+        <div class="tkf-w"><span class="on">${L('原神', 'Genshin Impact', '原神')}</span><span>${L('舞蹈', 'Dance', 'ダンス')}</span></div>
+        <div class="tkf-cap">${L('热门', 'Popular', '人気')}</div>
+        <div class="tkf-w"><span>${L('碧蓝档案', 'Blue Archive', 'ブルーアーカイブ')}</span><span>${L('东方Project', 'Touhou Project', '東方Project')}</span><span>Hololive</span><span>${L('初音未来', 'Hatsune Miku', '初音ミク')}</span><span>2B</span><span>K-pop</span><span>PMV</span><span>${L('重音Teto', 'Kasane Teto', '重音テト')}</span><span>${L('舰队Collection', 'Kantai Collection', '艦隊これくしょん')}</span></div>
+      </div>
+    </div>
+  </div>
+</figure>`,
 };
 
 // 每一版：{ version, date, title, lead, hero?, groups: [{ icon, name, items, fig? }], shots? }
@@ -82,12 +131,35 @@ export const CHANGELOG = [
   {
     version: null,
     date: null,
+    title: L('标签按分组浏览，视频自动播放', 'Browse tags by group, and videos start on their own', 'タグをグループで探せるように、動画は自動で再生'),
+    lead: L('以前选标签得先知道它叫什么。现在 3000 多个标签按作品、角色、音乐、外观等分好了组，筛选、搜索、发布和详情页用的是同一套。',
+      'Picking a tag used to mean already knowing its name. Now more than 3,000 tags are sorted into groups such as series, characters, music and appearance, and filters, search, publishing and detail pages all share one picker.',
+      'これまでは名前を知らないとタグを選べませんでした。3000 以上のタグを作品・キャラクター・音楽・外見などのグループに分け、絞り込み・検索・投稿・詳細ページで同じ選び方ができます。'),
+    hero: FIG.tags,
+    groups: [
+      { icon: 'tag', name: L('标签', 'Tags', 'タグ'), fig: FIG.vtags, items: [
+        L('「浏览全部标签」面板：左边一列分组，右边按小组排开，角色跟在所属作品下面；宽屏居中，手机上从底部弹出', '“Browse all tags” opens a panel with groups down the left and their tags on the right, with characters listed under their series. It’s centered on wide screens and slides up from the bottom on phones', '「すべてのタグを見る」パネル：左にグループ、右にその中のタグが並び、キャラクターは作品の下に。広い画面では中央に、スマホでは下から開きます'),
+        L('搜标签时，结果出现在搜索框下面的浮层里，不再把下面的内容挤走；下面放不下就朝上开', 'Tag search results appear in a menu under the search box instead of pushing the page down, and the menu opens upward when there’s no room below', 'タグの検索結果は検索欄の下のメニューに出て、ページを押し下げません。下に余裕がなければ上に開きます'),
+        L('简体、繁体、日文、英文名都能搜到同一个标签', 'Search finds the same tag by its Simplified or Traditional Chinese, Japanese or English name', '簡体字・繁体字・日本語・英語のどの名前でも同じタグが見つかります'),
+        L('列表页「按标签过滤」：常用和最近的标签点一下就筛、再点一下取消，选中的一直亮着', 'In “Filter by tag” on lists, tap a favorite or recent tag to filter and tap again to clear it. Selected tags stay highlighted in place', '一覧の「タグで絞り込み」では、よく使うタグや最近のタグをタップして絞り込み、もう一度タップで解除。選んだタグはその場で点灯したままです'),
+        L('视频、图库详情页和卡片预览里的标签按分组显示；点标签跳到它的列表，「⋯」里可以加入常用、复制原名', 'Tags on video and gallery pages and in card previews are shown by group. Click one to open its list, or use “⋯” to add it to your favorites or copy its original name', '動画・ギャラリーの詳細ページとカードのプレビューでは、タグをグループごとに表示。クリックでそのタグの一覧へ、「⋯」からよく使うタグへの追加や元の名前のコピーができます'),
+        L('侧栏「视频 / 图片」的分类菜单最后多了一项「浏览全部标签」；高级搜索和发布向导用的也是同一个选择器', 'The category menus under Videos and Images in the sidebar end with “Browse all tags”, and advanced search and the publishing wizard use the same picker', 'サイドバーの「動画 / 画像」のカテゴリメニューの最後に「すべてのタグを見る」を追加。詳細検索と投稿ウィザードも同じ選び方になりました'),
+      ] },
+      { icon: 'player', name: L('播放器', 'Player', 'プレーヤー'), fig: FIG.autoplay, items: [
+        L('打开视频页就开始播放；不想要可以在「更多设置」里关掉「自动播放」，选择会记住', 'Videos start playing when you open the page. Turn “Autoplay” off under “More settings” if you’d rather not, and your choice is remembered', '動画ページを開くと再生が始まります。不要なら「その他の設定」の「自動再生」をオフに。選択は記憶されます'),
+        L('浏览器不允许带声音自动播放时保持暂停，不会擅自静音', 'When the browser blocks autoplay with sound, the video stays paused instead of being muted for you', 'ブラウザーが音声付きの自動再生を止めた場合は一時停止のままで、勝手にミュートしません'),
+      ] },
+    ],
+  },
+  {
+    version: '0.2.1',
+    date: '2026-12-09',
     title: L('评论框重做，手机上更好写', 'A rebuilt comment box that works on phones', 'コメント欄を作り直し、スマホでも書きやすく'),
     lead: L('写评论的地方挪到了评论列表最上面，平时只占一行，点进去才展开。',
       'The comment box now sits at the top of the comments. It stays one line tall until you click into it.',
       'コメント入力欄をコメント一覧のいちばん上へ。ふだんは 1 行だけで、クリックすると広がります。'),
     groups: [
-      { icon: 'comment', name: L('评论', 'Comments', 'コメント'), items: [
+      { icon: 'comment', name: L('评论', 'Comments', 'コメント'), fig: FIG.composer, items: [
         L('输入框在排序开关下面，左边是你的头像；格式说明、同意规则和发送都在卡片底行', 'The box sits under the sort switch, next to your avatar. Formatting help, the rules checkbox and Send share its bottom row', '入力欄は並び替えスイッチの下、あなたのアバターの隣に。書式ヘルプ、規約への同意、送信は下の行にまとまりました'),
         L('Ctrl / ⌘ + Enter 发送，Esc 收起；字数快到上限才显示', 'Ctrl or ⌘ + Enter sends and Esc folds it away. The character count only shows up near the limit', 'Ctrl / ⌘ + Enter で送信、Esc でたたみます。文字数は上限が近づいたときだけ表示'),
         L('手机上滚到评论区，底部浮出一条输入框，点开是底部面板，键盘弹起时跟着上移；点外面收起，草稿留着', 'On phones, a comment bar appears at the bottom once you reach the comments. Tap it for a sheet that rides above the keyboard. Tap outside to close it; your draft stays', 'スマホではコメント欄までスクロールすると下に入力バーが現れ、タップするとキーボードの上に乗るシートが開きます。外をタップすれば閉じ、下書きは残ります'),
@@ -258,6 +330,45 @@ export const CHANGELOG_CSS = `
   [data-lang="zh"] :is(.cl-lead, .cl-group li), [data-lang="ja"] :is(.cl-lead, .cl-group li) { line-break: strict; }
   .cl-all { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--fg-2); padding: 8px 0; transition: color .15s; }
   .cl-all:hover { color: var(--fg); }
+
+  /* 0.3 标签面板示意 */
+  .tkf { padding: 0; overflow: hidden; }
+  .tkf-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .tkf-q { flex: 1; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--fg-3); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tkf-main { display: grid; grid-template-columns: 168px minmax(0, 1fr); }
+  .tkf-rail { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-right: 1px solid var(--line); }
+  .tkf-rail > span { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; color: var(--fg-2); white-space: nowrap; }
+  .tkf-rail > .on { background: var(--bg-3); color: var(--fg); font-weight: 600; }
+  .tkf-rail i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--c) 62% 56%); }
+  .tkf-rail em { margin-left: auto; font: 11.5px/1 var(--mono, ui-monospace, monospace); font-style: normal; color: var(--fg-3); }
+  .tkf-body { padding: 12px 14px 16px; min-width: 0; }
+  .tkf-cap { margin: 0 0 7px; font-size: 12px; color: var(--fg-3); }
+  .tkf-w + .tkf-cap { margin-top: 14px; }
+  .tkf-w { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tkf-w > span { padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+  .tkf-w > .on { background: var(--inv, var(--fg)); color: var(--inv-fg, var(--bg)); box-shadow: none; }
+  @media (max-width: 640px) { .tkf-main { grid-template-columns: minmax(0, 1fr); } .tkf-rail { flex-direction: row; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--line); } .tkf-rail em { display: none; } }
+
+  /* 详情页分组标签 / 自动播放开关 / 评论框 */
+  .vt { position: relative; }
+  .vt .tkf-cap { display: flex; align-items: center; gap: 6px; }
+  .vt .tkf-cap > i { width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--c) 62% 56%); }
+  .vt .tkf-w > .more { padding: 5px 8px; background: var(--bg-3); box-shadow: none; }
+  .vt-menu { position: absolute; right: 12px; bottom: -14px; display: grid; padding: 5px; border-radius: 10px; background: var(--menu, var(--bg)); box-shadow: var(--shadow); }
+  .vt-menu > span { padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+  .vt-menu > span:first-child { background: var(--bg-2); }
+  .cl-group.has-fig > .vt { margin-bottom: 14px; }
+  .ap { padding: 6px; background: #181818; border-color: #2e2e2e; color: #fff; font-size: 13px; }
+  .cpz { display: grid; gap: 12px; }
+  .cpz-row { display: flex; align-items: flex-start; gap: 9px; }
+  .cpz-in { flex: 1; height: 32px; display: flex; align-items: center; padding: 0 11px; border-radius: 9px; color: var(--fg-3); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .cpz-card { flex: 1; min-width: 0; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-3); }
+  .cpz-card p { margin: 0; padding: 9px 11px 12px; line-height: 1.5; }
+  .cpz-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--hl); }
+  .cpz-ft { display: flex; align-items: center; gap: 5px; padding: 7px 8px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 11.5px; }
+  .cpz-ft > span:first-child { margin-right: auto; }
+  .cpz-ft kbd { font: 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--fg-2); }
+  .cpz-ft .nb { margin-left: 4px; }
 
   /* 截图 */
   .cl-shot { margin: 0; }

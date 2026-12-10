@@ -313,6 +313,7 @@
   let fc = null, tc = null, tagInst = null, fsig = null;
   function dropFilters() {
     if (fc) { fc.card.remove(); tc.card.remove(); }
+    if (tagInst) tagInst.destroy(); // 标签卡里的统一组件一栏和它开着的面板一起收掉
     fc = tc = tagInst = null; fsig = null;
   }
   function paintFilters() {

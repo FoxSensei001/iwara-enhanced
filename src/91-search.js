@@ -51,16 +51,7 @@ defineStrings(
     'search.sort.views': '观看最多',
     'search.sort.likes': '点赞最多',
     'search.sort.needKw': '按相关度排序需要关键词',
-    'search.tags.ph': '输入标签，中英日都能搜',
-    'search.tags.hint': '回车 = 包含　Shift + 回车 = 排除',
-    'search.tags.hintTouch': '点选 = 包含　点右侧「排除」= 排除',
-    'search.tags.mode': '选了多个标签时',
-    'search.tags.all': '全部都要有',
-    'search.tags.any': '有一个就行',
-    'search.tags.none': '没有匹配的标签',
-    'search.tags.loading': '标签词库加载中…',
     'search.tags.exclude': '排除',
-    'search.tags.excluded': '排除：{name}',
     'search.author.ph': '输入用户名或昵称',
     'search.author.hint': '可以加多位作者，满足其一即可',
     'search.author.searching': '正在查找…',
@@ -127,16 +118,7 @@ defineStrings(
     'search.sort.views': 'Most viewed',
     'search.sort.likes': 'Most liked',
     'search.sort.needKw': 'Relevance needs a keyword',
-    'search.tags.ph': 'Type a tag in any language',
-    'search.tags.hint': 'Enter = include · Shift + Enter = exclude',
-    'search.tags.hintTouch': 'Tap = include · tap “Exclude” = exclude',
-    'search.tags.mode': 'With several tags',
-    'search.tags.all': 'Must have all',
-    'search.tags.any': 'Any of them',
-    'search.tags.none': 'No matching tags',
-    'search.tags.loading': 'Loading tag list…',
     'search.tags.exclude': 'Exclude',
-    'search.tags.excluded': 'Excluded: {name}',
     'search.author.ph': 'Username or display name',
     'search.author.hint': 'Add several authors to match any of them',
     'search.author.searching': 'Searching…',
@@ -203,16 +185,7 @@ defineStrings(
     'search.sort.views': '再生数が多い順',
     'search.sort.likes': 'いいねが多い順',
     'search.sort.needKw': '関連度順にはキーワードが必要です',
-    'search.tags.ph': 'タグを入力（日本語・英語・中国語に対応）',
-    'search.tags.hint': 'Enter = 含める　Shift + Enter = 除外',
-    'search.tags.hintTouch': 'タップ = 含める　右側の「除外」をタップ = 除外',
-    'search.tags.mode': '複数のタグを選んだとき',
-    'search.tags.all': 'すべて含む',
-    'search.tags.any': 'いずれかを含む',
-    'search.tags.none': '一致するタグがありません',
-    'search.tags.loading': 'タグ辞書を読み込み中…',
     'search.tags.exclude': '除外',
-    'search.tags.excluded': '除外：{name}',
     'search.author.ph': 'ユーザー名または表示名',
     'search.author.hint': '複数の投稿者を追加できます（いずれかに該当すれば表示）',
     'search.author.searching': '検索中…',
@@ -453,6 +426,9 @@ function remember(s) {
 const forget = (r) => store.set(RECENT_KEY, recentList().filter((x) => !(x.type === r.type && x.q === r.q)));
 const fromRecent = (r) => ({ ...blank(r.type), ...parseQuery(r.q), sort: r.sort || '' });
 
+/** 搜索联想里「浏览全部标签」开出来的面板（同一时刻只有一个）：换页、功能关掉时收掉 */
+let tagJump = null;
+
 // ── 浮层：同一时刻只开一个（联想、类型菜单、筛选面板、chip 弹层）──────────────
 // o: { width: 数字 | 'anchor', align: 'start' | 'end', rect()（定位用的矩形，默认锚点）, sheet（手机上改成底部抽屉）,
 //      keep: [不算「外面」的元素], returnFocus, onClose, cls, role, label }
@@ -541,6 +517,8 @@ const pop = (() => {
     if (!c) return;
     const tg = e.target;
     if (c.el.contains(tg) || c.anchor.contains(tg) || (c.o.keep || []).some((k) => k && k.contains(tg))) return;
+    // 统一标签组件（浮层里的标签一栏）的菜单、面板、操作表挂在 body 上：点它们不算点到外面
+    if (tg && tg.closest && tg.closest('.iwe-tk-menu,.iwe-tk-ov,.iwe-tk-scrim,.iwe-tk-asheet')) return;
     close();
   }
   // 冒泡阶段：输入框自己先处理 Esc（收起联想列表之类），处理了就 preventDefault，这里不再关浮层
@@ -663,6 +641,56 @@ function multiBox(cfg) {
   return { el: h('div.iwe-sx-sug', box, res), sync: renderChips, focus: () => input.focus({ preventScroll: true }) };
 }
 
+/**
+ * 「标签」条件：统一标签组件（tagKit）的一栏——可排除、选了 2 个以上出现「全部 / 任一」，点一下就写回 S().tags / excludeTags / tagMode。
+ * 首页分区是「按标签过滤」那边的收藏 + 最近（同一份）。
+ * 「浏览全部标签」：o.swap(节点 | null) 给了（搜索页筛选条的 chip 浮层），浮层原地换成面板，面板的返回钮再换回一栏；
+ * 没给（顶栏的筛选面板，里面还有别的条件）就另开统一组件自己的浮层，窄屏是底部弹层。o.done()：面板底栏「完成」。
+ */
+function tagsEditor(S, changed, o = {}) {
+  const kit = iweTagFilterKit;
+  const st = tagKit.createState({
+    title: t('search.f.tags'), commit: 'live', exclude: true, mode: true,
+    home: kit.home(), poolAction: kit.pool,
+    init: S().tags, initEx: S().excludeTags, initMode: S().tagMode,
+    onChange: (v) => {
+      const s = S();
+      for (const id of v.include) if (!s.tags.includes(id)) kit.remember(id);
+      s.tags = v.include; s.excludeTags = v.exclude; s.tagMode = v.mode;
+      changed('tags', {});
+    },
+  });
+  const host = h('div');
+  let panel = null, ov = null;
+  const field = tagKit.mountField(host, st, { onBrowse: browse });
+  const fade = (el) => { if (!reducedMotion()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); };
+  function browse() {
+    if (panel || ov) return;
+    if (!o.swap) { ov = tagKit.openPanel(st, { anchor: host, title: t('search.f.tags'), onClose: () => { ov = null; } }); return; }
+    const box = h('div.iwe-sx-tkp');
+    o.swap(box);
+    panel = tagKit.mountPanel(box, st, { title: t('search.f.tags'), onBack: back, onDone: o.done || back });
+    fade(box);
+    if (hoverDevice()) panel.focus();
+  }
+  function back() {
+    if (!panel) return;
+    panel.destroy(); panel = null;
+    o.swap(null);
+    field.refresh();
+    fade(host);
+    const b = host.querySelector('.iwe-tk-browse');
+    if (b) b.focus({ preventScroll: true });
+  }
+  return {
+    el: host,
+    // 外面改了条件（清除钮、重置、地址栏）：照着改，不触发 onChange
+    sync: () => st.set({ include: S().tags, exclude: S().excludeTags, mode: S().tagMode }),
+    focus: () => field.focus(),
+    destroy() { if (panel) { panel.destroy(); panel = null; } if (ov) ov.close(); field.destroy(); },
+  };
+}
+
 // ── 各项条件的编辑器：S() 取当前状态，changed(字段, { done }) 通知改动（done = 一次选完，chip 弹层可以收起）──
 function editorFor(f, S, changed, o = {}) {
   if (f === 'sort') {
@@ -673,25 +701,7 @@ function editorFor(f, S, changed, o = {}) {
     sync();
     return { el: h('div', p, hint), sync };
   }
-  if (f === 'tags') {
-    const mode = pills([['all', t('search.tags.all')], ['any', t('search.tags.any')]], () => S().tagMode, (v) => { S().tagMode = v; changed('tags', {}); });
-    const modeBox = h('div.iwe-sx-col', h('div', h('div.iwe-sx-cap', t('search.tags.mode')), mode));
-    const mb = multiBox({
-      ph: t('search.tags.ph'), label: t('search.f.tags'), exclude: true,
-      items: () => [...S().tags.map((id) => ({ key: 'in:' + id, text: tagDict.name(id), title: `${tagDict.name(id)} · ${id}` })),
-        ...S().excludeTags.map((id) => ({ key: 'ex:' + id, text: tagDict.name(id), cls: 'ex', title: t('search.tags.excluded', { name: tagDict.name(id) }) }))],
-      remove: (key) => { const [k, id] = [key.slice(0, 2), key.slice(3)]; const s = S(); if (k === 'ex') s.excludeTags = s.excludeTags.filter((x) => x !== id); else s.tags = s.tags.filter((x) => x !== id); after(); },
-      removeLast: () => { const s = S(); if (s.excludeTags.length) s.excludeTags.pop(); else if (s.tags.length) s.tags.pop(); else return false; after(); return true; },
-      query: (q, done) => done(tagDict.search(q, 30).filter((id) => !S().tags.includes(id) && !S().excludeTags.includes(id)), tagDict.size ? t('search.tags.none') : t('search.tags.loading')),
-      row: (id) => ({ main: tagDict.name(id), sub: id }),
-      pick: (id, ex) => { const s = S(); if (s.tags.includes(id) || s.excludeTags.includes(id)) return; (ex ? s.excludeTags : s.tags).push(id); after(); },
-      enterEmpty: o.enterEmpty,
-    });
-    function after() { modeBox.classList.toggle('open', S().tags.length >= 2); changed('tags', {}); }
-    const sync = () => { mb.sync(); mode.__sync(); modeBox.classList.toggle('open', S().tags.length >= 2); };
-    sync();
-    return { el: h('div', mb.el, h('div.iwe-sx-hint', t(hoverDevice() ? 'search.tags.hint' : 'search.tags.hintTouch')), modeBox), sync, focus: mb.focus };
-  }
+  if (f === 'tags') return tagsEditor(S, changed, o);
   if (f === 'author') {
     const known = new Map(); // username（小写）→ 接口返回的用户，chip 上显示昵称和头像
     const find = (u) => known.get(u.toLowerCase()) || siteData.user(u);
@@ -789,7 +799,10 @@ function filterPanel(S, ctl) {
     h('footer', reset, apply));
   function paintReset() { reset.disabled = !activeFilters(S()).length && !S().sort && !S().exact; }
   paintReset();
-  return { el, focusFirst: () => { if (!hoverDevice()) return; const i = body.querySelector('input'); if (i) i.focus({ preventScroll: true }); } };
+  return {
+    el, focusFirst: () => { if (!hoverDevice()) return; const i = body.querySelector('input'); if (i) i.focus({ preventScroll: true }); },
+    destroy: () => eds.forEach((e) => { if (e.destroy) e.destroy(); }), // 标签一栏和它开着的面板
+  };
 }
 
 /** 板块菜单（顶栏）。 */
@@ -866,6 +879,8 @@ function wireField(f) {
         rec.forEach((r) => add(recentRow(r, true)));
       } else nodes.push(h('div.empty', t('search.recent.empty')));
     }
+    // 末尾一行「浏览全部标签」：不用先想好关键词，按分组翻；点标签 = 和上面「按标签找」那几条一样直接搜
+    if (has(s.type, 'tags')) add(row('layers', t('tk_browseAll'), null, null, browseTags));
     sg.box.replaceChildren(...nodes);
     sg.rows = rows;
     setHi(-1);
@@ -883,6 +898,14 @@ function wireField(f) {
     render();
   }
   const closeSg = () => { if (sg.open && pop.cur === sg.pop) pop.close(); };
+  /** 统一标签组件的面板（commit: jump）：宽屏是搜索框下面的浮层，窄屏是底部弹层；点标签走 pickTag（同「按标签找」） */
+  function browseTags() {
+    closeSg();
+    if (tagJump) tagJump.close();
+    const kit = iweTagFilterKit;
+    const st = tagKit.createState({ title: t('tk_browseAll'), commit: 'jump', home: kit.home(), poolAction: kit.pool, onJump: (id) => f.pickTag(id) });
+    const me = tagJump = tagKit.openPanel(st, { anchor: f.root, returnFocus: false, onClose: () => { if (tagJump === me) tagJump = null; } });
+  }
 
   f.input.addEventListener('focus', openSg);
   f.input.addEventListener('input', () => { paintClear(); if (sg.open) render(); else openSg(); });
@@ -954,7 +977,7 @@ function mountHeader(form, ctx) {
     form.classList.add('open');
     pop.open(filterBtn, panel.el, {
       width: 420, align: 'end', rect: () => form.getBoundingClientRect(), sheet: true, noSuggest: true, label: t('search.filters.title'), returnFocus: filterBtn, keep: [form],
-      onClose: () => { filterBtn.setAttribute('aria-expanded', 'false'); form.classList.remove('open'); },
+      onClose: () => { filterBtn.setAttribute('aria-expanded', 'false'); form.classList.remove('open'); setTimeout(panel.destroy, 260); }, // 等浮层淡出完再拆
     });
     panel.focusFirst();
   };
@@ -1083,17 +1106,28 @@ function buildHero() {
   function openChip(f, anchor) {
     if (pop.isOn(anchor)) { pop.close(); return; }
     const clr = h('button.clr', { type: 'button' }, t('search.clearOne'));
-    const ed = editorFor(f, () => S, (ff, o = {}) => { commit(); paintClr(); if (o.done) pop.close(); }, { enterEmpty: () => pop.close() });
+    const width = f === 'tags' || f === 'author' ? 360 : f === 'date' ? 340 : null;
+    const ed = editorFor(f, () => S, (ff, o = {}) => { commit(); paintClr(); if (o.done) pop.close(); }, {
+      enterEmpty: () => pop.close(), done: () => pop.close(),
+      // 标签的「浏览全部标签」：浮层原地变大，内容换成面板；返回时换回一栏、宽度复原
+      swap: (node) => {
+        bd.replaceChildren(node || ed.el);
+        body.classList.toggle('iwe-sx-wide', !!node);
+        const c = pop.cur;
+        if (c && c.anchor === anchor) { c.o.width = node ? 720 : width; pop.reposition(); }
+      },
+    });
     clr.onclick = () => { clearField(f); commit(); ed.sync(); paintClr(); };
     function paintClr() { clr.classList.toggle('show', f !== 'sort' && fieldValue(f, S) != null); }
     paintClr();
+    const bd = h('div.bd', ed.el);
     const body = h('div.iwe-cp',
       h('div.head', icon(FDEF[f].ic, 15), h('span', t(FDEF[f].label)), clr),
-      h('div.bd', ed.el),
+      bd,
       h('button.iwe-sx-btn.primary.done', { type: 'button', onclick: () => pop.close() }, t('search.done')));
     anchor.setAttribute('aria-expanded', 'true');
-    pop.open(anchor, body, { width: f === 'tags' || f === 'author' ? 360 : f === 'date' ? 340 : null, sheet: true, label: t(FDEF[f].label), returnFocus: anchor, cls: 'iwe-pop-cp',
-      onClose: () => anchor.setAttribute('aria-expanded', 'false') });
+    pop.open(anchor, body, { width, sheet: true, label: t(FDEF[f].label), returnFocus: anchor, cls: 'iwe-pop-cp',
+      onClose: () => { anchor.setAttribute('aria-expanded', 'false'); if (ed.destroy) setTimeout(ed.destroy, 260); } }); // 等浮层淡出完再拆
     if (ed.focus && hoverDevice()) ed.focus();
   }
 
@@ -1297,6 +1331,17 @@ body.dark .iwe-pop{background:var(--body-dark);border-color:rgba(255,255,255,.09
 .iwe-cp .bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 16px}
 .iwe-cp .done{display:none}
 .iwe-pop.sheet .iwe-cp .done{display:flex;flex:none;margin:0 16px 16px}
+/* 标签条件是统一标签组件的一栏：浮层自己已经写了「标签」，一栏标题行里的名字和计数不再重复，只留「译 / 原」开关 */
+.iwe-pop .iwe-tk-field>.iwe-tk-fhead>.iwe-tk-ftitle,.iwe-pop .iwe-tk-field>.iwe-tk-fhead>.iwe-tk-fcount{display:none}
+/* 「浏览全部标签」：chip 浮层原地变大成面板，面板自带标题行和底栏（返回、清空、完成），浮层自己的标题行和「完成」收起来 */
+/* 顶栏筛选面板里点「浏览全部标签」另开的统一组件浮层（窄屏是底部弹层）：叠在筛选面板（同为 10040）和它的遮罩之上 */
+body>.iwe-pop~.iwe-tk-scrim:not(.iwe-tk-hi){z-index:10041}
+body>.iwe-pop~.iwe-tk-ov{z-index:10042}
+.iwe-cp.iwe-sx-wide{max-width:none}
+.iwe-cp.iwe-sx-wide>.head,.iwe-pop.sheet .iwe-cp.iwe-sx-wide>.done{display:none}
+.iwe-cp.iwe-sx-wide>.bd{padding:0;overflow:hidden}
+.iwe-sx-tkp{display:flex;height:min(540px,calc(100vh - 140px));min-height:320px}
+.iwe-pop.sheet .iwe-sx-tkp{height:calc(86dvh - 24px)}
 
 /* 按钮、药丸、开关 */
 .iwe-sx-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--body-darker);color:var(--text);font:inherit;font-weight:500;cursor:pointer;transition:filter .15s,opacity .15s,transform .1s}
@@ -1313,7 +1358,6 @@ body:not(.dark) .iwe-pop .iwe-sx-pill:hover:not(.on):not(:disabled){background:v
 .iwe-sx-pill:disabled{opacity:.4;cursor:not-allowed}
 .iwe-sx-hint{margin-top:6px;color:var(--muted);font-size:12px}
 .iwe-sx-hint[hidden]{display:none}
-.iwe-sx-cap{margin-bottom:6px;color:var(--muted);font-size:12px}
 .iwe-sx-switch{appearance:none;display:flex;align-items:flex-start;gap:10px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .iwe-sx-switch .tg{flex:none;position:relative;width:34px;height:20px;margin-top:1px;border-radius:999px;background:var(--body-darker);transition:background .2s}
 .iwe-sx-switch .tg::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.34,1.4,.64,1)}
@@ -1455,7 +1499,9 @@ site.register('search', {
       }
     }
     if (pop.cur && !pop.cur.anchor.isConnected) pop.close(true);
+    if (tagJump && (ctx.routeChanged || !tagJump.el.isConnected)) tagJump.close();
   },
+  leave() { if (tagJump) tagJump.close(); },
 });
 
 })();

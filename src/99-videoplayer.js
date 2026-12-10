@@ -21,21 +21,21 @@
     vp_play: '播放 (K)', vp_pause: '暂停 (K)', vp_mute: '静音 (M)', vp_unmute: '取消静音 (M)',
     vp_fs: '全屏 (F)', vp_fsExit: '退出全屏 (F)', vp_more: '更多设置', vp_seek: '播放进度',
     vp_speed: '播放速度', vp_quality: '清晰度', vp_original: '原画', vp_normal: '正常',
-    vp_loop: '循环播放', vp_theater: '剧院模式', vp_wide: '宽屏模式 (T)', vp_pip: '画中画', vp_aspect: '画面比例', vp_back: '返回', vp_aFit: '适应', vp_aFill: '填充', vp_aStretch: '拉伸', vp_aFitTip: '完整显示，留黑边', vp_aFillTip: '铺满画面，裁掉多余部分', vp_aStretchTip: '铺满画面，拉伸变形',
+    vp_loop: '循环播放', vp_autoplay: '自动播放', vp_theater: '剧院模式', vp_wide: '宽屏模式 (T)', vp_pip: '画中画', vp_aspect: '画面比例', vp_back: '返回', vp_aFit: '适应', vp_aFill: '填充', vp_aStretch: '拉伸', vp_aFitTip: '完整显示，留黑边', vp_aFillTip: '铺满画面，裁掉多余部分', vp_aStretchTip: '铺满画面，拉伸变形',
     vp_timeToggle: '点击切换剩余时间', vp_volume: '音量 {n}%', vp_muted: '已静音',
     vp_toggled: '{name}：{state}', vp_on: '开', vp_off: '关', vp_volumeTip: '音量', vp_muteLabel: '静音',
   }, {
     vp_play: 'Play (K)', vp_pause: 'Pause (K)', vp_mute: 'Mute (M)', vp_unmute: 'Unmute (M)',
     vp_fs: 'Full screen (F)', vp_fsExit: 'Exit full screen (F)', vp_more: 'More settings', vp_seek: 'Seek',
     vp_speed: 'Playback speed', vp_quality: 'Quality', vp_original: 'Original', vp_normal: 'Normal',
-    vp_loop: 'Loop', vp_theater: 'Theater mode', vp_wide: 'Wide mode (T)', vp_pip: 'Picture in picture', vp_aspect: 'Aspect ratio', vp_back: 'Back', vp_aFit: 'Fit', vp_aFill: 'Fill', vp_aStretch: 'Stretch', vp_aFitTip: 'Show the whole picture', vp_aFillTip: 'Fill and crop the edges', vp_aStretchTip: 'Fill and distort',
+    vp_loop: 'Loop', vp_autoplay: 'Autoplay', vp_theater: 'Theater mode', vp_wide: 'Wide mode (T)', vp_pip: 'Picture in picture', vp_aspect: 'Aspect ratio', vp_back: 'Back', vp_aFit: 'Fit', vp_aFill: 'Fill', vp_aStretch: 'Stretch', vp_aFitTip: 'Show the whole picture', vp_aFillTip: 'Fill and crop the edges', vp_aStretchTip: 'Fill and distort',
     vp_timeToggle: 'Click to show remaining time', vp_volume: 'Volume {n}%', vp_muted: 'Muted',
     vp_toggled: '{name}: {state}', vp_on: 'on', vp_off: 'off', vp_volumeTip: 'Volume', vp_muteLabel: 'Mute',
   }, {
     vp_play: '再生 (K)', vp_pause: '一時停止 (K)', vp_mute: 'ミュート (M)', vp_unmute: 'ミュート解除 (M)',
     vp_fs: '全画面 (F)', vp_fsExit: '全画面を終了 (F)', vp_more: 'その他の設定', vp_seek: '再生位置',
     vp_speed: '再生速度', vp_quality: '画質', vp_original: 'オリジナル', vp_normal: '標準',
-    vp_loop: 'ループ再生', vp_theater: 'シアターモード', vp_wide: 'ワイド表示 (T)', vp_pip: 'ピクチャー・イン・ピクチャー', vp_aspect: '画面比率', vp_back: '戻る', vp_aFit: '全体表示', vp_aFill: 'ズーム', vp_aStretch: '引き伸ばし', vp_aFitTip: '映像全体を表示', vp_aFillTip: '画面いっぱいに表示（端を切り取り）', vp_aStretchTip: '画面いっぱいに引き伸ばし',
+    vp_loop: 'ループ再生', vp_autoplay: '自動再生', vp_theater: 'シアターモード', vp_wide: 'ワイド表示 (T)', vp_pip: 'ピクチャー・イン・ピクチャー', vp_aspect: '画面比率', vp_back: '戻る', vp_aFit: '全体表示', vp_aFill: 'ズーム', vp_aStretch: '引き伸ばし', vp_aFitTip: '映像全体を表示', vp_aFillTip: '画面いっぱいに表示（端を切り取り）', vp_aStretchTip: '画面いっぱいに引き伸ばし',
     vp_timeToggle: 'クリックで残り時間を表示', vp_volume: '音量 {n}%', vp_muted: 'ミュート中',
     vp_toggled: '{name}：{state}', vp_on: 'オン', vp_off: 'オフ', vp_volumeTip: '音量', vp_muteLabel: 'ミュート',
   });
@@ -452,6 +452,32 @@
     const applyLoop = () => { try { p.loop(!!store.get('vpLoop', false)); } catch { /* 播放器已销毁 */ } };
     applyLoop();
     on('loadstart', applyLoop);
+    // 自动播放（设置菜单里的开关，默认开，记住上次的选择）。
+    // ⛔ 不能「有源了就 play() 一次」：站点先给播放器一个源、紧接着又换一次（选清晰度），第一次 play() 会被
+    // 「新的加载请求」打断（AbortError），视频就停在那里。所以每次开始加载、每次能播了都再试，直到真的播起来一次为止；
+    // 之后切清晰度换源不再管（原来在放的播放器自己会接着放，暂停着的不该被拉起来）。
+    // 用户先动了手（点了画面 / 控件、按了键）也就此打住。浏览器不让有声自动播放时（NotAllowedError）不强行静音，保持暂停
+    let autoDone = false, autoPath = location.pathname;
+    const autoPlay = () => {
+      if (autoPath !== location.pathname) { autoPath = location.pathname; autoDone = false; }
+      if (autoDone || store.get('vpAutoplay', true) === false) return;
+      let ok = false;
+      try { ok = !!p.currentSrc() && p.paused(); } catch { return; }
+      if (!ok) return;
+      try {
+        const r = p.play();
+        if (r && r.catch) r.catch((err) => { if (err && err.name === 'NotAllowedError') autoDone = true; });
+      } catch { /* 播放器已销毁 */ }
+    };
+    on('loadstart', autoPlay);
+    on('canplay', autoPlay);
+    on('playing', () => { autoDone = true; });
+    const stopAuto = () => { autoPath = location.pathname; autoDone = true; };
+    c.stopAuto = stopAuto;
+    c.wrap.addEventListener('pointerdown', stopAuto, true);
+    c.wrap.addEventListener('keydown', stopAuto, true);
+    c.off.push(() => { c.wrap.removeEventListener('pointerdown', stopAuto, true); c.wrap.removeEventListener('keydown', stopAuto, true); });
+    autoPlay();
     applyAspect(c);
     on('loadedmetadata', () => applyAspect(c));
     paintPlay(c); paintVol(c); paintSeek(c); paintTime(c); paintRate(c); paintQuality(c); paintFs(c);
@@ -513,6 +539,7 @@
   function togglePlay(c) {
     const v = q('video', c.el);
     if (!v) return;
+    if (c.stopAuto) c.stopAuto(); // 用户自己动了播放 / 暂停：自动播放到此为止
     if (v.paused || v.ended) { const r = c.p.play(); if (r && r.catch) r.catch(() => {}); } else c.p.pause();
     flash(c, v.paused ? 'pause' : 'play');
   }
@@ -688,6 +715,7 @@
       const v = q('video', c.el);
       const kids = [
         toggle('loop', t('vp_loop'), p.loop(), () => { const on = !p.loop(); p.loop(on); store.set('vpLoop', on); fillMenu(c, 'more'); vpNote(c, onOff(t('vp_loop'), on)); }),
+        toggle('play', t('vp_autoplay'), store.get('vpAutoplay', true) !== false, () => { const on = store.get('vpAutoplay', true) === false; store.set('vpAutoplay', on); fillMenu(c, 'more'); vpNote(c, onOff(t('vp_autoplay'), on)); }),
         toggle('theater', t('vp_theater'), theater, () => { setTheater(!theater); vpNote(c, onOff(t('vp_theater'), theater)); }),
       ];
       kids.push(h('button.iwe-vp-mi.iwe-vp-next', { type: 'button', role: 'menuitem', 'aria-haspopup': 'menu', onclick: () => goSub(c, 'aspect', 1) },
@@ -831,7 +859,7 @@
   }
   // 这些地方的方向键留给原来的用途：输入框、下拉框、可编辑区、音量条、播放器里的菜单
   const keepsArrows = (el) => !!el && el.nodeType === 1 && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
-    !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, [role=menu], [role=listbox], [role=dialog]'));
+    !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, .iwe-tk-wall, .iwe-tk-drop, .iwe-tk-rows, [role=menu], [role=listbox], [role=dialog]'));
   function onKeyDown(e) {
     const tg = keyTarget(e); // 不用 e.target：评论框在影子 DOM 里，e.target 只是宿主，数字会被拿去跳进度
     if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || isTypingIn(tg) || keepsArrows(tg)) return;

@@ -3,7 +3,7 @@
 // @name:zh-CN   Iwara 增强
 // @name:ja      Iwara 拡張
 // @namespace    iwara-enhanced
-// @version      0.2.1
+// @version      0.3
 // @description  Makes the official Iwara site more convenient. Includes a creator studio: step-by-step publishing, live Markdown editor, localized tag picker, reusable templates, and a cleaner content manager.
 // @description:zh-CN  让 Iwara 官方网站用起来更顺手。目前包含创作工作台：分步发布、所见即所得的简介编辑、中文标签选择、可复用的模板，以及更清爽的内容管理页。
 // @description:ja  Iwara 公式サイトをもっと使いやすく。投稿を段階的に進められるクリエイタースタジオ、見たまま編集できる説明欄、日本語で探せるタグ選択、再利用できるテンプレート、すっきりしたコンテンツ管理などを追加します。
@@ -1829,59 +1829,174 @@ const TAG_LANGS = ['en', 'zh-CN', 'zh-TW', 'ja']; // 词库里每个标签都有
 const TAG_PROJECT_URL = 'https://github.com/FoxSensei001/LoveIwara/tree/master/tool/data/iwara_tags';
 const TAG_DICT_URL = 'https://cdn.jsdelivr.net/gh/FoxSensei001/LoveIwara@master/tool/data/iwara_tags/iwara_tags.min.json';
 
-const tagDict = (() => {
-  const map = new Map(); // id → [译名, 类型, 是否敏感]
-  let loading = null;
+// 界面上的一级组，顺序就是分组栏的顺序。词库里的 act（行为）和 fetish（癖好）在界面上合成一组 adult（成人）
+const TAG_UI_GROUPS = ['work', 'character', 'music', 'genre', 'appearance', 'outfit', 'adult', 'creator', 'format', 'category', 'other'];
+const TAG_RAW_GROUPS = new Set(['work', 'character', 'music', 'creator', 'appearance', 'outfit', 'act', 'fetish', 'genre', 'format', 'category', 'other']);
+// 各一级组下的二级组，顺序就是浏览时的顺序。词库里写了这里没有的二级组：归进 other，没有 other 的归进最后一个
+const TAG_SUBS = {
+  work: ['game', 'anime_manga', 'vtuber', 'vocal_synth', 'film_tv', 'other'],
+  character: ['game', 'anime_manga', 'vtuber', 'vocal_synth', 'film_tv', 'original', 'other'],
+  music: ['song', 'artist'],
+  appearance: ['hair_eyes', 'body', 'species', 'other'],
+  outfit: ['swimwear', 'underwear', 'uniform', 'traditional', 'costume', 'accessory', 'exposure', 'other'],
+  act: ['sex', 'oral', 'anal', 'masturbation', 'toy', 'group', 'position', 'other'],
+  fetish: ['relationship', 'domination', 'body', 'fluid', 'monster', 'other'],
+  genre: ['dance', 'story', 'music_video', 'animation', 'parody', 'setting', 'other'],
+  format: ['quality', 'orientation', 'camera', 'vr', 'tool', 'other'],
+};
 
-  function fill(tags) { map.clear(); for (const id in tags) map.set(id, tags[id]); }
+const tagDict = (() => {
+  // id → [译名, 类型, 是否敏感, 其他语言的译名（\n 分隔，只用来搜）, 一级组 g, 二级组 u, 父级 p, 知名度 r, 同义指向 a, 不进浏览 h]
+  // 后六项是分组字段：旧词库没有，旧缓存里也没有（数组只有前四项），取的时候一律按缺省处理
+  const map = new Map();
+  let loading = null;
+  // 开发包（dist/dev-bundle.js）会在最前面定义 IWE_DEV_DICT = 本机仓库里的词库；正式脚本里没有这个变量
+  const DEV_DICT = typeof IWE_DEV_DICT !== 'undefined' && IWE_DEV_DICT && IWE_DEV_DICT.tags ? IWE_DEV_DICT : null;
+  let ix = null; // 由 map 派生的索引（浏览名单、父子关系），map 一变就作废重算
+
+  function fill(tags) { map.clear(); ix = null; for (const id in tags) map.set(id, tags[id]); }
   async function refresh() {
-    const r = await fetch(TAG_DICT_URL);
-    const j = await r.json();
+    const j = DEV_DICT || await (await fetch(TAG_DICT_URL)).json();
     const slim = {};
     for (const id in j.tags) {
       const e = j.tags[id], n = e.n || {};
       const name = n[env.tagLang] || n.en || '';
       // 别的语言的译名也留着（只用来搜）：用哪种语言都能搜到
       const alts = [...new Set(TAG_LANGS.map((l) => n[l]).filter((x) => x && x !== name).map((x) => x.toLowerCase()))].join('\n');
-      slim[id] = [name, e.y, e.s ? 1 : 0, alts];
+      const row = [name, e.y, e.s ? 1 : 0, alts, e.g || 0, e.u || 0, e.p || 0, e.r || 0, e.a || 0, e.h ? 1 : 0];
+      while (row.length > 4 && !row[row.length - 1]) row.pop(); // 尾部的缺省值不存，旧词库瘦身后和以前一样大
+      slim[id] = row;
     }
     fill(slim);
-    store.set('dict', { v: 2, rev: j.rev, lang: env.tagLang, at: Date.now(), tags: slim });
+    store.set('dict', { v: 3, rev: j.rev, lang: env.tagLang, at: Date.now(), tags: slim });
   }
   function load() {
     if (loading) return loading;
     const cached = store.get('dict');
-    if (cached && cached.v === 2 && cached.lang === env.tagLang) {
+    // 开发包自带词库：缓存不是这一版就直接换上（不联网）
+    if (DEV_DICT && !(cached && cached.v === 3 && cached.lang === env.tagLang && cached.rev === DEV_DICT.rev)) return (loading = refresh().catch(() => {}));
+    if (cached && cached.v === 3 && cached.lang === env.tagLang) {
       fill(cached.tags);
-      if (Date.now() - cached.at > 3 * 86400e3) refresh().catch(() => {});
+      // 缓存里的词库没有分组字段（分组上线前存下的）：不等三天，隔六小时重新取一次，取到带分组的就换上。
+      // 不能更勤：线上词库还没带分组的那段时间，每次取回来的都是没分组的，等于让所有人按这个间隔白下一遍
+      const age = Date.now() - cached.at;
+      let grouped = false;
+      for (const id in cached.tags) { if (cached.tags[id][4]) { grouped = true; break; } }
+      if (age > 3 * 86400e3 || (!grouped && age > 6 * 3600e3)) refresh().catch(() => {});
       return (loading = Promise.resolve());
     }
     return (loading = refresh().catch(() => {}));
   }
   const pretty = (id) => id.replace(/_/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
-  return {
+
+  // ── 分组字段的取法（旧词库 / 旧缓存没有这些字段：一律按缺省值，不报错）──
+  const rawGroupOf = (e) => (e[4] && TAG_RAW_GROUPS.has(e[4]) ? e[4] : 'other');
+  const uiGroupOf = (e) => { const g = rawGroupOf(e); return g === 'act' || g === 'fetish' ? 'adult' : g; };
+  const rankOf = (e) => e[7] || 1;
+  /** allowed：可选的「只在这些 id 里取」——Set / Map / 数组 / 判断函数都行。 */
+  const allowFn = (allowed) => (!allowed ? null : typeof allowed === 'function' ? allowed
+    : allowed instanceof Set || allowed instanceof Map ? (id) => allowed.has(id) : ((s) => (id) => s.has(id))(new Set(allowed)));
+  function index() {
+    if (ix) return ix;
+    // 浏览名单和搜索名单是两份：浏览（分组、推荐、子标签）去掉同义词和隐藏项；搜索扫全量，隐藏项和同义词都要搜得到
+    const browse = [], kids = new Map();
+    let has = false;
+    for (const [id, e] of map) {
+      if (e[4]) has = true;
+      if (e[8] || e[9]) continue;
+      browse.push(id);
+      if (e[6]) (kids.get(e[6]) || kids.set(e[6], []).get(e[6])).push(id);
+    }
+    return (ix = { browse, kids, has });
+  }
+  /** 浏览时的排序：知名度高的在前 → 子标签多的在前 → id。 */
+  const byFame = (a, b) => rankOf(map.get(b)) - rankOf(map.get(a)) || ((index().kids.get(b) || []).length - (index().kids.get(a) || []).length) || (a < b ? -1 : a > b ? 1 : 0);
+  /** 一个小组 ≥50 个、且至少 2 个父级各有 ≥5 个时，按父级分块（同一部作品的角色排在一起）；其余的归进最后一块（parent 为空）。 */
+  function blocksOf(key, ids) {
+    if (ids.length < 50) return null;
+    const m = new Map();
+    for (const id of ids) { const p = map.get(id)[6]; const k = p && map.has(p) ? p : ''; (m.get(k) || m.set(k, []).get(k)).push(id); }
+    const big = [...m].filter(([p, l]) => p && l.length >= 5).sort((a, b) => b[1].length - a[1].length);
+    if (big.length < 2) return null;
+    const inBig = new Set(big.map((x) => x[0]));
+    const rest = ids.filter((id) => !inBig.has(map.get(id)[6]));
+    return [...big.map(([p, l]) => ({ key: key + '/' + p, parent: p, ids: l })), ...(rest.length ? [{ key: key + '/_', parent: '', ids: rest }] : [])];
+  }
+
+  const api = {
     load,
     get size() { return map.size; },
     name(id) { const e = map.get(id); return (e && e[0]) || pretty(id); },
     /** 还原成接口要的标签对象（必须带 type，否则服务端 500）。 */
     tag(id) { const e = map.get(id); return e ? { id, type: e[1], sensitive: !!e[2] } : null; },
     ofType(type) { const out = []; for (const [id, e] of map) if (e[1] === type && !e[2]) out.push(id); return out.sort((a, b) => tagDict.name(a).localeCompare(tagDict.name(b), env.tagLang)); },
-    /** 译名 / 原始 id 都能搜。排序：完全相等 > id 前缀 > 译名前缀 > 译名包含 > id 包含。 */
-    search(query, limit = 40) {
-      const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+    /** 译名 / 原始 id 都能搜（扫全量，隐藏项和同义词也在内）。排序见 find。 */
+    search(query, limit = 40) { return api.find(query, { limit }); },
+    /**
+     * 同 search，多一个 allowed（只在这些 id 里搜）。
+     * 排序：id 完全相等 > 译名完全相等 > id 前缀 > 译名前缀 > 译名包含 > id 包含；同一档里知名度高的在前，再是不是同义词、id 短的在前。
+     */
+    find(query, { limit = 40, allowed } = {}) {
+      const q = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
       if (!q) return [];
       const qi = q.replace(/ /g, '_');
+      const ok = allowFn(allowed);
       const hit = [];
       for (const [id, e] of map) {
+        if (ok && !ok(id)) continue;
         const name = e[0].toLowerCase(), alts = e[3] ? e[3].split('\n') : [];
-        const score = id === qi || name === q || alts.includes(q) ? 0 : id.startsWith(qi) ? 1 : name.startsWith(q) || alts.some((a) => a.startsWith(q)) ? 2
-          : name.includes(q) || alts.some((a) => a.includes(q)) ? 3 : id.includes(qi) ? 4 : -1;
-        if (score >= 0) hit.push([score, id]);
+        const score = id === qi ? 0 : name === q || alts.includes(q) ? 1 : id.startsWith(qi) ? 2 : name.startsWith(q) || alts.some((a) => a.startsWith(q)) ? 3
+          : name.includes(q) || alts.some((a) => a.includes(q)) ? 4 : id.includes(qi) ? 5 : -1;
+        if (score >= 0) hit.push([score, id, rankOf(e), e[8] ? 1 : 0]);
       }
-      hit.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1));
+      hit.sort((a, b) => a[0] - b[0] || b[2] - a[2] || a[3] - b[3] || a[1].length - b[1].length || (a[1] < b[1] ? -1 : 1));
       return hit.slice(0, limit).map((x) => x[1]);
     },
+
+    // ── 分组（词库带分组字段时才有意义；没有时 hasGroups 为 false，下面的取法照常返回、不抛异常）──
+    /** 词库里有没有分组字段。旧词库 / 旧缓存为 false：界面不显示分组栏和目录条。 */
+    get hasGroups() { return index().has; },
+    /** 界面上的一级组（act / fetish 已归成 adult；缺省 other）。不在词库里的 id 返回 null。 */
+    group(id) { const e = map.get(id); return e ? uiGroupOf(e) : null; },
+    /** 词库里的一级组（act / fetish 分开；缺省 other）。 */
+    rawGroup(id) { const e = map.get(id); return e ? rawGroupOf(e) : null; },
+    sub(id) { const e = map.get(id); return (e && e[5]) || ''; },
+    parent(id) { const e = map.get(id); return (e && e[6]) || ''; },
+    /** 知名度 1–3，缺省 1。 */
+    rank(id) { const e = map.get(id); return e ? rankOf(e) : 1; },
+    /** 同义词指向的规范 id；不是同义词返回空串。 */
+    alias(id) { const e = map.get(id); return (e && e[8]) || ''; },
+    hidden(id) { const e = map.get(id); return !!(e && e[9]); },
+    /** 可浏览的标签（去掉同义词和隐藏项），按知名度排好。uiGroup 不给就是全部。 */
+    browsable(uiGroup, allowed) {
+      const ok = allowFn(allowed);
+      return index().browse.filter((id) => (!uiGroup || uiGroupOf(map.get(id)) === uiGroup) && (!ok || ok(id))).sort(byFame);
+    },
+    /**
+     * 一级组在浏览页上的小组：[{ key, group, sub, ids, blocks }]，key 形如 'character.game'（没有二级组的一级组就是 'creator' 这样）。
+     * adult 依次是 act 的小组、fetish 的小组。blocks 为 null 或 [{ key, parent, ids }]（见 blocksOf）。
+     */
+    sectionsOf(uiGroup, allowed) {
+      const list = api.browsable(uiGroup, allowed), out = [];
+      const split = (g, ids) => {
+        const subs = TAG_SUBS[g];
+        if (!subs) { if (ids.length) out.push({ key: g, group: g, sub: '', ids, blocks: blocksOf(g, ids) }); return; }
+        const m = new Map(subs.map((k) => [k, []]));
+        const fallback = m.has('other') ? 'other' : subs[subs.length - 1];
+        for (const id of ids) { const u = map.get(id)[5]; m.get(m.has(u) ? u : fallback).push(id); }
+        for (const k of subs) { const l = m.get(k); if (l.length) out.push({ key: g + '.' + k, group: g, sub: k, ids: l, blocks: blocksOf(g + '.' + k, l) }); }
+      };
+      if (uiGroup === 'adult') { split('act', list.filter((id) => rawGroupOf(map.get(id)) === 'act')); split('fetish', list.filter((id) => rawGroupOf(map.get(id)) === 'fetish')); }
+      else split(uiGroup, list);
+      return out;
+    },
+    /** 某个标签（一般是作品）下面的可浏览子标签，按知名度排好。 */
+    childrenOf(id, allowed) {
+      const ok = allowFn(allowed);
+      return (index().kids.get(id) || []).filter((k) => !ok || ok(k)).sort(byFame);
+    },
   };
+  return api;
 })();
 
 // ── 用过的标签：选中过的就记下来（不含类别，敏感标签也记），下次发布直接点；可以从这里移除 ──
@@ -1906,266 +2021,1408 @@ const tagMemory = {
   last: () => store.get('lastTags', []),
 };
 
+// 标签对象排成一行的小块：模板（60-templates.js）、发布那一步（75-wizard.js）在用
 STYLE.push(`
-.tray{position:relative;display:flex;flex-wrap:wrap;gap:8px;min-height:62px;padding:14px;align-items:center;border-radius:12px;border:1px solid var(--line);background:var(--card);transition:border-color .2s}
-.tray.need{border-style:dashed;border-color:var(--line2)}
-.tray .ghost{height:30px;border-radius:999px;border:1px dashed var(--line2);opacity:.7}
-.tray .count{margin-left:auto;font-size:12px;color:var(--fg3)}
-.tg{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;border-radius:999px;background:var(--fg);color:var(--inv);font-size:13px;font-weight:500;animation:pop .4s var(--spring)}
-.tg.cat{background:none;color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--fg);padding-left:10px}
-.tg.sens{background:var(--amber);color:#fff}
-.tg button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:inherit;opacity:.6;cursor:pointer}
-.tg button:hover{opacity:1;background:color-mix(in srgb,currentColor 18%,transparent)}
-.tg.out{position:absolute;margin:0;pointer-events:none;transition:transform .2s,opacity .2s;transform:scale(.7);opacity:0}
-.tsec{margin-top:22px}
-.tsec>.label{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:30px}
-.tsec>.label .dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
-@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.uchip{position:relative;display:inline-flex;animation:pop .4s var(--spring)}
-.uchip .rm{position:absolute;top:-6px;right:-6px;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--fg2);display:grid;place-items:center;cursor:pointer;
-  opacity:0;transform:scale(.5);transition:opacity .15s,transform .25s var(--spring),color .15s}
-.uchip:hover .rm,.uchip .rm:focus-visible{opacity:1;transform:none}
-.uchip .rm:hover{color:var(--red);border-color:var(--red)}
-@media (hover:none){.uchip .rm{opacity:1;transform:none}}
-.chip.sens.on{background:var(--amber);border-color:var(--amber);color:#fff}
-.uchip.out{position:absolute;pointer-events:none;transition:transform .2s,opacity .2s;transform:scale(.7);opacity:0}
-.tfield{position:relative}
-.tfield{position:relative;overflow:hidden}
-.tfield::after{content:"";position:absolute;left:0;bottom:0;width:35%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:0;transform:translateX(-100%);transition:opacity .2s}
-.tfield.busy::after{opacity:1;animation:tsweep 1.1s cubic-bezier(.45,.05,.25,1) infinite}
-@keyframes tsweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
-.tmenu{max-height:min(360px,50vh);overflow:auto;overscroll-behavior:contain;margin:-5px;padding:5px}
-.res{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;font-size:13.5px}
-.res.cur{background:var(--sunk)}
-.res b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.res small{color:var(--fg3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.res .kind{margin-left:auto;flex:none;font-size:11px;color:var(--fg3);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
-.res .tick{color:var(--green)}
-.res .st{display:grid;place-items:center;width:16px;height:16px;flex:none}
-.res .ic{flex:none}
-.res.none{justify-content:center;gap:8px;color:var(--fg3);cursor:default}
-.tmenu hr{border:0;border-top:1px solid var(--line);margin:5px -5px}
-.tmenu .head{display:flex;align-items:center;gap:8px;padding:6px 10px 4px;font-size:11px;font-weight:600;color:var(--fg3);letter-spacing:.04em}
 `);
 
-/** 先记下 container 里各子元素的位置，执行 mutate 改 DOM，再让留下来的元素从旧位置滑到新位置（不瞬移）。 */
-function flip(container, mutate) {
-  const before = new Map([...container.children].filter((e) => !e.classList.contains('out')).map((e) => [e, e.getBoundingClientRect()]));
-  mutate();
-  if (reducedMotion()) return;
-  for (const [e, r] of before) {
-    if (!e.isConnected || e.classList.contains('out')) continue;
-    const n = e.getBoundingClientRect();
-    const dx = r.left - n.left, dy = r.top - n.top;
-    if (dx || dy) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-  }
-}
-
+// 标签类型 → 显示用的字串键（模板 60-templates.js 在用）
 const TAG_KIND = { character: 'characters', source: 'series', general: 'general', category: 'category' };
 
-/** 标签这一步。tags 是标签对象数组（原地修改），onChange 在每次变化后调用。 */
-/** required：类别是否必选（视频、图库都必选，而且只能选一个，多选会被服务端拒绝）。 */
-function tagPicker(tags, onChange, { required = true, kind = 'video' } = {}) {
-  const has = (id) => tags.some((x) => x.id === id);
-  const category = () => tags.find((x) => x.type === 'category');
-  const listeners = [];
-  const sync = () => { flip(tray, drawTray); listeners.forEach((fn) => fn()); onChange(); };
-  function toggle(tg) {
-    const i = tags.findIndex((x) => x.id === tg.id);
-    if (i >= 0) tags.splice(i, 1);
-    else {
-      if (tg.type === 'category') { const c = tags.findIndex((x) => x.type === 'category'); if (c >= 0) tags.splice(c, 1); tags.unshift(tg); } else tags.push(tg);
-      if (tagMemory.remember(tg)) drawUsed(tg.id);
-    }
-    sync();
-  }
+// ── 51-tagpicker.js ─────────────────────────────────────────────
+// 统一标签选择 / 浏览组件（tagKit）。三种形态共用一份「一次选择」的上下文（createState）：
+// - 一栏 mountField：嵌在表单 / 卡片 / 浮层里。已选托盘 + 搜索 + 首页分区（常用、最近…）+ 「浏览全部标签」整行按钮
+// - 面板 mountPanel：浏览全部。按自己的宽度切换：≥640 左分组栏 + 右内容两栏；<640 一栏，分组列成目录、点进去再返回（下钻）
+// - 展示 mountDisplay：只读的一段，按组排序，作品和它的角色靠在一起；「⋯」出逐行的操作表
+// openPanel 按视口宽度给面板选容器：宽屏是锚在元素旁（或居中）的浮层，<760 是底部弹层。
+//
+// 硬规则（都是用户点过名的）：
+// - 每个功能都有点一下就能用的可见控件；右键、长按、悬停、快捷键只做加速。排除 = 托盘里每枚左侧的 +/− 钮、搜索结果行尾的「排除」钮
+// - 组件里没有横向滚动，全部换行；标签墙不截断、没有「+N」（只有一栏里的预览分区只取前几个）
+// - 搜索结果原地替换列表；选中不改变标签宽度；托盘只对新加入的那一枚播出现动画；不写解释性的灰字
+// - 键盘监听挂在组件自己的根元素上，不挂 document（放到站点页面上会吃掉站点自己的按键）
+//
+// 词库没有分组字段（线上还是旧词库、本地是旧缓存）时退化：面板只有搜索、首页分区和一个不分组的全量列表，没有分组栏和目录条。
+// 样式按挂载点所在的根各插一份：站点页面插进 document.head，工作台 / 编辑器的影子 DOM 插进那个影子根。
+// 类名一律 iwe-tk- 开头（和站点 CSS、插件里别的功能都不撞；修饰类也带前缀，比如 iwe-tk-on）。
 
-  // 已选
-  const tray = h('div.tray');
-  const countEl = h('span.count.mono');
-  const tagClr = clearBtn(t('keepTags'), { read: () => tags.slice(), write: (v) => { tags.splice(0, tags.length, ...v); sync(); } });
-  function drawTray() {
-    const cat = category();
-    tray.classList.toggle('need', required && !cat);
-    const want = tags.map((x) => x.id);
-    // 要走的标签：钉在原地（绝对定位）淡出，让出位置给后面的标签滑过来
-    for (const el of [...tray.querySelectorAll('.tg:not(.out)')]) if (!want.includes(el.dataset.id)) {
-      const left = el.offsetLeft, top = el.offsetTop;
-      el.style.left = left + 'px'; el.style.top = top + 'px';
-      el.classList.add('out');
-      setTimeout(() => el.remove(), 200);
-    }
-    tray.querySelectorAll('.ghost').forEach((e) => e.remove());
-    for (const tg of tags) {
-      if (tray.querySelector(`.tg:not(.out)[data-id="${CSS.escape(tg.id)}"]`)) continue;
-      const el = h('span.tg' + (tg.type === 'category' ? '.cat' : tg.sensitive ? '.sens' : ''), { data: { id: tg.id, tip: tg.id } }, tg.type === 'category' && icon('layers', 14), tagDict.name(tg.id), h('button', { type: 'button', onclick: () => toggle(tg) }, icon('x', 12)));
-      tg.type === 'category' ? tray.prepend(el) : tray.append(el);
-    }
-    tagClr.show(tags.length > 0);
-    if (!tags.length) setTimeout(() => { if (!tags.length) tagClr.el.remove(); }, 200); // 淡出后再拿掉，不占位置
-    if (!tags.length) { countEl.remove(); tray.append(h('span.ghost', { style: { width: '92px' } }), h('span.ghost', { style: { width: '64px' } }), h('span.ghost', { style: { width: '78px' } })); }
-    else { countEl.textContent = String(tags.length); tray.append(countEl, tagClr.el); } // 同一个计数节点挪到末尾，不重建
-  }
+const tagKit = (() => {
 
-  function section(label, body, extra) {
-    return h('div.tsec', h('div.label', label, extra), body);
-  }
+defineStrings({
+  tk_tags: '标签', tk_search: '搜索标签', tk_clearQuery: '清空搜索', tk_back: '返回', tk_close: '关闭',
+  tk_browseAll: '浏览全部标签', tk_browseGroups: '按分组浏览', tk_manage: '管理常用',
+  tk_display: '标签显示', tk_showName: '译', tk_showId: '原', tk_showNameAria: '显示译名', tk_showIdAria: '显示原名',
+  tk_exclude: '排除', tk_include: '改为包含', tk_toExclude: '改为排除', tk_remove: '移除', tk_removeN: '移除 {n}',
+  tk_pick: '选中', tk_unpick: '取消选中', tk_jump: '看这个标签的视频', tk_jumpN: '看 {n} 的视频',
+  tk_poolAdd: '加入常用', tk_poolDel: '移出常用', tk_copyId: '复制原名', tk_block: '屏蔽这个标签',
+  tk_noMatch: '没有匹配的标签', tk_unknown: '未收录', tk_sameAs: '同 {n}', tk_fromSite: '站点标签',
+  tk_modeLabel: '多个标签', tk_all: '全部', tk_any: '任一', tk_clear: '清空', tk_cancel: '取消', tk_apply: '应用', tk_done: '完成',
+  tk_picked: '已选 {n} 个', tk_used: '已用 {n} / {limit}', tk_category: '分类',
+  tk_home: '推荐', tk_allGroups: '全部分组', tk_allTags: '全部标签', tk_mine: '我的常用', tk_searchTitle: '搜索', tk_other: '其他',
+  tk_h_pool: '常用', tk_h_recent: '最近', tk_h_used: '用过', tk_h_sens: '站点标记为敏感', tk_h_folderTop: '夹内标签', tk_h_hot: '热门',
+  tk_kidsAria: '{n} 下的 {k} 个标签', tk_wk_c: '角色', tk_wk_w: '分部 · 续作',
+  tk_toc: '本页目录', tk_groupsNav: '分组', tk_more: '标签操作',
+  tk_colJump: '看视频', tk_colPool: '常用', tk_colBlock: '屏蔽', tk_colCopy: '复制',
+  tk_g_work: '作品', tk_g_character: '角色', tk_g_music: '音乐', tk_g_genre: '题材', tk_g_appearance: '外观', tk_g_outfit: '服装',
+  tk_g_adult: '成人', tk_g_creator: '作者', tk_g_format: '规格', tk_g_category: '分类', tk_g_other: '其他',
+  tk_s_work_game: '游戏', tk_s_work_anime_manga: '动漫', tk_s_work_vtuber: 'VTuber', tk_s_work_vocal_synth: '虚拟歌手', tk_s_work_film_tv: '影视',
+  tk_s_character_game: '游戏', tk_s_character_anime_manga: '动漫', tk_s_character_vtuber: 'VTuber', tk_s_character_vocal_synth: '虚拟歌手', tk_s_character_film_tv: '影视', tk_s_character_original: '原创',
+  tk_s_music_song: '歌曲', tk_s_music_artist: '歌手 · 组合',
+  tk_s_appearance_hair_eyes: '发色 · 瞳色', tk_s_appearance_body: '身材', tk_s_appearance_species: '种族 · 兽耳',
+  tk_s_outfit_swimwear: '泳装', tk_s_outfit_underwear: '内衣', tk_s_outfit_uniform: '制服', tk_s_outfit_traditional: '传统服饰', tk_s_outfit_costume: '角色服', tk_s_outfit_accessory: '配饰', tk_s_outfit_exposure: '着装状态',
+  tk_s_act_sex: '性爱', tk_s_act_oral: '口', tk_s_act_anal: '后庭', tk_s_act_masturbation: '自慰', tk_s_act_toy: '道具', tk_s_act_group: '多人', tk_s_act_position: '体位', tk_s_act_other: '其他行为',
+  tk_s_fetish_relationship: '关系', tk_s_fetish_domination: '支配', tk_s_fetish_body: '身体', tk_s_fetish_fluid: '体液', tk_s_fetish_monster: '异种', tk_s_fetish_other: '其他癖好',
+  tk_s_genre_dance: '舞蹈', tk_s_genre_story: '剧情', tk_s_genre_music_video: 'MV · 翻跳', tk_s_genre_animation: '画风 · 动画', tk_s_genre_parody: '恶搞', tk_s_genre_setting: '场景 · 节日',
+  tk_s_format_quality: '画质', tk_s_format_orientation: '画幅', tk_s_format_camera: '镜头 · 视角', tk_s_format_vr: 'VR', tk_s_format_tool: '工具',
+}, {
+  tk_tags: 'Tags', tk_search: 'Search tags', tk_clearQuery: 'Clear search', tk_back: 'Back', tk_close: 'Close',
+  tk_browseAll: 'Browse all tags', tk_browseGroups: 'Browse by group', tk_manage: 'Manage',
+  tk_display: 'Show tags as', tk_showName: 'Name', tk_showId: 'ID', tk_showNameAria: 'Show names', tk_showIdAria: 'Show original IDs',
+  tk_exclude: 'Exclude', tk_include: 'Include instead', tk_toExclude: 'Exclude instead', tk_remove: 'Remove', tk_removeN: 'Remove {n}',
+  tk_pick: 'Select', tk_unpick: 'Deselect', tk_jump: 'Open this tag', tk_jumpN: 'Open {n}',
+  tk_poolAdd: 'Add to favorites', tk_poolDel: 'Remove from favorites', tk_copyId: 'Copy original name', tk_block: 'Block this tag',
+  tk_noMatch: 'No matching tags', tk_unknown: 'Not in the list', tk_sameAs: 'same as {n}', tk_fromSite: 'Site tag',
+  tk_modeLabel: 'Multiple tags', tk_all: 'All', tk_any: 'Any', tk_clear: 'Clear', tk_cancel: 'Cancel', tk_apply: 'Apply', tk_done: 'Done',
+  tk_picked: '{n} selected', tk_used: '{n} of {limit} used', tk_category: 'Category',
+  tk_home: 'Suggested', tk_allGroups: 'All groups', tk_allTags: 'All tags', tk_mine: 'My favorites', tk_searchTitle: 'Search', tk_other: 'Other',
+  tk_h_pool: 'Favorites', tk_h_recent: 'Recent', tk_h_used: 'Used before', tk_h_sens: 'Marked sensitive by the site', tk_h_folderTop: 'In this folder', tk_h_hot: 'Popular',
+  tk_kidsAria: '{k} tags under {n}', tk_wk_c: 'Characters', tk_wk_w: 'Parts & sequels',
+  tk_toc: 'On this page', tk_groupsNav: 'Groups', tk_more: 'Tag actions',
+  tk_colJump: 'Videos', tk_colPool: 'Favorite', tk_colBlock: 'Block', tk_colCopy: 'Copy',
+  tk_g_work: 'Works', tk_g_character: 'Characters', tk_g_music: 'Music', tk_g_genre: 'Genres', tk_g_appearance: 'Appearance', tk_g_outfit: 'Outfits',
+  tk_g_adult: 'Adult', tk_g_creator: 'Creators', tk_g_format: 'Format', tk_g_category: 'Categories', tk_g_other: 'Other',
+  tk_s_work_game: 'Games', tk_s_work_anime_manga: 'Anime & manga', tk_s_work_vtuber: 'VTuber', tk_s_work_vocal_synth: 'Virtual singers', tk_s_work_film_tv: 'Film & TV',
+  tk_s_character_game: 'Games', tk_s_character_anime_manga: 'Anime & manga', tk_s_character_vtuber: 'VTuber', tk_s_character_vocal_synth: 'Virtual singers', tk_s_character_film_tv: 'Film & TV', tk_s_character_original: 'Original',
+  tk_s_music_song: 'Songs', tk_s_music_artist: 'Artists',
+  tk_s_appearance_hair_eyes: 'Hair & eyes', tk_s_appearance_body: 'Body', tk_s_appearance_species: 'Species & animal ears',
+  tk_s_outfit_swimwear: 'Swimwear', tk_s_outfit_underwear: 'Underwear', tk_s_outfit_uniform: 'Uniforms', tk_s_outfit_traditional: 'Traditional', tk_s_outfit_costume: 'Costumes', tk_s_outfit_accessory: 'Accessories', tk_s_outfit_exposure: 'State of dress',
+  tk_s_act_sex: 'Sex', tk_s_act_oral: 'Oral', tk_s_act_anal: 'Anal', tk_s_act_masturbation: 'Masturbation', tk_s_act_toy: 'Toys', tk_s_act_group: 'Group', tk_s_act_position: 'Positions', tk_s_act_other: 'Other acts',
+  tk_s_fetish_relationship: 'Relationships', tk_s_fetish_domination: 'Domination', tk_s_fetish_body: 'Body', tk_s_fetish_fluid: 'Fluids', tk_s_fetish_monster: 'Monsters', tk_s_fetish_other: 'Other fetishes',
+  tk_s_genre_dance: 'Dance', tk_s_genre_story: 'Story', tk_s_genre_music_video: 'Music videos & covers', tk_s_genre_animation: 'Art style & animation', tk_s_genre_parody: 'Parody', tk_s_genre_setting: 'Settings & holidays',
+  tk_s_format_quality: 'Quality', tk_s_format_orientation: 'Orientation', tk_s_format_camera: 'Camera & POV', tk_s_format_vr: 'VR', tk_s_format_tool: 'Tools',
+}, {
+  tk_tags: 'タグ', tk_search: 'タグを検索', tk_clearQuery: '検索をクリア', tk_back: '戻る', tk_close: '閉じる',
+  tk_browseAll: 'すべてのタグを見る', tk_browseGroups: 'グループ別に見る', tk_manage: '管理',
+  tk_display: 'タグの表示', tk_showName: '訳', tk_showId: '原', tk_showNameAria: '訳名を表示', tk_showIdAria: '原名を表示',
+  tk_exclude: '除外', tk_include: '含めるに変更', tk_toExclude: '除外に変更', tk_remove: '外す', tk_removeN: '{n} を外す',
+  tk_pick: '選択', tk_unpick: '選択を解除', tk_jump: 'このタグの動画を見る', tk_jumpN: '{n} の動画を見る',
+  tk_poolAdd: 'よく使うに追加', tk_poolDel: 'よく使うから外す', tk_copyId: '原名をコピー', tk_block: 'このタグをブロック',
+  tk_noMatch: '一致するタグがありません', tk_unknown: '未収録', tk_sameAs: '{n} と同じ', tk_fromSite: 'サイトのタグ',
+  tk_modeLabel: '複数のタグ', tk_all: 'すべて', tk_any: 'いずれか', tk_clear: 'クリア', tk_cancel: 'キャンセル', tk_apply: '適用', tk_done: '完了',
+  tk_picked: '{n} 個選択中', tk_used: '{n} / {limit} 使用中', tk_category: 'カテゴリ',
+  tk_home: 'おすすめ', tk_allGroups: 'すべてのグループ', tk_allTags: 'すべてのタグ', tk_mine: 'よく使うタグ', tk_searchTitle: '検索', tk_other: 'その他',
+  tk_h_pool: 'よく使う', tk_h_recent: '最近', tk_h_used: '使ったことがある', tk_h_sens: 'サイトでセンシティブ指定', tk_h_folderTop: 'フォルダ内のタグ', tk_h_hot: '人気',
+  tk_kidsAria: '{n} の {k} 個のタグ', tk_wk_c: 'キャラクター', tk_wk_w: 'シリーズ作品',
+  tk_toc: 'このページの目次', tk_groupsNav: 'グループ', tk_more: 'タグの操作',
+  tk_colJump: '動画', tk_colPool: 'よく使う', tk_colBlock: 'ブロック', tk_colCopy: 'コピー',
+  tk_g_work: '作品', tk_g_character: 'キャラクター', tk_g_music: '音楽', tk_g_genre: 'ジャンル', tk_g_appearance: '外見', tk_g_outfit: '衣装',
+  tk_g_adult: 'アダルト', tk_g_creator: 'クリエイター', tk_g_format: '形式', tk_g_category: 'カテゴリ', tk_g_other: 'その他',
+  tk_s_work_game: 'ゲーム', tk_s_work_anime_manga: 'アニメ・漫画', tk_s_work_vtuber: 'VTuber', tk_s_work_vocal_synth: 'バーチャルシンガー', tk_s_work_film_tv: '映画・ドラマ',
+  tk_s_character_game: 'ゲーム', tk_s_character_anime_manga: 'アニメ・漫画', tk_s_character_vtuber: 'VTuber', tk_s_character_vocal_synth: 'バーチャルシンガー', tk_s_character_film_tv: '映画・ドラマ', tk_s_character_original: 'オリジナル',
+  tk_s_music_song: '楽曲', tk_s_music_artist: 'アーティスト',
+  tk_s_appearance_hair_eyes: '髪色・瞳', tk_s_appearance_body: '体型', tk_s_appearance_species: '種族・ケモミミ',
+  tk_s_outfit_swimwear: '水着', tk_s_outfit_underwear: '下着', tk_s_outfit_uniform: '制服', tk_s_outfit_traditional: '民族衣装', tk_s_outfit_costume: 'コスチューム', tk_s_outfit_accessory: 'アクセサリー', tk_s_outfit_exposure: '着衣の状態',
+  tk_s_act_sex: 'セックス', tk_s_act_oral: 'オーラル', tk_s_act_anal: 'アナル', tk_s_act_masturbation: 'オナニー', tk_s_act_toy: 'おもちゃ', tk_s_act_group: '複数人', tk_s_act_position: '体位', tk_s_act_other: 'その他の行為',
+  tk_s_fetish_relationship: '関係', tk_s_fetish_domination: '支配', tk_s_fetish_body: '身体', tk_s_fetish_fluid: '体液', tk_s_fetish_monster: '異種', tk_s_fetish_other: 'その他のフェチ',
+  tk_s_genre_dance: 'ダンス', tk_s_genre_story: 'ストーリー', tk_s_genre_music_video: 'MV・踊ってみた', tk_s_genre_animation: '画風・アニメーション', tk_s_genre_parody: 'パロディ', tk_s_genre_setting: 'シーン・季節行事',
+  tk_s_format_quality: '画質', tk_s_format_orientation: '画面の向き', tk_s_format_camera: 'カメラ・視点', tk_s_format_vr: 'VR', tk_s_format_tool: 'ツール',
+});
 
-  // 类别（必选一个）
-  const catChips = svc.config.categories.map((c) => {
-    const tg = { id: c.id, type: 'category', sensitive: false };
-    return [tg, h('button.chip', { type: 'button', data: { tip: tg.id }, onclick: () => toggle(tg) }, tagDict.name(tg.id))];
+// ── 分组的名字和颜色（颜色取中间调，深浅两套主题下都看得见）──
+const GC = { work: '#5b8def', character: '#26a69a', music: '#e0609f', genre: '#e8893a', appearance: '#9575e6', outfit: '#c9a020', adult: '#e5484d', creator: '#43a047', format: '#5f8fb0', category: '#8f8f8f', other: '#a1a1a1' };
+const gName = (k) => t('tk_g_' + (GC[k] ? k : 'other'));
+/** 二级组的名字；act / fetish 的「其他」各有自己的叫法，其余的「其他」共用一个。 */
+const subName = (g, k) => (k === 'other' && g !== 'act' && g !== 'fetish' ? t('tk_other') : t(`tk_s_${g}_${k}`));
+/** 目录条窄的时候只显示「发色 · 瞳色」的前半。 */
+const shortOf = (s) => String(s).split(' · ')[0];
+
+// ── 图标：拼成字符串（墙上一次上千个标签，用 innerHTML 一次建好）──
+const PATHS = {
+  search: ICONS.search, x: ICONS.x, star: ICONS.star, lock: ICONS.lock, more: ICONS.more, copy: ICONS.copy, play: ICONS.play,
+  layers: ICONS.layers, check: ICONS.check, plus: ICONS.plus, minus: ICONS.minus,
+  right: 'm9 6 6 6-6 6', left: 'm15 6-6 6 6 6',
+  grid: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h3A1.5 1.5 0 0 1 10 5.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3Zm10 0A1.5 1.5 0 0 1 15.5 4h3A1.5 1.5 0 0 1 20 5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 14 8.5v-3Zm-10 10A1.5 1.5 0 0 1 5.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3Zm10 0a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3Z',
+  ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.6 5.6l12.8 12.8',
+  translate: 'm5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6',
+};
+const ico = (n, s = 16) => `<svg class="iwe-tk-ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${n === 'more' ? 2.8 : 1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[n] || ''}"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const coarse = () => matchMedia('(pointer:coarse)').matches;
+
+// ── 样式 ──
+// 颜色、阴影用插件现有的变量（--fg / --card / --line / --red …）：工作台里由 .app[data-theme] 给，站点页面上由 iwe-site-tokens 挂在 iwe- 开头的类上，
+// 都分深浅两套。选中态沿用插件已有的约定（实心 --fg 底、--inv 字），排除是红色
+const TK_CSS = `
+.iwe-tk{--tk-chip:30px;--tk-ctl:34px;--tk-fill:color-mix(in srgb,var(--fg) 5%,transparent);--tk-fill2:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--fg);font-size:13px;line-height:1.4;text-align:left;-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){.iwe-tk{--tk-chip:38px;--tk-ctl:44px}}
+.iwe-tk *,.iwe-tk *::before,.iwe-tk *::after{box-sizing:border-box}
+.iwe-tk :where(button){-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;text-transform:none;cursor:pointer;-webkit-touch-callout:none}
+.iwe-tk :where(button:disabled){cursor:not-allowed}
+.iwe-tk :where(b,i,em,u){font-style:normal;text-decoration:none}
+.iwe-tk [hidden]{display:none!important}
+.iwe-tk :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.iwe-tk-ic{flex:none;display:block}
+.iwe-tk-sp{flex:1}
+.iwe-tk-field,.iwe-tk-panel,.iwe-tk-disp{display:flex;flex-direction:column;min-width:0;position:relative}
+.iwe-tk-field{gap:10px}
+.iwe-tk-panel{flex:1;height:100%;min-height:0}
+.iwe-tk-disp{gap:8px}
+
+/* 标签 */
+.iwe-tk-wall{display:flex;flex-wrap:wrap;gap:8px}
+.iwe-tk-chip{display:inline-flex;align-items:center;gap:6px;height:var(--tk-chip);max-width:100%;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--fg);font-size:13px;white-space:nowrap;-webkit-user-select:none;user-select:none;transition:background .12s,border-color .12s,color .12s}
+.iwe-tk-chip:hover{border-color:var(--fg3)}
+.iwe-tk-chip.iwe-tk-on{background:var(--fg);border-color:var(--fg);color:var(--inv)}
+.iwe-tk-chip.iwe-tk-ex{background:color-mix(in srgb,var(--red) 14%,transparent);border-color:var(--red);color:var(--red)}
+.iwe-tk-chip.iwe-tk-ex .iwe-tk-l{text-decoration:line-through}
+.iwe-tk-chip.iwe-tk-lock{opacity:.5;cursor:default}
+.iwe-tk-l{overflow:hidden;text-overflow:ellipsis}
+.iwe-tk-dot{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%}
+.iwe-tk-chip.iwe-tk-on .iwe-tk-dot{background:var(--inv)!important}
+.iwe-tk-st{display:inline-flex;color:var(--amber)}
+.iwe-tk-chip.iwe-tk-on .iwe-tk-st{color:inherit}
+.iwe-tk-n{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.iwe-tk-chip.iwe-tk-on .iwe-tk-n,.iwe-tk-chip.iwe-tk-ex .iwe-tk-n{color:inherit;opacity:.75}
+.iwe-tk-split{display:inline-flex;max-width:100%}
+.iwe-tk-split>.iwe-tk-chip{min-width:0;border-radius:999px 0 0 999px;border-right-width:0}
+.iwe-tk-drill{display:inline-flex;align-items:center;gap:2px;flex:none;height:var(--tk-chip);padding:0 9px 0 8px;border-radius:0 999px 999px 0;border:1px solid var(--line2);background:var(--tk-fill);color:var(--fg2);font-size:12px;font-variant-numeric:tabular-nums}
+.iwe-tk-drill:hover{background:var(--tk-fill2);color:var(--fg)}
+.iwe-tk-drows{display:flex;flex-direction:column;gap:10px}
+.iwe-tk-dlab{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--fg3)}
+
+/* 分段开关（译 / 原、全部 / 任一） */
+.iwe-tk-seg{display:inline-flex;flex:none;padding:2px;border-radius:999px;border:1px solid var(--line)}
+.iwe-tk-seg>button{height:calc(var(--tk-ctl) - 6px);min-width:calc(var(--tk-ctl) - 6px);padding:0 8px;border:0;border-radius:999px;background:none;color:var(--fg3);font-size:12px}
+.iwe-tk-seg>button.iwe-tk-on{background:var(--tk-fill2);color:var(--fg)}
+
+/* 搜索框 */
+.iwe-tk-search{display:flex;align-items:center;gap:8px;min-width:0;height:38px;margin:0;padding:0 6px 0 10px;border-radius:8px;border:0;background:var(--body,var(--card));box-shadow:inset 0 0 0 1px rgba(128,128,128,.3);color:var(--fg3);font-weight:400;cursor:text;transition:box-shadow .15s}
+@media (pointer:coarse){.iwe-tk-search{height:44px}}
+.iwe-tk-search:focus-within{box-shadow:inset 0 0 0 1.5px var(--primary,var(--blue)),0 0 0 3px var(--primary-faded,color-mix(in srgb,var(--blue) 22%,transparent))}
+.iwe-tk-qin{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;background:none;box-shadow:none;color:var(--fg);font:inherit;-webkit-appearance:none;appearance:none}
+.iwe-tk-qin:focus-visible{outline:0}
+.iwe-tk-qin::placeholder{color:var(--fg3)}
+.iwe-tk-qin::-webkit-search-cancel-button{display:none}
+.iwe-tk-sx{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:var(--tk-fill2);color:var(--fg2)}
+
+/* 已选托盘里的一枚：[+/−][名字][×]，三个都是看得见的按钮 */
+.iwe-tk-tray{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.iwe-tk-tok{display:inline-flex;max-width:100%;height:var(--tk-chip);border-radius:999px;background:var(--fg);color:var(--inv);font-size:13px;animation:iwe-tk-pop .18s}
+.iwe-tk-tok.iwe-tk-ex{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.iwe-tk-tok.iwe-tk-cat{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--inv) 55%,transparent)}
+.iwe-tk-tok>button{display:inline-flex;align-items:center;height:100%;padding:0;border:0;background:none;color:inherit}
+.iwe-tk-tok>.iwe-tk-tf{justify-content:center;width:28px;padding-left:6px}
+.iwe-tk-tok>.iwe-tk-tk{gap:6px;min-width:0;padding:0 10px 0 12px}
+.iwe-tk-tok>.iwe-tk-tf+.iwe-tk-tk{padding-left:3px}
+.iwe-tk-tk>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iwe-tk-tok.iwe-tk-ex .iwe-tk-tk>span{text-decoration:line-through}
+.iwe-tk-tk>.iwe-tk-ic:last-child{flex:none;opacity:.7}
+.iwe-tk-tk:hover>.iwe-tk-ic:last-child{opacity:1}
+.iwe-tk-tok>button:focus-visible{outline-offset:-2px}
+@keyframes iwe-tk-pop{from{transform:scale(.8);opacity:0}}
+.iwe-tk-need{display:inline-flex;align-items:center;gap:6px;height:var(--tk-chip);padding:0 12px;border-radius:999px;border:1px dashed var(--red);background:none;color:var(--red)}
+.iwe-tk-need::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.iwe-tk-needdot{background:var(--red)}
+
+/* 一栏 */
+.iwe-tk-fhead{display:flex;align-items:center;gap:6px;min-height:var(--tk-ctl)}
+.iwe-tk-ftitle{font-size:13px;font-weight:600}
+.iwe-tk-fcount{color:var(--fg3);font-variant-numeric:tabular-nums}
+.iwe-tk-fbody{display:flex;flex-direction:column;gap:10px}
+.iwe-tk-cap{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:11px;color:var(--fg3)}
+.iwe-tk-cap em{font-variant-numeric:tabular-nums}
+.iwe-tk-browse{display:flex;align-items:center;gap:8px;width:100%;height:calc(var(--tk-ctl) + 6px);padding:0 10px 0 12px;border-radius:12px;border:1px solid var(--line);background:var(--tk-fill);text-align:left}
+.iwe-tk-browse:hover{background:var(--tk-fill2)}
+.iwe-tk-browse em{margin-left:auto;color:var(--fg3);font-variant-numeric:tabular-nums}
+.iwe-tk-lnk{height:var(--tk-ctl);padding:0 6px;border:0;border-radius:8px;background:none;color:var(--fg2)}
+.iwe-tk-lnk:hover{color:var(--fg)}
+
+/* 搜索结果 */
+.iwe-tk-rows{display:flex;flex-direction:column;gap:2px}
+.iwe-tk-row{display:flex;align-items:stretch;gap:6px}
+.iwe-tk-rmain{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:calc(var(--tk-ctl) + 6px);padding:4px 10px;border:0;border-radius:10px;background:none;text-align:left;-webkit-user-select:none;user-select:none}
+.iwe-tk-rmain:hover{background:var(--tk-fill)}
+.iwe-tk-rmain b{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.iwe-tk-rmain i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--fg3)}
+.iwe-tk-rmain .iwe-tk-n{margin-left:auto}
+.iwe-tk-rmain.iwe-tk-on{background:var(--tk-fill2)}
+.iwe-tk-rmain.iwe-tk-on b{color:var(--blue)}
+.iwe-tk-rmain.iwe-tk-ex b{color:var(--red);text-decoration:line-through}
+.iwe-tk-rex{flex:none;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--red)}
+.iwe-tk-rex:hover{background:color-mix(in srgb,var(--red) 12%,transparent)}
+.iwe-tk-none{padding:18px 0;text-align:center;color:var(--fg3)}
+
+/* 一栏里的搜索结果：悬浮下拉，不占页面位置。方向和高度由 mountField 的 place() 定 */
+.iwe-tk-drop{position:fixed;z-index:10055;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transform-origin:top center;animation:iwe-tk-drop .14s}
+.iwe-tk-drop[data-up]{transform-origin:bottom center}
+.iwe-tk-drop .iwe-tk-none{padding:12px 0}
+@keyframes iwe-tk-drop{from{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.iwe-tk-drop{animation:none}}
+.iwe-tk-selrow{margin-bottom:-2px}
+
+/* 面板 */
+.iwe-tk-phead{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 12px 8px}
+.iwe-tk-ptitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:650}
+.iwe-tk-pdim{color:var(--fg3);font-weight:400}
+.iwe-tk-phead>.iwe-tk-search{flex:1;min-width:160px}
+.iwe-tk-panel[data-w=narrow] .iwe-tk-phead>.iwe-tk-search{order:9;flex-basis:100%}
+.iwe-tk-panel[data-w=narrow] .iwe-tk-ptitle{flex:1}
+.iwe-tk-ib{display:inline-grid;place-items:center;flex:none;width:var(--tk-ctl);height:var(--tk-ctl);padding:0;border-radius:999px;border:1px solid var(--line);background:var(--tk-fill);color:var(--fg2)}
+.iwe-tk-ib:hover{background:var(--tk-fill2);color:var(--fg)}
+.iwe-tk-ib.iwe-tk-ibsm{width:calc(var(--tk-ctl) - 4px);height:calc(var(--tk-ctl) - 4px)}
+.iwe-tk-ib.iwe-tk-act{color:var(--amber);border-color:var(--amber)}
+.iwe-tk-ib.iwe-tk-og.iwe-tk-on{background:var(--tk-fill2);border-color:var(--line2);color:var(--fg)}
+.iwe-tk-pmain{display:flex;flex:1;min-height:0;position:relative}
+.iwe-tk-rail{display:none;flex:none;flex-direction:column;gap:2px;width:164px;padding:4px 8px 12px 12px;overflow-y:auto;scrollbar-width:none}
+.iwe-tk-rail::-webkit-scrollbar{display:none}
+.iwe-tk-panel[data-w=wide]:not(.iwe-tk-nog) .iwe-tk-rail{display:flex}
+.iwe-tk-rail>button{display:flex;align-items:center;gap:9px;flex:none;height:var(--tk-ctl);padding:0 10px;border:0;border-radius:10px;background:none;color:var(--fg2);text-align:left}
+.iwe-tk-rail>button>span:not(.iwe-tk-dot){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iwe-tk-rail>button:hover{background:var(--tk-fill)}
+.iwe-tk-rail>button.iwe-tk-on{background:var(--tk-fill2);color:var(--fg)}
+.iwe-tk-rail em{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.iwe-tk-pbody{flex:1;min-width:0;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 16px;scrollbar-width:thin}
+.iwe-tk-panel.iwe-tk-hastoc .iwe-tk-pbody{padding-right:10px;scrollbar-width:none}
+.iwe-tk-panel.iwe-tk-hastoc .iwe-tk-pbody::-webkit-scrollbar{display:none}
+.iwe-tk-sec,.iwe-tk-self,.iwe-tk-blk{padding:0 0 12px}
+/* 组名吸顶：现在在哪一组随时看得见 */
+.iwe-tk-pbody .iwe-tk-h4,.iwe-tk-pbody .iwe-tk-cap{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 6px;padding:9px 14px 7px;font-size:12px;font-weight:500;color:var(--fg2);background:var(--tk-here,var(--card))}
+.iwe-tk-panel.iwe-tk-hastoc .iwe-tk-pbody .iwe-tk-h4,.iwe-tk-panel.iwe-tk-hastoc .iwe-tk-pbody .iwe-tk-cap{margin-right:-10px}
+.iwe-tk-h4 em{color:var(--fg3);font-variant-numeric:tabular-nums}
+.iwe-tk-h5{display:flex;align-items:center;gap:6px;margin:2px 0 7px;font-size:11px;color:var(--fg3)}
+.iwe-tk-h5::before{content:"";width:10px;height:1px;background:var(--fg3);opacity:.6}
+.iwe-tk-h5 em{font-variant-numeric:tabular-nums;opacity:.8}
+.iwe-tk-irow{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(var(--tk-ctl) + 14px);padding:6px 4px 6px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.iwe-tk-irow:hover{background:var(--tk-fill)}
+.iwe-tk-irow b{flex:none;min-width:44px;font-weight:600}
+.iwe-tk-irow i{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+.iwe-tk-irow em{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+
+/* 右侧文字目录条：本页各小组，当前小组下面展开它的作品块 */
+.iwe-tk-toc{display:flex;flex:none;flex-direction:column;position:relative;width:84px;min-height:0;padding:6px 0 10px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-width:none;-webkit-user-select:none;user-select:none}
+.iwe-tk-toc::-webkit-scrollbar{display:none}
+.iwe-tk-panel[data-w=wide] .iwe-tk-toc{width:140px}
+.iwe-tk-toc button{flex:none;padding:0;border:0;background:none;color:var(--fg3);text-align:left}
+.iwe-tk-toc button:hover{color:var(--fg)}
+.iwe-tk-toc button:focus-visible{outline-offset:-2px}
+.iwe-tk-tbrk{flex:none;height:1px;margin:5px 8px;background:var(--line)}
+.iwe-tk-toc .iwe-tk-t1{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:calc(var(--tk-ctl) - 6px);padding:0 6px 0 10px;font-size:12px}
+.iwe-tk-t1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.iwe-tk-t1 em{font-size:10px;font-variant-numeric:tabular-nums}
+.iwe-tk-panel[data-w=narrow] .iwe-tk-t1 em{display:none}
+.iwe-tk-toc .iwe-tk-t2{display:block;width:100%;padding:0 6px 0 18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:calc(var(--tk-ctl) - 10px)}
+.iwe-tk-t2s{flex:none;max-height:0;opacity:0;overflow:hidden;transition:max-height .22s,opacity .2s}
+.iwe-tk-t2s.iwe-tk-open{max-height:var(--tk-t2max,320px);opacity:1;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000);mask-image:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000)}
+.iwe-tk-t2s::-webkit-scrollbar{display:none}
+.iwe-tk-toc .iwe-tk-t1.iwe-tk-cur1{color:var(--fg)}
+.iwe-tk-toc .iwe-tk-t2.iwe-tk-cur{color:var(--blue)}
+.iwe-tk-toc .iwe-tk-t1.iwe-tk-cur1::before{content:"";position:absolute;left:-1px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--fg)}
+
+/* 面板底栏：已选 + 提交 */
+.iwe-tk-dock{display:flex;flex:none;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px 12px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--fg) 3%,transparent)}
+.iwe-tk-dock:empty{display:none}
+.iwe-tk-dtray{display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:6px;min-width:180px;max-height:calc(var(--tk-chip) * 2 + 10px);overflow-y:auto;scrollbar-width:thin}
+.iwe-tk-dbtn{display:flex;align-items:center;gap:8px;margin-left:auto}
+.iwe-tk-cnt{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--tk-fill2);font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.iwe-tk-meter{display:inline-flex;align-items:center;gap:6px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.iwe-tk-meter b{color:var(--fg);font-weight:600}
+.iwe-tk-meter i{width:52px;height:5px;border-radius:3px;background:var(--tk-fill2);overflow:hidden}
+.iwe-tk-meter u{display:block;height:100%;background:var(--fg);transition:width .2s}
+.iwe-tk-meter.iwe-tk-full,.iwe-tk-meter.iwe-tk-full b{color:var(--amber)}
+.iwe-tk-meter.iwe-tk-full u{background:var(--amber)}
+.iwe-tk-meter.iwe-tk-shake{animation:iwe-tk-shake .3s}
+@keyframes iwe-tk-shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.iwe-tk-btn{height:var(--tk-ctl);min-width:72px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-weight:500;white-space:nowrap}
+.iwe-tk-btn:hover{background:var(--sunk)}
+.iwe-tk-btn.iwe-tk-pri{background:var(--fg);border-color:var(--fg);color:var(--inv)}
+.iwe-tk-btn:disabled{opacity:.4}
+
+/* 容器：浮层 / 居中 / 底部弹层（openPanel），操作表（mountDisplay 的「⋯」），菜单 */
+.iwe-tk-layer{position:fixed;inset:0;z-index:2147483000;pointer-events:none}
+.iwe-tk-layer>*{pointer-events:auto}
+.iwe-tk-scrim{position:fixed;inset:0;z-index:10039;background:rgba(0,0,0,.4);opacity:0;transition:opacity .2s}
+.iwe-tk-scrim:not(.iwe-tk-show){visibility:hidden}
+.iwe-tk-scrim.iwe-tk-show.iwe-tk-in{opacity:1}
+.iwe-tk-scrim.iwe-tk-hi{z-index:10049}
+.iwe-tk-ov{position:fixed;z-index:10040;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);opacity:0;transition:opacity .18s,transform .24s cubic-bezier(.22,1,.36,1)}
+.iwe-tk-ov:focus{outline:0}
+.iwe-tk-ov.iwe-tk-pop{border-radius:14px;transform:translateY(-6px)}
+.iwe-tk-ov.iwe-tk-center{border-radius:18px;transform:scale(.97)}
+.iwe-tk-ov.iwe-tk-sheet{left:0;right:0;bottom:0;height:88vh;height:88dvh;border-bottom:0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(100%)}
+.iwe-tk-ov.iwe-tk-in{opacity:1;transform:none}
+.iwe-tk-asheet{position:fixed;z-index:10050;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);opacity:0;transition:opacity .2s,transform .24s cubic-bezier(.22,1,.36,1)}
+.iwe-tk-asheet:focus{outline:0}
+.iwe-tk-asheet.iwe-tk-bottom{left:0;right:0;bottom:0;max-height:76vh;border-bottom:0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(30px)}
+.iwe-tk-asheet.iwe-tk-center{left:50%;top:50%;width:min(480px,calc(100vw - 32px));max-height:80vh;border-radius:18px;transform:translate(-50%,-46%)}
+.iwe-tk-asheet.iwe-tk-in{opacity:1}
+.iwe-tk-asheet.iwe-tk-bottom.iwe-tk-in{transform:none}
+.iwe-tk-asheet.iwe-tk-center.iwe-tk-in{transform:translate(-50%,-50%)}
+.iwe-tk-ahead{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 16px}
+.iwe-tk-ahead b{font-size:15px;font-weight:600}
+.iwe-tk-acols,.iwe-tk-arow{display:grid;grid-template-columns:1fr repeat(var(--tk-cols,4),var(--tk-ctl));gap:6px;align-items:center;padding:0 12px 0 16px}
+.iwe-tk-acols{padding-bottom:4px;font-size:10px;color:var(--fg3);text-align:center}
+.iwe-tk-acols span:first-child{text-align:left}
+.iwe-tk-alist{overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px;scrollbar-width:thin}
+.iwe-tk-arow{min-height:calc(var(--tk-ctl) + 8px)}
+.iwe-tk-arow>div{min-width:0}
+.iwe-tk-arow b{display:flex;align-items:center;gap:6px;min-width:0;font-weight:500}
+.iwe-tk-arow b>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iwe-tk-arow i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--fg3)}
+.iwe-tk-menu{position:fixed;z-index:10060;min-width:190px;max-width:260px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);animation:iwe-tk-pop .14s}
+.iwe-tk-mh{margin-bottom:4px;padding:6px 10px 8px;border-bottom:1px solid var(--line)}
+.iwe-tk-mh b{display:block;font-weight:600}
+.iwe-tk-mh i{font-size:11px;color:var(--fg3);word-break:break-all}
+.iwe-tk-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tk-ctl);padding:0 10px;border:0;border-radius:8px;background:none;text-align:left}
+.iwe-tk-menu button:hover,.iwe-tk-menu button:focus-visible{background:var(--tk-fill2);outline:0}
+.iwe-tk-menu button.iwe-tk-dg{color:var(--red)}
+@media (prefers-reduced-motion:reduce){.iwe-tk,.iwe-tk *{animation:none!important;transition:none!important}}
+`;
+/** 按节点所在的根插样式（每个根只插一次）。节点还没挂进文档时插到 document，挂进影子根之后的下一次绘制会补插。 */
+function ensureCss(node) {
+  const r = node && node.getRootNode ? node.getRootNode() : document;
+  if (r && r.nodeType === 11) {
+    if (!r.querySelector('style[data-iwe-tk]')) r.append(h('style', { data: { iweTk: '1' } }, TK_CSS));
+    return;
+  }
+  if (!document.getElementById('iwe-tk-css')) (document.head || document.documentElement).append(h('style', { id: 'iwe-tk-css' }, TK_CSS));
+}
+/**
+ * 浮层 / 菜单挂在哪：锚点在影子 DOM 里（工作台、编辑器）就挂在同一个影子根里——工作台有 ui.layer 就用它，
+ * 没有就在那个影子根里建一层；锚点在站点页面上就挂 document.body（站点页面上没有 ui.layer，见 tool/check-site-toast.mjs）。
+ */
+function layerFor(anchor) {
+  const r = anchor && anchor.getRootNode ? anchor.getRootNode() : document;
+  if (r && r.nodeType === 11) {
+    if (ui.layer && ui.layer.isConnected && ui.layer.getRootNode() === r) return ui.layer;
+    // 建在那个影子根的 .app 里：颜色变量（--fg / --card …）挂在 .app 上，建在外面就取不到
+    const app = r.querySelector('.app') || r;
+    let l = [...app.children].find((c) => c.classList.contains('iwe-tk-layer'));
+    if (!l) { l = h('div.iwe-tk-layer'); app.append(l); }
+    return l;
+  }
+  return document.body;
+}
+
+// ── 译名 / 原名：和列表页标签筛选共用一个开关（tagfilterShowOriginal） ──
+let ORIG = null;
+const orig = () => (ORIG == null ? (ORIG = store.get('tagfilterShowOriginal', false) === true) : ORIG);
+const syncOrig = () => { ORIG = null; }; // 每次整块绘制前重读一次：别的功能可能改过
+const nameOf = (id) => (orig() ? id : tagDict.name(id));
+const altOf = (id) => (orig() ? tagDict.name(id) : id);
+const live = new Set(); // 挂着的组件根节点：切换译名 / 原名时一起换字
+function setOrig(v) {
+  store.set('tagfilterShowOriginal', !!v);
+  ORIG = !!v;
+  closeMenu();
+  for (const r of live) relabel(r);
+}
+function relabel(r) {
+  r.querySelectorAll('[data-nm]').forEach((e) => { e.textContent = nameOf(e.dataset.nm); });
+  r.querySelectorAll('.iwe-tk-chip[data-id]').forEach((e) => { e.title = altOf(e.dataset.id); });
+  paintOrig(r);
+}
+/** 只改译名 / 原名切换钮本身的状态（标题行是静态的，整块重画时不会跟着变）。 */
+function paintOrig(r) {
+  r.querySelectorAll('.iwe-tk-og').forEach((b) => { const on = !orig(); b.classList.toggle('iwe-tk-on', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', origLabel()); b.title = origLabel(); });
+}
+/** 标签在分组里的位置：「角色 › 原神」。不在词库里的写「未收录」；词库没有分组字段时不写。 */
+function pathOf(id) {
+  if (!tagDict.tag(id)) return t('tk_unknown');
+  if (!tagDict.hasGroups) return '';
+  const p = tagDict.parent(id);
+  return gName(tagDict.group(id)) + (p && tagDict.tag(p) ? ' › ' + nameOf(p) : '');
+}
+const isCat = (id) => (tagDict.tag(id) || {}).type === 'category';
+function copyText(s) { try { navigator.clipboard.writeText(s).catch(() => {}); } catch { /* 剪贴板不可用就算了 */ } }
+
+// ── 一次选择的上下文：一栏和面板共用一份 ──
+/**
+ * cfg：
+ * - title：标题；commit：'live'（点一下就生效）| 'staged'（底栏「取消 / 应用」）| 'jump'（点一下 = 跳到这个标签）
+ * - home：首页分区，键的顺序就是显示顺序。值是返回 id 数组的函数，或 true（用内置的数据：sens = 词库里的敏感标签，
+ *   hot = 各组知名度最高的，folderTop = allowed 按 counts 排序）。也可以直接给键名数组，等于每个键都是 true。
+ *   可用的键：pool（常用）、recent（最近）、used（用过）、sens、folderTop（夹内标签）、hot
+ * - exclude：可排除；mode：选了 2 个以上出现「全部 / 任一」；limit：上限（含 existing）；existing：已在名单里的 id（锁住，不能再选）
+ * - single：单选；cta：「应用」按钮的字；category：必须恰好一个分类（分类置顶、底栏有占位钮）；inPlace：一栏里不出已选托盘，已选的就在分区里亮着，点一下用、再点一下不用
+ * - categories：可选，分类的 id 列表（以站点配置为准时给；不给就用词库里类型是分类的标签）
+ * - allowed：只在这些 id 里选（Set / 数组 / Map）；counts：id → 条数（Map 或对象），给了就显示条数并按条数排
+ * - defaultTab：面板打开时直接进的一级组；isPool：管理常用标签本身（首页置顶「我的常用」）
+ * - poolAction：{ has(id), toggle(id) }，给了就在菜单里出现「加入 / 移出常用」、墙上常用的标签带星标
+ * - remote(q)：可选，返回 Promise<id 数组>。搜索时停顿一下再问一次（同一个词只问一次），回来的 id 里本地结果没有的接在结果后面、标「站点标签」
+ * - init / initEx：初始包含 / 排除的 id；initMode：'all' | 'any'
+ * - onChange(value)：每次选择变化；onCommit(value)：staged 点「应用」；onCancel()；onJump(id)：jump 点标签；onBlock(id)：菜单里出现「屏蔽」
+ * value = { include: [...], exclude: [...], mode: 'all' | 'any' }
+ */
+function createState(cfg = {}) {
+  const st = {
+    cfg, sel: new Map(), mode: cfg.initMode === 'any' ? 'any' : 'all', parts: new Set(), full: false, close: null,
+    existing: new Set(cfg.existing || []),
+    home: Array.isArray(cfg.home) ? Object.fromEntries(cfg.home.map((k) => [k, true])) : { ...(cfg.home || {}) },
+  };
+  const counts = cfg.counts || null;
+  const allowed = cfg.allowed ? new Set(cfg.allowed instanceof Map ? cfg.allowed.keys() : cfg.allowed) : null;
+  st.allowed = allowed;
+  st.ok = (id) => !allowed || allowed.has(id);
+  const catSet = cfg.categories ? new Set(cfg.categories) : null;
+  /** 是不是分类：给了 cfg.categories 就以它为准（词库没加载出来也认得），否则看词库 */
+  st.isCat = (id) => (catSet ? catSet.has(id) : isCat(id));
+  st.cats = () => (catSet ? [...catSet] : tagDict.ofType('category')).filter(st.ok);
+  st.count = (id) => (counts ? (typeof counts.get === 'function' ? counts.get(id) : counts[id]) || 0 : 0);
+  st.remoteHits = new Map(); // 搜索词（小写）→ cfg.remote 给的 id；null = 还在路上
+  let remoteT = 0;
+  /** 停顿 250ms 后问一次 cfg.remote（同一个词只问一次）；回来了调 redraw(词)，由调用方判断搜索框里还是不是这个词。 */
+  st.askRemote = (q, redraw) => {
+    if (!cfg.remote) return;
+    const k = String(q || '').trim().toLowerCase();
+    clearTimeout(remoteT);
+    if (!k || st.remoteHits.has(k)) return;
+    remoteT = setTimeout(() => {
+      st.remoteHits.set(k, null);
+      Promise.resolve().then(() => cfg.remote(k)).then((ids) => { st.remoteHits.set(k, (ids || []).filter((x) => typeof x === 'string')); redraw(k); }, () => { st.remoteHits.delete(k); });
+    }, 250);
+  };
+  for (const id of cfg.init || []) st.sel.set(id, 'in');
+  if (cfg.exclude) for (const id of cfg.initEx || []) st.sel.set(id, 'ex');
+  let saved = [new Map(st.sel), st.mode];
+
+  st.value = () => {
+    const include = [], exclude = [];
+    for (const [id, s] of st.sel) (s === 'ex' ? exclude : include).push(id);
+    return { include, exclude, mode: st.mode };
+  };
+  st.paint = () => st.parts.forEach((p) => p.paint());
+  st.changed = () => { st.paint(); if (cfg.onChange) cfg.onChange(st.value()); };
+  /** 整块重画（首页分区的数据变了，比如常用标签在别处被改了）。 */
+  st.refresh = () => st.parts.forEach((p) => p.draw && p.draw(true));
+  st.used = () => st.existing.size + st.sel.size;
+  st.inCount = () => { let n = 0; for (const s of st.sel.values()) if (s === 'in') n++; return n; };
+  st.hasCat = () => [...st.sel.keys()].some(st.isCat);
+  st.trayIds = () => { const ids = [...st.sel.keys()]; return cfg.category ? ids.sort((a, b) => st.isCat(b) - st.isCat(a)) : ids; };
+  /** 选中 / 取消 / 排除。as = 'ex' 时：没选的直接排除，已包含的改成排除，已排除的取消。 */
+  st.pick = (id, as) => {
+    if (!id) return;
+    // 第二个参数是触发这次跳转的点击事件（键盘触发时没有）：调用方据此判断修饰键，决定要不要开新标签页
+    if (cfg.commit === 'jump') { const ev = st.lastClick; st.lastClick = null; if (cfg.onJump) cfg.onJump(id, ev); if (st.close) st.close(); return; }
+    if (st.existing.has(id)) return;
+    if (st.sel.has(id)) {
+      if (as === 'ex' && cfg.exclude && st.sel.get(id) !== 'ex') st.sel.set(id, 'ex'); else st.sel.delete(id);
+    } else {
+      if (cfg.single) st.sel.clear();
+      if (cfg.category && st.isCat(id)) for (const k of [...st.sel.keys()]) if (st.isCat(k)) st.sel.delete(k);
+      if (cfg.limit && st.used() >= cfg.limit) { st.full = true; st.paint(); st.full = false; return; } // 满了：底栏计数条变色并抖一下
+      st.sel.set(id, cfg.exclude && as === 'ex' ? 'ex' : 'in');
+    }
+    st.changed();
+  };
+  st.remove = (id) => { if (st.sel.delete(id)) st.changed(); };
+  st.flip = (id) => { if (!cfg.exclude || !st.sel.has(id)) return; st.sel.set(id, st.sel.get(id) === 'ex' ? 'in' : 'ex'); st.changed(); };
+  st.clear = () => { if (!st.sel.size) return; st.sel.clear(); st.changed(); };
+  st.setMode = (m) => { m = m === 'any' ? 'any' : 'all'; if (m === st.mode) return; st.mode = m; st.changed(); };
+  /** 外面改了选择（比如地址栏变了）：照着改，默认不触发 onChange。 */
+  st.set = ({ include = [], exclude = [], mode } = {}, { silent = true } = {}) => {
+    st.sel.clear();
+    for (const id of include) st.sel.set(id, 'in');
+    if (cfg.exclude) for (const id of exclude) st.sel.set(id, 'ex');
+    if (mode) st.mode = mode === 'any' ? 'any' : 'all';
+    saved = [new Map(st.sel), st.mode];
+    if (silent) st.paint(); else st.changed();
+  };
+  st.commit = () => {
+    if (cfg.onCommit) cfg.onCommit(st.value());
+    saved = [new Map(st.sel), st.mode];
+    if (st.close) st.close();
+  };
+  /** 放弃这次的改动，回到上一次「应用」（或创建）时的选择。 */
+  st.cancel = () => {
+    st.sel = new Map(saved[0]); st.mode = saved[1];
+    st.changed();
+    if (cfg.onCancel) cfg.onCancel();
+    if (st.close) st.close();
+  };
+  return st;
+}
+
+// ── 首页分区的数据 ──
+const PREVIEW = new Set(['sens', 'folderTop', 'hot']); // 一栏里只取前几个的分区
+function hotIds(st) {
+  if (!tagDict.hasGroups) return [];
+  const pick = (g, n) => tagDict.browsable(g, st.allowed).filter((id) => tagDict.rank(id) >= 3).slice(0, n);
+  return [...pick('work', 8), ...pick('character', 8), ...pick('genre', 5), ...pick('outfit', 4)];
+}
+function homeIds(key, st) {
+  const v = key in st.home ? st.home[key] : true;
+  let ids = [];
+  if (typeof v === 'function') ids = v() || [];
+  else if (Array.isArray(v)) ids = v;
+  else if (v) {
+    if (key === 'sens') ids = tagDict.browsable(null, st.allowed).filter((id) => tagDict.tag(id).sensitive);
+    else if (key === 'hot') ids = hotIds(st);
+    else if (key === 'folderTop') ids = st.allowed ? [...st.allowed].sort((a, b) => st.count(b) - st.count(a)) : [];
+  }
+  return [...new Set(ids.map((x) => (typeof x === 'string' ? x : x && x.id)).filter(Boolean))].filter(st.ok);
+}
+
+// ── 共用的小块 HTML ──
+const dotHTML = (id) => `<span class="iwe-tk-dot" style="background:${GC[tagDict.group(id) || 'other']}"></span>`;
+function chipHTML(id, st, o = {}) {
+  const cfg = st.cfg, s = st.sel.get(id), lock = st.existing.has(id), e = esc(id);
+  const star = cfg.poolAction && !o.noStar && cfg.poolAction.has(id) ? `<span class="iwe-tk-st">${ico('star', 12)}</span>` : '';
+  const n = cfg.counts ? `<span class="iwe-tk-n">${st.count(id)}</span>` : '';
+  const b = `<button type="button" class="iwe-tk-chip${s === 'in' ? ' iwe-tk-on' : s === 'ex' ? ' iwe-tk-ex' : ''}${lock ? ' iwe-tk-lock' : ''}" data-id="${e}" tabindex="-1" aria-pressed="${!!s}"${lock ? ' aria-disabled="true"' : ''} title="${esc(altOf(id))}">${lock ? ico('lock', 12) : ''}${o.dot ? dotHTML(id) : ''}${star}<span class="iwe-tk-l" data-nm="${e}">${esc(nameOf(id))}</span>${n}</button>`;
+  const k = o.split ? tagDict.childrenOf(id, st.allowed).length : 0;
+  return k ? `<span class="iwe-tk-split">${b}<button type="button" class="iwe-tk-drill" data-act="drill" data-id="${e}" tabindex="-1" aria-label="${esc(t('tk_kidsAria', { n: nameOf(id), k }))}">${k}${ico('right', 12)}</button></span>` : b;
+}
+/** 一面标签墙。不截断：一组有多少排多少，靠右侧目录条定位。top 只给「一栏」里的预览分区用。 */
+function wallHTML(ids, key, st, o = {}) {
+  let list = st.cfg.counts && !o.keep ? [...ids].sort((a, b) => st.count(b) - st.count(a)) : ids;
+  if (o.top) list = list.slice(0, o.top);
+  return `<div class="iwe-tk-wall" data-wall="${esc(key)}">${list.map((id) => chipHTML(id, st, o)).join('')}</div>`;
+}
+function tokHTML(id, st) {
+  const s = st.sel.get(id), cat = st.cfg.category && st.isCat(id), e = esc(id), nm = esc(nameOf(id));
+  const flip = st.cfg.exclude ? `<button type="button" class="iwe-tk-tf" data-act="flip" data-id="${e}" aria-label="${esc(t(s === 'ex' ? 'tk_include' : 'tk_toExclude'))}" title="${esc(t(s === 'ex' ? 'tk_include' : 'tk_toExclude'))}">${ico(s === 'ex' ? 'minus' : 'plus', 12)}</button>` : '';
+  return `<span class="iwe-tk-tok${s === 'ex' ? ' iwe-tk-ex' : ''}${cat ? ' iwe-tk-cat' : ''}" data-tok="${e}">${flip}<button type="button" class="iwe-tk-tk" data-act="rm" data-id="${e}" aria-label="${esc(t('tk_removeN', { n: nameOf(id) }))}" title="${esc(altOf(id))}">${cat ? ico('layers', 12) : ''}<span data-nm="${e}">${nm}</span>${ico('x', 12)}</button></span>`;
+}
+/** 换托盘内容：只有新加入的那一枚播出现动画；第一次填（刚挂上）一枚都不播。 */
+function fillTray(el, html) {
+  const first = !el._tkIds, prev = el._tkIds || new Set(), now = new Set();
+  el.innerHTML = html;
+  el.querySelectorAll('.iwe-tk-tok').forEach((x) => { const id = x.dataset.tok; now.add(id); if (first || prev.has(id)) x.style.animation = 'none'; });
+  el._tkIds = now;
+}
+const modeHTML = (st) => `<span class="iwe-tk-seg iwe-tk-mode" role="group" aria-label="${esc(t('tk_modeLabel'))}">${['all', 'any'].map((v) => `<button type="button" data-act="mode" data-v="${v}" class="${st.mode === v ? 'iwe-tk-on' : ''}" aria-pressed="${st.mode === v}">${esc(t('tk_' + v))}</button>`).join('')}</span>`;
+const origLabel = () => t(orig() ? 'tk_showNameAria' : 'tk_showIdAria');
+const origToggle = () => `<button type="button" class="iwe-tk-ib iwe-tk-ibsm iwe-tk-og${orig() ? '' : ' iwe-tk-on'}" data-act="orig" aria-pressed="${!orig()}" aria-label="${esc(origLabel())}" title="${esc(origLabel())}">${ico('translate')}</button>`;
+const searchHTML = () => `<label class="iwe-tk-search">${ico('search')}<input class="iwe-tk-qin" type="search" placeholder="${esc(t('tk_search'))}" autocomplete="off" spellcheck="false" aria-label="${esc(t('tk_search'))}"><button type="button" class="iwe-tk-sx" data-act="clearq" aria-label="${esc(t('tk_clearQuery'))}" hidden>${ico('x', 12)}</button></label>`;
+/** 搜索结果的行（一栏里出在悬浮下拉里，面板里就是内容区）。每行是一个「选中」按钮，可排除时行尾再有一个「排除」按钮。 */
+function rowsHTML(q, st, max) {
+  const cfg = st.cfg, groups = tagDict.hasGroups;
+  const local = tagDict.find(q, { limit: max, allowed: st.allowed });
+  let s = local.map((id) => {
+    const v = st.sel.get(id), e = esc(id), path = pathOf(id), al = tagDict.alias(id);
+    return `<div class="iwe-tk-row"><button type="button" class="iwe-tk-rmain${v === 'in' ? ' iwe-tk-on' : v === 'ex' ? ' iwe-tk-ex' : ''}" data-act="pick" data-id="${e}">${groups ? dotHTML(id) : ''}<b data-nm="${e}">${esc(nameOf(id))}</b><i>${e}${path ? ' · ' + esc(path) : ''}${al && tagDict.tag(al) ? ' · ' + esc(t('tk_sameAs', { n: nameOf(al) })) : ''}</i>${cfg.counts ? `<span class="iwe-tk-n">${st.count(id)}</span>` : ''}</button>${cfg.exclude ? `<button type="button" class="iwe-tk-rex" data-act="pickex" data-id="${e}">${esc(t('tk_exclude'))}</button>` : ''}</div>`;
+  }).join('');
+  // cfg.remote 给的：本地词库里没有的接在后面
+  const seen = new Set(local);
+  const far = (st.remoteHits.get(q.trim().toLowerCase()) || []).filter((id) => !seen.has(id) && !tagDict.tag(id) && st.ok(id));
+  far.forEach((id) => seen.add(id));
+  s += far.map((id) => {
+    const v = st.sel.get(id), e = esc(id);
+    return `<div class="iwe-tk-row"><button type="button" class="iwe-tk-rmain${v === 'in' ? ' iwe-tk-on' : v === 'ex' ? ' iwe-tk-ex' : ''}" data-act="pick" data-id="${e}"><b>${e}</b><i>${esc(t('tk_fromSite'))}</i></button>${cfg.exclude ? `<button type="button" class="iwe-tk-rex" data-act="pickex" data-id="${e}">${esc(t('tk_exclude'))}</button>` : ''}</div>`;
+  }).join('');
+  return `<div class="iwe-tk-rows">${s || `<div class="iwe-tk-none">${esc(t('tk_noMatch'))}</div>`}</div>`;
+}
+function homeSecHTML(key, st, top) {
+  const ids = homeIds(key, st);
+  if (!ids.length) return '';
+  const label = key === 'folderTop' ? '' : t('tk_h_' + key);
+  return `<div class="iwe-tk-sec" data-sec="home.${key}" data-label="${esc(label || t('tk_h_folderTop'))}" data-n="${ids.length}">${label ? `<div class="iwe-tk-cap">${esc(label)}<em>${ids.length}</em></div>` : ''}${wallHTML(ids, 'home.' + key, st, { top, keep: !st.cfg.counts, noStar: key === 'pool' })}</div>`;
+}
+function catHTML(st) {
+  const ids = st.cats();
+  if (!ids.length) return '';
+  return `<div class="iwe-tk-sec" data-sec="home.cat" data-label="${esc(t('tk_category'))}" data-n="${ids.length}"><div class="iwe-tk-cap">${esc(t('tk_category'))}<span class="iwe-tk-dot iwe-tk-needdot"${st.hasCat() ? ' hidden' : ''}></span></div>${wallHTML(ids, 'cat', st, { keep: true })}</div>`;
+}
+/** 选择变了：只改标签的选中样式，不重建墙（不闪、不丢焦点、宽度不变）。 */
+function paintChips(root, st) {
+  root.querySelectorAll('.iwe-tk-chip[data-id],.iwe-tk-rmain[data-id]').forEach((el) => {
+    const s = st.sel.get(el.dataset.id);
+    el.classList.toggle('iwe-tk-on', s === 'in');
+    el.classList.toggle('iwe-tk-ex', s === 'ex');
+    if (el.classList.contains('iwe-tk-chip')) el.setAttribute('aria-pressed', String(!!s));
   });
-  const needDot = h('span.dot');
-  listeners.push(() => { needDot.style.display = !required || category() ? 'none' : ''; catChips.forEach(([tg, c]) => c.classList.toggle('on', has(tg.id))); });
-  // 站点的类别说明不再常驻在下面占地方：标题旁一个 ⓘ，悬停 / 聚焦时显示
-  const catInfo = siteRules.text('form.categoriesDescription') && infoTip(siteRules.text('form.categoriesDescription'));
-  const cats = section(t('category'), h('div', h('div.chips', catChips.map((x) => x[1]))), [catInfo, needDot]);
+  root.querySelectorAll('.iwe-tk-needdot').forEach((d) => { d.hidden = st.hasCat(); });
+}
+/** 每面墙只有一个 Tab 停靠点，墙里用方向键走。 */
+function rove(root) { root.querySelectorAll('.iwe-tk-wall').forEach((w) => w.querySelectorAll('button').forEach((b, i) => { b.tabIndex = i ? -1 : 0; })); }
 
-  // ── 搜索：结果在输入框下方的浮层菜单里，不挤占页面；本地词库立刻出，站点接口的结果带加载态追加 ──
-  const input = h('input', { placeholder: t('searchTags'), spellcheck: false, autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false' });
-  const search = h('div.field.tfield', { style: { height: '44px' } }, icon('search'), input);
-  // 词库是 AI 翻译的：标题旁一个 ⓘ 讲清楚只有英文是站点原名
-  const searchSec = section(t(kind === 'image' ? 'imageTags' : 'videoTags'), search, [infoTip(t('tagSourceTip'), { label: t('tagProject'), href: TAG_PROJECT_URL })]);
-  const listbox = h('div.tmenu', { role: 'listbox' });
-  let pop = null, cur = 0, local = [], remoteHits = [], loading = false, seq = 0;
-  const results = () => local.concat(remoteHits.filter((r) => !local.some((l) => l.id === r.id)));
-
-  function closeMenu() { if (pop) { const p = pop; pop = null; p.close(); } input.setAttribute('aria-expanded', 'false'); }
-  const rowIcon = (tg) => (has(tg.id) ? h('span.tick', icon('check')) : icon(tg.sensitive ? 'warn' : 'plus'));
-  /** 选中 / 取消后只换每行前面的图标，菜单本身不重建（不闪）。 */
-  function markPicked() {
-    for (const st of listbox.querySelectorAll('.st')) {
-      const on = has(st.dataset.id);
-      if (st.dataset.on === String(on)) continue;
-      st.dataset.on = String(on);
-      const tg = results().find((x) => x.id === st.dataset.id);
-      if (!tg) continue;
-      st.replaceChildren(rowIcon(tg));
-      if (on && !reducedMotion()) st.firstChild.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-    }
-  }
-  function mark() { [...listbox.querySelectorAll('.res[data-i]')].forEach((el) => el.classList.toggle('cur', +el.dataset.i === cur)); }
-  function row(tg, i) {
-    return h('button.res' + (i === cur ? '.cur' : ''), { type: 'button', role: 'option', data: { i },
-      onpointerdown: (e) => e.preventDefault(), // 点菜单项不让输入框失焦
-      onpointermove: () => { if (cur !== i) { cur = i; mark(); } },
-      onclick: () => { toggle(tg); markPicked(); } },
-    h('span.st', { data: { id: tg.id, on: String(has(tg.id)) } }, rowIcon(tg)), h('b', tagDict.name(tg.id)), h('small.mono', tg.id), h('span.kind', t(TAG_KIND[tg.type] || 'general')));
-  }
-  function drawMenu() {
-    if (!input.value.trim()) { closeMenu(); return; }
-    const list = results();
-    cur = clamp(cur, 0, Math.max(0, list.length - 1));
-    const nLocal = local.length;
-    const extra = list.slice(nLocal);
-    clear(listbox);
-    add(listbox, [
-      local.map((tg, i) => row(tg, i)),
-      // 站点接口的结果单独一组：加载中显示转圈，回来了才出条目
-      (loading || extra.length > 0) && nLocal > 0 && h('hr'),
-      (loading || extra.length > 0) && nLocal > 0 && h('div.head', t(loading ? 'searchingSite' : 'fromSite')),
-      extra.map((tg, j) => row(tg, nLocal + j)),
-      // 站点结果还在路上：先摆几行条目的骨架
-      loading && !extra.length && h('div', { 'aria-label': t('searching') }, (nLocal ? [120, 90] : [140, 100, 120]).map((w) => h('div.skrow', skel(16, 16, true), skel(w, 10), h('span', { style: { flex: 1 } }), skel(34, 16)))),
-      !list.length && !loading && h('div.res.none', t('noResult')),
-    ]);
-    if (!pop) {
-      pop = popover(search, listbox, { width: search.offsetWidth, onClose: () => { pop = null; input.setAttribute('aria-expanded', 'false'); } });
-      input.setAttribute('aria-expanded', 'true');
-    }
-    pop.style.width = search.offsetWidth + 'px';
-    pop.replace();
-  }
-  const remote = debounce(async (q, my) => {
-    const res = await svc.searchTags(q.replace(/\s+/g, '_'));
-    if (my !== seq) return; // 期间又输入了：这次的结果作废
-    remoteHits = res.map((x) => tagDict.tag(x.id) || { id: x.id, type: x.type, sensitive: !!x.sensitive });
-    loading = false;
-    search.classList.remove('busy');
-    drawMenu();
-  }, 250);
-  input.addEventListener('input', () => {
-    const q = input.value.trim();
-    const my = ++seq;
-    local = q ? tagDict.search(q).map((id) => tagDict.tag(id)) : [];
-    remoteHits = [];
-    cur = 0;
-    loading = !!q;
-    search.classList.toggle('busy', loading);
-    if (q) remote(q, my);
-    drawMenu();
+// ── 标签菜单（托盘里点名字；墙上右键 / 长按 / 菜单键是加速）──
+let menuCur = null;
+function closeMenu(refocus) {
+  if (!menuCur) return;
+  const m = menuCur;
+  menuCur = null;
+  m.el.remove();
+  document.removeEventListener('pointerdown', onMenuDown, true);
+  removeEventListener('resize', onMenuAway);
+  removeEventListener('scroll', onMenuScroll, true);
+  if (refocus && m.anchor.isConnected) m.anchor.focus({ preventScroll: true });
+}
+const onMenuDown = (e) => { if (menuCur && !e.composedPath().includes(menuCur.el)) closeMenu(); };
+const onMenuAway = () => closeMenu();
+const onMenuScroll = (e) => { if (menuCur && !(e.target instanceof Node && menuCur.el.contains(e.target))) closeMenu(); };
+function openMenu(part, anchor, id, kind) {
+  closeMenu();
+  const st = part.st, cfg = st.cfg, s = st.sel.get(id), items = [];
+  if (kind === 'tok') { if (cfg.exclude) items.push(['flip', t(s === 'ex' ? 'tk_include' : 'tk_toExclude')]); }
+  else if (cfg.commit === 'jump') { if (cfg.onJump) items.push(['jump', t('tk_jump')]); }
+  else if (!st.existing.has(id)) { items.push(['pick', t(s ? 'tk_unpick' : 'tk_pick')]); if (cfg.exclude && s !== 'ex') items.push(['ex', t('tk_exclude')]); }
+  if (cfg.poolAction) items.push(['pool', t(cfg.poolAction.has(id) ? 'tk_poolDel' : 'tk_poolAdd')]);
+  items.push(['copy', t('tk_copyId')]);
+  if (cfg.onBlock) items.push(['block', t('tk_block'), 1]);
+  if (kind === 'tok') items.push(['rm', t('tk_remove'), 1]);
+  const path = pathOf(id);
+  const el = h('div.iwe-tk.iwe-tk-menu', { role: 'menu', 'aria-label': tagDict.name(id) });
+  el.innerHTML = `<div class="iwe-tk-mh"><b>${esc(tagDict.name(id))}</b><i>${esc(id)}${path ? ' · ' + esc(path) : ''}</i></div>`
+    + items.map(([k, l, dg]) => `<button type="button" role="menuitem" data-mi="${k}" class="${dg ? 'iwe-tk-dg' : ''}">${esc(l)}</button>`).join('');
+  layerFor(anchor).append(el);
+  ensureCss(el);
+  const ar = anchor.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
+  let y = ar.bottom + 6;
+  if (y + hh > innerHeight - 8) y = Math.max(8, ar.top - hh - 6);
+  el.style.left = clamp(ar.left, 8, Math.max(8, innerWidth - w - 8)) + 'px';
+  el.style.top = y + 'px';
+  menuCur = { el, anchor, id, part };
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-mi]'); if (b) runMenu(b.dataset.mi); });
+  el.addEventListener('keydown', (e) => {
+    const bs = [...el.querySelectorAll('button')], i = bs.indexOf(e.target);
+    const go = (n) => { e.preventDefault(); e.stopPropagation(); bs[(n + bs.length) % bs.length].focus(); };
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+    else if (e.key === 'ArrowDown') go(i + 1);
+    else if (e.key === 'ArrowUp') go(i < 0 ? bs.length - 1 : i - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(bs.length - 1);
+    else if (e.key === 'Tab') { e.preventDefault(); closeMenu(true); }
   });
-  input.addEventListener('focus', () => { if (input.value.trim()) drawMenu(); });
-  input.addEventListener('keydown', (e) => {
-    const list = results();
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!pop) { drawMenu(); return; }
-      cur = clamp(cur + (e.key === 'ArrowDown' ? 1 : -1), 0, list.length - 1);
-      mark();
-      const el = listbox.querySelector(`.res[data-i="${cur}"]`);
-      el && el.scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter' && pop && list[cur]) { e.preventDefault(); toggle(list[cur]); input.select(); markPicked(); }
-    else if (e.key === 'Backspace' && !input.value && tags.length) { const last = tags[tags.length - 1]; if (last.type !== 'category') toggle(last); }
-  });
-  // 浮层是 fixed 定位：页面滚动时跟着输入框走
-  const follow = () => pop && pop.replace();
-  addEventListener('scroll', follow, true);
+  document.addEventListener('pointerdown', onMenuDown, true);
+  addEventListener('resize', onMenuAway);
+  addEventListener('scroll', onMenuScroll, true);
+  const first = el.querySelector('button');
+  if (first) first.focus({ preventScroll: true });
+}
+function runMenu(k) {
+  if (!menuCur) return;
+  const { part, id } = menuCur, st = part.st, cfg = st.cfg;
+  closeMenu(true);
+  if (k === 'flip') st.flip(id);
+  else if (k === 'pick' || k === 'jump') st.pick(id);
+  else if (k === 'ex') st.pick(id, 'ex');
+  else if (k === 'rm') st.remove(id);
+  else if (k === 'pool') { cfg.poolAction.toggle(id); st.refresh(); }
+  else if (k === 'copy') copyText(id);
+  else if (k === 'block') cfg.onBlock(id);
+  // 被操作的那一枚重画掉了（移除、改了常用）：焦点回到搜索框。影子 DOM 里 document.activeElement 只是宿主，要问所在的根
+  const ae = part.root.isConnected ? part.root.getRootNode().activeElement : null;
+  if (part.input && part.root.isConnected && !(ae && part.root.contains(ae))) part.input.focus({ preventScroll: true });
+}
 
-  // ── 用过的标签（没用过就整块不显示）──
-  const usedBox = h('div');
-  let usedChips = [];
-  listeners.push(() => usedChips.forEach(([tg, c]) => c.classList.toggle('on', has(tg.id))));
-  function forget(tg, wrap) {
-    const before = tagMemory.used();
-    tagMemory.forget(tg.id);
-    usedChips = usedChips.filter(([x]) => x.id !== tg.id);
-    const box = wrap.parentNode;
-    if (usedChips.length) flip(box, () => { wrap.style.left = wrap.offsetLeft + 'px'; wrap.style.top = wrap.offsetTop + 'px'; wrap.classList.add('out'); });
-    else wrap.classList.add('out');
-    setTimeout(() => { wrap.remove(); if (!usedChips.length) clear(usedBox); }, 200);
-    toast(t('tagForgotten', { n: tagDict.name(tg.id) }), { action: t('undo'), onAction: () => { tagMemory.restore(before); drawUsed(); } });
-  }
-  function usedChip(tg, fresh) {
-    const c = h('button.chip' + (tg.sensitive ? '.sens' : ''), { type: 'button', data: { tip: tg.id }, onclick: () => toggle(tg) }, tagDict.name(tg.id));
-    const wrap = h('span.uchip', { style: fresh ? null : { animation: 'none' } }, c,
-      h('button.rm', { type: 'button', 'aria-label': t('remove'), data: { tip: t('forgetTag') }, onclick: () => forget(tg, wrap) }, icon('x', 10)));
-    usedChips.push([tg, c]);
-    return wrap;
-  }
-  /** freshId：刚记下的那个——已有整块时只把它插到最前面，其余标签滑开，不整块重建。 */
-  function drawUsed(freshId) {
-    const box = usedBox.querySelector('.chips');
-    if (freshId && box) {
-      const tg = tagDict.tag(freshId) || tagMemory.used().find((x) => x.id === freshId);
-      if (tg) { flip(box, () => box.prepend(usedChip(tg, true))); listeners.forEach((fn) => fn()); return; }
+// ── 事件：都挂在组件自己的根元素上 ──
+function common(part, a, id, el, e) {
+  const st = part.st;
+  if (a === 'pick') st.pick(id, e && e.shiftKey ? 'ex' : undefined);
+  else if (a === 'pickex') st.pick(id, 'ex');
+  else if (a === 'rm') st.remove(id);
+  else if (a === 'flip') st.flip(id);
+  else if (a === 'mode') st.setMode(el.dataset.v);
+  else if (a === 'clear') st.clear();
+  else if (a === 'orig') setOrig(!orig());
+}
+const MENU_TARGET = '.iwe-tk-chip[data-id],.iwe-tk-rmain[data-id],.iwe-tk-tk[data-id]';
+/** 点击 / 右键 / 长按 / 键盘。返回解绑函数。 */
+function bind(root, part) {
+  let lp = 0, lpAt = null, suppress = false;
+  const onClick = (e) => {
+    if (suppress) { suppress = false; e.preventDefault(); e.stopPropagation(); return; } // 长按出了菜单：抬手那一下不算点击
+    const el = e.target.closest('[data-act],.iwe-tk-chip[data-id]');
+    if (!el || !root.contains(el) || el.disabled) return;
+    const a = el.dataset.act || 'pick', id = el.dataset.id, v = el.dataset.v;
+    part.st.lastClick = e;
+    if (!(part.act && part.act(a, el, e))) common(part, a, id, el, e);
+    // 键盘点的、点完那个按钮被重画掉了（托盘、底栏）：焦点落到重画后的同一个按钮上，找不到就回搜索框
+    if (e.detail === 0 && !el.isConnected && root.isConnected) {
+      const same = root.querySelector(`[data-act="${a}"]${id ? `[data-id="${CSS.escape(id)}"]` : ''}${v ? `[data-v="${CSS.escape(v)}"]` : ''}`);
+      if (same) same.focus(); else if (part.input) part.input.focus();
     }
-    const list = tagMemory.used().map((x) => tagDict.tag(x.id) || x).filter((x) => x.type !== 'category');
-    usedChips = [];
-    clear(usedBox);
-    if (!list.length) return;
-    const chips = h('div.chips', { style: { position: 'relative' } }, list.map((tg) => usedChip(tg, tg.id === freshId)));
-    const last = tagMemory.last().filter((x) => x.type !== 'category');
-    const addLast = last.length > 1 && h('button.btn.sm.ghost', { type: 'button', style: { marginLeft: 'auto' }, onclick: () => { for (const tg of tagMemory.last()) if (!has(tg.id)) { if (tg.type === 'category' && category()) continue; tags.push(tg); } sync(); } }, icon('clock', 14), `${t('lastUsed')} · ${last.length}`);
-    const sec = section(t('usedTags'), chips, addLast);
-    if (freshId && !reducedMotion()) sec.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
-    usedBox.append(sec);
-    listeners.forEach((fn) => fn());
+  };
+  const onCtx = (e) => {
+    const el = e.target.closest(MENU_TARGET);
+    if (!el || !root.contains(el)) return;
+    e.preventDefault();
+    if (menuCur && menuCur.anchor === el) return; // 触屏长按：我们自己已经开过了
+    openMenu(part, el, el.dataset.id, el.classList.contains('iwe-tk-tk') ? 'tok' : 'chip');
+  };
+  const onDown = (e) => {
+    if (e.pointerType === 'mouse') return;
+    const el = e.target.closest('.iwe-tk-chip[data-id],.iwe-tk-rmain[data-id]');
+    if (!el || !root.contains(el)) return;
+    clearTimeout(lp);
+    lpAt = [e.clientX, e.clientY];
+    lp = setTimeout(() => {
+      lp = 0;
+      suppress = true;
+      setTimeout(() => { suppress = false; }, 700);
+      if (!(menuCur && menuCur.anchor === el)) openMenu(part, el, el.dataset.id, 'chip'); // 系统的长按菜单事件可能先到，已经开过了
+    }, 480);
+  };
+  const onUp = (e) => {
+    if (!lp) return;
+    if (e.type === 'pointermove' && lpAt && Math.abs(e.clientX - lpAt[0]) + Math.abs(e.clientY - lpAt[1]) <= 6) return;
+    clearTimeout(lp);
+    lp = 0;
+  };
+  const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  const onKey = (e) => {
+    const el = e.target, typing = isTypingIn(el), cfg = part.st.cfg;
+    const id = el && el.dataset && el.matches && el.matches(MENU_TARGET) ? el.dataset.id : null;
+    if (e.key === 'Escape') { if (part.esc && part.esc()) stop(e); return; }
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && part.input) { stop(e); part.input.focus(); return; }
+    if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && id) { stop(e); openMenu(part, el, id, el.classList.contains('iwe-tk-tk') ? 'tok' : 'chip'); return; }
+    if (e.key === 'Enter' && e.shiftKey && id && cfg.exclude) { stop(e); part.st.pick(id, 'ex'); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { const b = root.querySelector('[data-act=commit]:not(:disabled),[data-act=done]'); if (b) { stop(e); b.click(); } return; }
+    if ((e.key === '[' || e.key === ']') && !typing && part.tocStep) { if (part.tocStep(e.key === ']' ? 1 : -1)) stop(e); return; }
+    if (/^Arrow/.test(e.key) && !typing && !e.altKey && !e.metaKey && !e.ctrlKey) arrow(e, el);
+  };
+  // 方向键：墙里左右走、上下按位置找最近的一个；结果列表 / 分组栏 / 目录条里上下走；最上面再往上回到搜索框
+  function arrow(e, el) {
+    const wall = el.closest && el.closest('.iwe-tk-wall,.iwe-tk-rows,.iwe-tk-rail,.iwe-tk-toc,.iwe-tk-pbody');
+    if (!wall || !root.contains(wall)) return;
+    const isWall = wall.classList.contains('iwe-tk-wall');
+    const bs = [...wall.querySelectorAll('button')].filter((b) => b === el || (b.offsetParent !== null && !b.closest('.iwe-tk-t2s:not(.iwe-tk-open)')));
+    const i = bs.indexOf(el);
+    if (i < 0) return;
+    let n = null;
+    if (isWall && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) n = bs[i + (e.key === 'ArrowRight' ? 1 : -1)];
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const r = el.getBoundingClientRect(), dir = e.key === 'ArrowDown' ? 1 : -1;
+      const scope = el.closest('.iwe-tk-pbody,.iwe-tk-fbody') || root;
+      const all = isWall ? [...scope.querySelectorAll('.iwe-tk-wall button,.iwe-tk-irow,.iwe-tk-rmain')].filter((b) => b.offsetParent !== null) : bs;
+      let best = 1e9;
+      for (const b of all) {
+        const q = b.getBoundingClientRect(), dy = (q.top - r.top) * dir;
+        if (dy < 6) continue;
+        const d = dy * 3 + Math.abs(q.left - r.left);
+        if (d < best) { best = d; n = b; }
+      }
+      if (!n && dir < 0 && part.input && !wall.closest('.iwe-tk-rail,.iwe-tk-toc')) { stop(e); part.input.focus(); return; }
+    }
+    if (!n) return;
+    stop(e);
+    if (isWall) { el.tabIndex = -1; n.tabIndex = 0; }
+    n.focus();
+    n.scrollIntoView({ block: 'nearest' });
   }
-
-  tagDict.load().then(() => { drawTray(); drawUsed(); });
-  drawTray();
-  drawUsed();
-  listeners.forEach((fn) => fn());
-  return {
-    el: h('div', tray, cats, searchSec, siteRules.tagRule() && h('div.note', { style: { marginTop: '8px' } }, icon('tag', 14), h('a', { href: siteRules.tagRule(), target: '_blank', rel: 'noopener', style: { color: 'inherit', textUnderlineOffset: '3px' } }, siteRules.text('form.tagsDescription') || t('tagStandard'))), usedBox),
-    refresh: () => { drawTray(); listeners.forEach((fn) => fn()); },
-    focus: () => input.focus(),
-    dispose: () => { closeMenu(); removeEventListener('scroll', follow, true); },
+  root.addEventListener('click', onClick);
+  root.addEventListener('contextmenu', onCtx);
+  root.addEventListener('pointerdown', onDown);
+  for (const ev of ['pointerup', 'pointercancel', 'pointermove']) root.addEventListener(ev, onUp);
+  root.addEventListener('keydown', onKey);
+  return () => {
+    clearTimeout(lp);
+    root.removeEventListener('click', onClick);
+    root.removeEventListener('contextmenu', onCtx);
+    root.removeEventListener('pointerdown', onDown);
+    for (const ev of ['pointerup', 'pointercancel', 'pointermove']) root.removeEventListener(ev, onUp);
+    root.removeEventListener('keydown', onKey);
+    if (menuCur && menuCur.part === part) closeMenu();
   };
 }
+
+// ── 一栏：嵌在表单分区 / 右栏卡片 / 浮层里 ──
+/**
+ * o：onBrowse()：给了就在底部出「浏览全部标签」整行按钮；compact：窄卡片里预览和搜索结果少放几个；onManage()：标题行出「管理常用」
+ * 返回 { el, refresh(), focus(), destroy() }
+ */
+function mountField(el, state, o = {}) {
+  const st = state, cfg = st.cfg;
+  let q = '', alive = true;
+  const root = h('div.iwe-tk.iwe-tk-field');
+  el.append(root);
+  root.innerHTML = `<div class="iwe-tk-fhead"><span class="iwe-tk-ftitle">${esc(cfg.title || t('tk_tags'))}</span><span class="iwe-tk-fcount"></span><span class="iwe-tk-sp"></span>${origToggle()}${o.onManage ? `<button type="button" class="iwe-tk-lnk" data-act="manage">${esc(t('tk_manage'))}</button>` : ''}</div>
+<div class="iwe-tk-tray" hidden></div>${searchHTML()}<div class="iwe-tk-fbody"></div>${o.onBrowse ? `<button type="button" class="iwe-tk-browse" data-act="browse">${ico('grid')}<span></span><em></em>${ico('right')}</button>` : ''}`;
+  const input = root.querySelector('.iwe-tk-qin'), body = root.querySelector('.iwe-tk-fbody'), tray = root.querySelector('.iwe-tk-tray');
+  const sx = root.querySelector('.iwe-tk-sx'), count = root.querySelector('.iwe-tk-fcount'), browse = root.querySelector('.iwe-tk-browse');
+  const label = root.querySelector('.iwe-tk-search');
+  // ── 搜索结果的悬浮下拉 ──
+  let drop = null, offDrop = null, shut = false; // shut：点了外面，收起到再打字 / 再点搜索框
+  /** 方向按空间定：下面放得下就朝下，放不下而上面更宽裕就朝上；高度按内容、最多 6 行、不超出可见区域（手机键盘弹出时按可视视口算）。 */
+  function place() {
+    if (!drop) return;
+    const r = label.getBoundingClientRect(), vv = window.visualViewport, gap = 6, edge = 8;
+    const top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    if (r.bottom < top || r.top > bottom || !r.width) { drop.style.visibility = 'hidden'; return; }
+    drop.style.visibility = '';
+    drop.style.maxHeight = 'none';
+    const row = drop.querySelector('.iwe-tk-row'), rh = row ? row.offsetHeight + 2 : 44;
+    const want = Math.min(drop.scrollHeight + 2, rh * 6 + 12);
+    const below = bottom - r.bottom - gap - edge, above = r.top - top - gap - edge;
+    const up = below < want && above > below;
+    drop.toggleAttribute('data-up', up);
+    drop.style.maxHeight = Math.max(rh + 12, Math.min(want, up ? above : below)) + 'px';
+    drop.style.left = r.left + 'px';
+    drop.style.width = r.width + 'px';
+    drop.style.top = up ? 'auto' : r.bottom + gap + 'px';
+    drop.style.bottom = up ? document.documentElement.clientHeight - r.top + gap + 'px' : 'auto';
+  }
+  const onAway = (e) => { const p = e.composedPath(); if (drop && !p.includes(drop) && !p.includes(label)) { shut = true; closeDrop(); } };
+  const onScr = (e) => { if (drop && !(e.target instanceof Node && drop.contains(e.target))) place(); };
+  function closeDrop() {
+    if (!drop) return;
+    offDrop();
+    document.removeEventListener('pointerdown', onAway, true);
+    removeEventListener('resize', place);
+    removeEventListener('scroll', onScr, true);
+    if (window.visualViewport) visualViewport.removeEventListener('resize', place);
+    drop.remove();
+    drop = offDrop = null;
+  }
+  function drawDrop() {
+    if (!alive || shut || !q.trim()) { closeDrop(); return; }
+    if (!drop) {
+      drop = h('div.iwe-tk.iwe-tk-drop');
+      layerFor(root).append(drop);
+      ensureCss(drop);
+      offDrop = bind(drop, part);
+      document.addEventListener('pointerdown', onAway, true);
+      addEventListener('resize', place);
+      addEventListener('scroll', onScr, true);
+      if (window.visualViewport) visualViewport.addEventListener('resize', place);
+    }
+    drop.innerHTML = rowsHTML(q, st, 30);
+    paintChips(drop, st);
+    place();
+  }
+  function draw() {
+    if (!alive) return;
+    syncOrig();
+    ensureCss(root);
+    paintOrig(root);
+    sx.hidden = !q;
+    body.innerHTML = (cfg.inPlace ? '<div class="iwe-tk-selrow" hidden></div>' : '')
+      + Object.keys(st.home).map((k) => homeSecHTML(k, st, PREVIEW.has(k) ? (o.compact ? 8 : 12) : 0)).join('');
+    if (browse) {
+      browse.children[1].textContent = t(st.allowed ? 'tk_browseGroups' : 'tk_browseAll');
+      browse.children[2].textContent = String(st.allowed ? st.allowed.size : tagDict.browsable().length);
+    }
+    paint();
+    drawDrop();
+  }
+  function paint() {
+    const ids = st.trayIds();
+    if (cfg.inPlace) {
+      // 已选、但不在下面任何分区里的（从搜索或浏览里选来的）：排在最前面一行，同样是点一下取消
+      const row = body.querySelector('.iwe-tk-selrow');
+      if (row) {
+        const shown = new Set([...body.querySelectorAll('.iwe-tk-sec .iwe-tk-chip')].map((b) => b.dataset.id));
+        const extra = ids.filter((id) => !shown.has(id));
+        const key = extra.join('\n');
+        if (row._tkKey !== key) { row._tkKey = key; row.innerHTML = extra.length ? wallHTML(extra, 'home.sel', st, { keep: true }) : ''; row.hidden = !extra.length; }
+      }
+      tray.hidden = true;
+    } else {
+      tray.hidden = !ids.length;
+      fillTray(tray, ids.map((id) => tokHTML(id, st)).join('') + (cfg.mode && st.inCount() >= 2 ? modeHTML(st) : ''));
+    }
+    rove(body);
+    paintChips(root, st);
+    if (drop) paintChips(drop, st);
+    count.textContent = ids.length ? String(ids.length) : '';
+  }
+  input.addEventListener('input', () => { q = input.value; shut = false; drawDrop(); sx.hidden = !q; st.askRemote(q, (k) => { if (alive && q.trim().toLowerCase() === k) drawDrop(); }); });
+  input.addEventListener('focus', () => { if (shut) { shut = false; drawDrop(); } });
+  label.addEventListener('pointerdown', () => { if (shut) { shut = false; drawDrop(); } });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !e.repeat && !st.cfg.inPlace && !input.value && st.sel.size) { st.remove([...st.sel.keys()].pop()); }
+    else if (e.key === 'ArrowDown') { const f = (drop || body).querySelector('button'); if (f) { e.preventDefault(); e.stopPropagation(); f.focus(); } }
+  });
+  const clearQ = () => { q = input.value = ''; sx.hidden = true; closeDrop(); };
+  const part = {
+    st, root, input, paint, draw,
+    act(a, el, e) {
+      // 在下拉里选了一个：清空搜索词、收起下拉，焦点回搜索框
+      if ((a === 'pick' || a === 'pickex') && drop && drop.contains(el)) {
+        st.pick(el.dataset.id, a === 'pickex' || (e && e.shiftKey) ? 'ex' : undefined);
+        clearQ(); input.focus({ preventScroll: true });
+        return true;
+      }
+      if (a === 'clearq') { clearQ(); input.focus(); return true; }
+      if (a === 'browse') { clearQ(); if (o.onBrowse) o.onBrowse(); return true; }
+      if (a === 'manage') { clearQ(); if (o.onManage) o.onManage(); return true; }
+      return false;
+    },
+    esc() { if (!q) return false; clearQ(); input.focus(); return true; },
+  };
+  const off = bind(root, part);
+  st.parts.add(part);
+  live.add(root);
+  const size0 = tagDict.size;
+  draw();
+  tagDict.load().then(() => { if (tagDict.size !== size0) draw(); }); // 词库刚载入（第一次打开、缓存过期）才重画
+  return {
+    el: root, refresh: draw, focus: () => input.focus({ preventScroll: true }),
+    destroy() { if (!alive) return; alive = false; closeDrop(); off(); st.parts.delete(part); live.delete(root); root.remove(); },
+  };
+}
+
+// ── 面板：浏览全部。按自己的宽度决定两栏还是一栏 ──
+/**
+ * o：title；onBack()：给了就一直有返回钮（最后一级返回交给调用方）；onClose()：标题行出关闭钮、Esc 到头时调用；
+ * onDone()：live 模式底栏出「完成」；start：{ t: 'home' } | { t: 'group', k: 一级组 }
+ * el 要有确定的高度（面板自己在里面滚）。返回 { el, refresh(), focus(), destroy() }
+ */
+function mountPanel(el, state, o = {}) {
+  const st = state, cfg = st.cfg;
+  let q = '', alive = true, wide = false;
+  let view = o.start || (cfg.defaultTab ? { t: 'group', k: cfg.defaultTab } : { t: 'home' });
+  const root = h('div.iwe-tk.iwe-tk-panel');
+  el.append(root);
+  root.innerHTML = `<div class="iwe-tk-phead"><button type="button" class="iwe-tk-ib iwe-tk-back" data-act="back" aria-label="${esc(t('tk_back'))}">${ico('left')}</button><div class="iwe-tk-ptitle"></div>${searchHTML()}${origToggle()}${o.onClose ? `<button type="button" class="iwe-tk-ib" data-act="close" aria-label="${esc(t('tk_close'))}">${ico('x')}</button>` : ''}</div>
+<div class="iwe-tk-pmain"><div class="iwe-tk-rail" role="navigation" aria-label="${esc(t('tk_groupsNav'))}"></div><div class="iwe-tk-pbody"></div><div class="iwe-tk-toc" role="navigation" aria-label="${esc(t('tk_toc'))}" hidden></div></div><div class="iwe-tk-dock"></div>`;
+  const $ = (s) => root.querySelector(s);
+  const input = $('.iwe-tk-qin'), body = $('.iwe-tk-pbody'), rail = $('.iwe-tk-rail'), dock = $('.iwe-tk-dock'), ttl = $('.iwe-tk-ptitle');
+  const backBtn = $('.iwe-tk-back'), toc = $('.iwe-tk-toc'), sx = $('.iwe-tk-sx');
+  wide = root.getBoundingClientRect().width >= 640;
+
+  const hasG = () => tagDict.hasGroups;
+  const stackNav = () => !wide; // 窄的时候分组是一层目录，点进去再返回
+  const canBack = () => !!q || view.t === 'work' || (stackNav() && view.t !== 'home') || !!o.onBack;
+  const groups = () => (hasG() ? TAG_UI_GROUPS.map((k) => ({ k, ids: tagDict.browsable(k, st.allowed) })).filter((x) => x.ids.length) : []);
+  const homeKeys = () => [...Object.keys(st.home), ...(st.allowed || stackNav() || 'hot' in st.home ? [] : ['hot'])];
+  const orderIds = (ids) => (cfg.counts ? [...ids].sort((a, b) => st.count(b) - st.count(a)) : ids);
+  const clearQ = () => { q = input.value = ''; };
+  function back() {
+    if (q) { clearQ(); draw(); return; }
+    if (view.t === 'work') { const from = view.from || { t: 'group', k: view.gk || 'work' }; view = from; draw(); if (from.top) { body.scrollTop = from.top; spy(); } return; }
+    if (stackNav() && view.t !== 'home') { view = { t: 'home' }; draw(); return; }
+    if (o.onBack) o.onBack();
+  }
+  function title() {
+    if (q) return esc(t('tk_searchTitle'));
+    if (view.t === 'work') return `<span class="iwe-tk-pdim">${esc(gName(tagDict.group(view.id) || 'other'))} › </span><span data-nm="${esc(view.id)}">${esc(nameOf(view.id))}</span>`;
+    if (view.t === 'group' && !wide) return (o.title ? `<span class="iwe-tk-pdim">${esc(o.title)} › </span>` : '') + esc(gName(view.k));
+    return esc(o.title || cfg.title || t('tk_tags'));
+  }
+  function homeHTML(G) {
+    let s = '';
+    if (cfg.isPool) s += `<div class="iwe-tk-sec" data-sec="home.mine" data-label="${esc(t('tk_mine'))}" data-n="${st.sel.size}"><div class="iwe-tk-cap">${esc(t('tk_mine'))}<em class="iwe-tk-pooln"></em></div><div class="iwe-tk-tray iwe-tk-poolwall"></div></div>`;
+    if (cfg.category) s += catHTML(st);
+    const keys = homeKeys();
+    if (!hasG()) { // 旧词库：首页分区 + 一个不分组的全量列表
+      const all = tagDict.browsable(null, st.allowed);
+      return s + keys.map((k) => homeSecHTML(k, st)).join('')
+        + (all.length ? `<div class="iwe-tk-sec" data-sec="all" data-label="${esc(t('tk_allTags'))}" data-n="${all.length}"><div class="iwe-tk-cap">${esc(t('tk_allTags'))}<em>${all.length}</em></div>${wallHTML(all, 'all', st)}</div>` : '');
+    }
+    // 窄的时候分组目录就是导航：小的分区排在它前面，大的排在它后面，免得把目录压到很深
+    const big = (k) => stackNav() && homeIds(k, st).length > 24;
+    const dir = stackNav() ? `<div class="iwe-tk-sec" data-sec="home.groups" data-label="${esc(t('tk_allGroups'))}" data-n="${G.length}"><div class="iwe-tk-cap">${esc(t('tk_allGroups'))}</div>${G.map((x) => `<button type="button" class="iwe-tk-irow" data-act="group" data-k="${x.k}"><span class="iwe-tk-dot" style="background:${GC[x.k]}"></span><b>${esc(gName(x.k))}</b><i>${orderIds(x.ids).slice(0, 3).map((id) => `<span data-nm="${esc(id)}">${esc(nameOf(id))}</span>`).join(' · ')}</i><em>${x.ids.length}</em>${ico('right')}</button>`).join('')}</div>` : '';
+    return s + keys.filter((k) => !big(k)).map((k) => homeSecHTML(k, st)).join('') + dir + keys.filter(big).map((k) => homeSecHTML(k, st)).join('');
+  }
+  function groupHTML(k) {
+    const secs = tagDict.sectionsOf(k, st.allowed);
+    return secs.map((sec, i) => {
+      const label = sec.sub ? subName(sec.group, sec.sub) : gName(k);
+      const brk = i && sec.group !== secs[i - 1].group; // 成人组里 act 和 fetish 之间，目录条上画一道分隔
+      const inner = sec.blocks
+        ? sec.blocks.map((b) => `<div class="iwe-tk-blk" data-n="${b.ids.length}" data-pid="${esc(b.parent)}"><div class="iwe-tk-h5">${b.parent ? `<span data-nm="${esc(b.parent)}">${esc(nameOf(b.parent))}</span>` : esc(t('tk_other'))}<em>${b.ids.length}</em></div>${wallHTML(b.ids, b.key, st, { split: true })}</div>`).join('')
+        : wallHTML(sec.ids, sec.key, st, { split: true });
+      return `<div class="iwe-tk-sec" data-sec="${esc(sec.key)}" data-label="${esc(label)}" data-n="${sec.ids.length}"${brk ? ' data-brk="1"' : ''}>${sec.sub ? `<div class="iwe-tk-h4">${esc(label)}<em>${sec.ids.length}</em></div>` : ''}${inner}</div>`;
+    }).join('');
+  }
+  function workHTML(id) {
+    const ks = tagDict.childrenOf(id, st.allowed);
+    const part = (label, list, key) => (list.length ? `<div class="iwe-tk-sec" data-sec="w.${key}" data-label="${esc(label)}" data-n="${list.length}"><div class="iwe-tk-h4">${esc(label)}<em>${list.length}</em></div>${wallHTML(list, 'w.' + key, st, { split: true })}</div>` : '');
+    const rg = (k) => tagDict.rawGroup(k);
+    return `<div class="iwe-tk-self"><div class="iwe-tk-wall" data-wall="w.self">${chipHTML(id, st)}</div></div>`
+      + part(t('tk_wk_c'), ks.filter((k) => rg(k) === 'character'), 'c') + part(t('tk_wk_w'), ks.filter((k) => rg(k) === 'work'), 'w')
+      + part(t('tk_other'), ks.filter((k) => rg(k) !== 'character' && rg(k) !== 'work'), 'o');
+  }
+  function railHTML(G) {
+    if (!G.length) return '';
+    const cur = (k) => !q && view.t !== 'home' && (view.k === k || view.gk === k);
+    return `<button type="button" data-act="home" class="${!q && view.t === 'home' ? 'iwe-tk-on' : ''}">${ico('star')}<span>${esc(t('tk_home'))}</span></button>`
+      + G.map((x) => `<button type="button" data-act="group" data-k="${x.k}" class="${cur(x.k) ? 'iwe-tk-on' : ''}"><span class="iwe-tk-dot" style="background:${GC[x.k]}"></span><span>${esc(gName(x.k))}</span><em>${x.ids.length}</em></button>`).join('');
+  }
+  function dockHTML() {
+    if (cfg.commit === 'jump' || (cfg.isPool && view.t === 'home' && !q)) return '';
+    const ids = st.trayIds();
+    let s = '<div class="iwe-tk-dtray">';
+    if (cfg.limit) {
+      const u = st.used();
+      s += `<span class="iwe-tk-meter${u >= cfg.limit ? ' iwe-tk-full' : ''}${st.full ? ' iwe-tk-shake' : ''}" role="status" aria-label="${esc(t('tk_used', { n: u, limit: cfg.limit }))}"><span><b>${u}</b>/${cfg.limit}</span><i><u style="width:${Math.min(100, (u / cfg.limit) * 100)}%"></u></i></span>`;
+    } else s += `<span class="iwe-tk-cnt" aria-label="${esc(t('tk_picked', { n: ids.length }))}">${ids.length}</span>`;
+    s += ids.map((id) => tokHTML(id, st)).join('');
+    if (cfg.category && !st.hasCat()) s += `<button type="button" class="iwe-tk-need" data-act="need">${esc(t('tk_category'))}</button>`;
+    s += '</div><div class="iwe-tk-dbtn">';
+    if (cfg.mode && st.inCount() >= 2) s += modeHTML(st);
+    if (ids.length > 1 && !cfg.isPool) s += `<button type="button" class="iwe-tk-lnk" data-act="clear">${esc(t('tk_clear'))}</button>`;
+    if (cfg.commit === 'staged') s += `<button type="button" class="iwe-tk-btn" data-act="cancel">${esc(t('tk_cancel'))}</button><button type="button" class="iwe-tk-btn iwe-tk-pri" data-act="commit"${ids.length ? '' : ' disabled'}>${esc(cfg.cta || t('tk_apply'))}${ids.length && !cfg.single ? ' ' + ids.length : ''}</button>`;
+    else if (o.onDone) s += `<button type="button" class="iwe-tk-btn iwe-tk-pri" data-act="done">${esc(t('tk_done'))}</button>`;
+    return s + '</div>';
+  }
+
+  // ── 右侧文字目录条：本页各小组（一级）和小组里的作品块（二级）。只在当前小组下展开它的作品块 ──
+  let TI = [], tCur = -1, stickyH = 0, raf = 0, followT = 0;
+  const topOf = (it) => Math.max(0, it.el.offsetTop - (it.lvl === 2 ? stickyH + 2 : 0));
+  /** 吸顶组名的底色：取最近一个有背景色的祖先（穿过影子根），去掉透明度。 */
+  function hereBg() {
+    for (let n = root; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode && n.getRootNode().host)) {
+      const c = getComputedStyle(n).backgroundColor;
+      if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { root.style.setProperty('--tk-here', c.replace(/rgba\(([^)]+),[^,)]+\)/, 'rgb($1)')); return; }
+    }
+  }
+  function buildToc() {
+    hereBg();
+    TI = []; tCur = -1;
+    if (!q && hasG()) body.querySelectorAll('.iwe-tk-sec[data-sec]').forEach((sec) => {
+      const p1 = TI.length;
+      TI.push({ el: sec, lvl: 1, label: sec.dataset.label, n: +sec.dataset.n || 0, brk: !!sec.dataset.brk, p1 });
+      sec.querySelectorAll('.iwe-tk-blk').forEach((b) => TI.push({ el: b, lvl: 2, pid: b.dataset.pid, n: +b.dataset.n || 0, p1 }));
+    });
+    // 页面不到一屏半不出目录条
+    let show = TI.length >= 2;
+    if (show && body.clientHeight && body.scrollHeight <= body.clientHeight * 1.5) show = false;
+    toc.hidden = !show;
+    root.classList.toggle('iwe-tk-hastoc', show);
+    if (!show) { toc.innerHTML = ''; TI = []; return; }
+    const head = body.querySelector('.iwe-tk-sec[data-sec]>.iwe-tk-h4,.iwe-tk-sec[data-sec]>.iwe-tk-cap');
+    stickyH = head ? head.offsetHeight : 0;
+    const lab = (it, full) => (it.lvl === 1 ? esc(full ? it.label : shortOf(it.label)) : it.pid ? `<span data-nm="${esc(it.pid)}">${esc(nameOf(it.pid))}</span>` : esc(t('tk_other')));
+    toc.innerHTML = TI.map((it, i) => {
+      if (it.lvl !== 1) return '';
+      const kids = TI.map((x, j) => (x.lvl === 2 && x.p1 === i ? `<button type="button" class="iwe-tk-t2" data-ti="${j}" tabindex="-1">${lab(x)}</button>` : '')).join('');
+      return (it.brk ? '<div class="iwe-tk-tbrk"></div>' : '') + `<button type="button" class="iwe-tk-t1" data-ti="${i}" tabindex="-1" title="${esc(it.label)}"><b>${lab(it, wide)}</b>${it.n ? `<em>${it.n}</em>` : ''}</button>` + (kids ? `<div class="iwe-tk-t2s" data-p1="${i}">${kids}</div>` : '');
+    }).join('');
+    layToc();
+    spy();
+  }
+  /** 当前小组下的作品块有自己的高度上限、自己滚：所有一级小组始终都在目录条上。 */
+  function layToc() {
+    if (toc.hidden || !TI.length) return;
+    let used = 16;
+    toc.querySelectorAll('.iwe-tk-t1,.iwe-tk-tbrk').forEach((e) => { used += e.offsetHeight + (e.classList.contains('iwe-tk-tbrk') ? 10 : 0); });
+    toc.style.setProperty('--tk-t2max', Math.max(84, toc.clientHeight - used) + 'px');
+  }
+  function spy() {
+    if (!TI.length || toc.hidden) return;
+    const y = body.scrollTop + stickyH + 8;
+    let cur = 0;
+    for (let i = 0; i < TI.length; i++) if (TI[i].el.offsetTop <= y) cur = i;
+    if (cur === tCur) return;
+    tCur = cur;
+    const p1 = TI[cur].p1;
+    toc.querySelectorAll('.iwe-tk-cur,.iwe-tk-cur1').forEach((e) => e.classList.remove('iwe-tk-cur', 'iwe-tk-cur1'));
+    toc.querySelectorAll(`[data-ti="${cur}"]`).forEach((e) => e.classList.add('iwe-tk-cur'));
+    toc.querySelectorAll(`[data-ti="${p1}"]`).forEach((e) => e.classList.add('iwe-tk-cur1'));
+    toc.querySelectorAll('.iwe-tk-t2s').forEach((e) => e.classList.toggle('iwe-tk-open', +e.dataset.p1 === p1));
+    toc.querySelectorAll('button[data-ti]').forEach((b) => { b.tabIndex = +b.dataset.ti === p1 ? 0 : -1; });
+    follow();
+  }
+  /** 目录条自己滚，让当前项留在看得见的地方（展开动画走完再对一次）。 */
+  function follow(again) {
+    const b = toc.querySelector(`button[data-ti="${tCur}"]`);
+    if (!b) return;
+    const box = b.closest('.iwe-tk-t2s') || toc;
+    const r = b.getBoundingClientRect(), R = box.getBoundingClientRect();
+    if (r.top < R.top + 22) box.scrollTop -= R.top + 22 - r.top;
+    else if (r.bottom > R.bottom - 22) box.scrollTop += r.bottom - R.bottom + 22;
+    if (!again) { clearTimeout(followT); followT = setTimeout(() => follow(true), 260); }
+  }
+  function tocGo(i, smooth, kb) {
+    const it = TI[i];
+    if (!it) return;
+    const y = topOf(it);
+    // 近的滑过去，远的直接到：隔着几百个标签滑过去又慢又晃
+    body.scrollTo({ top: y, behavior: smooth && Math.abs(y - body.scrollTop) < body.clientHeight * 1.5 ? 'smooth' : 'auto' });
+    if (kb) { const f = it.el.querySelector('.iwe-tk-wall button,.iwe-tk-irow,.iwe-tk-tok button'); if (f) f.focus({ preventScroll: true }); }
+  }
+  function tocStep(d) {
+    if (!TI.length) return false;
+    tocGo(Math.max(0, Math.min(TI.length - 1, tCur + d)), false, true);
+    spy();
+    return true;
+  }
+  toc.addEventListener('click', (e) => { const b = e.target.closest('button[data-ti]'); if (b) tocGo(+b.dataset.ti, e.detail !== 0, e.detail === 0); });
+  const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; spy(); }); };
+  body.addEventListener('scroll', onScroll, { passive: true });
+  let bw = 0, bh = 0;
+  const roBody = new ResizeObserver(() => {
+    if (!alive) return;
+    const w = body.clientWidth + (toc.hidden ? 0 : toc.offsetWidth), hh = body.clientHeight;
+    if (Math.abs(w - bw) < 2 && Math.abs(hh - bh) < 2) { layToc(); tCur = -1; spy(); return; }
+    bw = w; bh = hh;
+    buildToc();
+  });
+  roBody.observe(body);
+  const roRoot = new ResizeObserver((es) => {
+    if (!alive) return;
+    const w = es[0].contentRect.width;
+    if (!w) return;
+    if ((w >= 640) !== wide) { wide = w >= 640; draw(true); }
+  });
+  roRoot.observe(root);
+  // 站点切了深浅色，吸顶组名的底色要跟着换：指针进来 / 焦点进来时重取一次（只走几层祖先，不放进滚动回调里）
+  root.addEventListener('pointerenter', hereBg);
+  root.addEventListener('focusin', hereBg);
+
+  function draw(keep) {
+    if (!alive) return;
+    syncOrig();
+    ensureCss(root);
+    paintOrig(root);
+    if (!hasG() && view.t !== 'home') view = { t: 'home' };
+    const top = body.scrollTop, G = groups();
+    root.dataset.w = wide ? 'wide' : 'narrow';
+    root.classList.toggle('iwe-tk-nog', !G.length);
+    backBtn.hidden = !canBack();
+    ttl.innerHTML = title();
+    sx.hidden = !q;
+    body.innerHTML = q ? rowsHTML(q, st, wide ? 14 : 9) : view.t === 'home' ? homeHTML(G) : view.t === 'group' ? groupHTML(view.k) : workHTML(view.id);
+    rail.innerHTML = railHTML(G);
+    rove(body);
+    paint();
+    body.scrollTop = keep ? top : 0;
+    buildToc();
+  }
+  function paint() {
+    paintChips(root, st);
+    fillTray(dock, dockHTML());
+    const pw = body.querySelector('.iwe-tk-poolwall');
+    if (pw) { fillTray(pw, st.trayIds().map((id) => tokHTML(id, st)).join('')); const pn = body.querySelector('.iwe-tk-pooln'); if (pn) pn.textContent = String(st.sel.size); }
+    const m = dock.querySelector('.iwe-tk-meter.iwe-tk-shake');
+    if (m) m.addEventListener('animationend', () => m.classList.remove('iwe-tk-shake'), { once: true });
+  }
+  const focusFirst = () => { const f = body.querySelector('.iwe-tk-wall button,.iwe-tk-irow'); (f || backBtn).focus({ preventScroll: true }); };
+  input.addEventListener('input', () => { q = input.value; draw(); st.askRemote(q, (k) => { if (alive && q.trim().toLowerCase() === k) draw(true); }); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { const f = body.querySelector('button'); if (f) { e.preventDefault(); e.stopPropagation(); f.focus(); } } });
+  const part = {
+    st, root, input, paint, draw, tocStep,
+    act(a, el) {
+      if (a === 'back') { back(); return true; }
+      if (a === 'home' || a === 'need') {
+        clearQ(); view = { t: 'home' }; draw();
+        if (a === 'need') { const c = body.querySelector('.iwe-tk-wall[data-wall="cat"] button'); if (c) c.focus(); }
+        return true;
+      }
+      if (a === 'group') { clearQ(); view = { t: 'group', k: el.dataset.k }; draw(); focusFirst(); return true; }
+      if (a === 'drill') { const id = el.dataset.id; view = { t: 'work', id, gk: tagDict.group(id), from: { ...view, top: body.scrollTop } }; draw(); focusFirst(); return true; }
+      if (a === 'clearq') { clearQ(); draw(); input.focus(); return true; }
+      if (a === 'close') { if (o.onClose) o.onClose(); return true; }
+      if (a === 'done') { if (o.onDone) o.onDone(); return true; }
+      if (a === 'cancel' || a === 'commit') { const outer = !!st.close; a === 'cancel' ? st.cancel() : st.commit(); if (!outer && o.onClose) o.onClose(); return true; }
+      return false;
+    },
+    // Esc 逐级返回：清搜索 → 作品回到分组 → 窄的时候分组回到首页 → 调用方的返回 / 关闭
+    esc() {
+      if (canBack() && (q || view.t !== 'home' || o.onBack)) { back(); return true; }
+      if (o.onClose) { o.onClose(); return true; }
+      return false;
+    },
+  };
+  const off = bind(root, part);
+  st.parts.add(part);
+  live.add(root);
+  const size0 = tagDict.size;
+  draw();
+  tagDict.load().then(() => { if (tagDict.size !== size0) draw(true); });
+  return {
+    el: root, refresh: () => draw(true), focus: () => input.focus({ preventScroll: true }),
+    destroy() {
+      if (!alive) return;
+      alive = false;
+      off(); roBody.disconnect(); roRoot.disconnect(); cancelAnimationFrame(raf); clearTimeout(followT);
+      body.removeEventListener('scroll', onScroll);
+      root.removeEventListener('pointerenter', hereBg); root.removeEventListener('focusin', hereBg);
+      st.parts.delete(part); live.delete(root); root.remove();
+    },
+  };
+}
+
+// ── 只读展示：详情页 / 预览卡片。点标签 = 跳过去；「⋯」出逐行的操作表 ──
+/**
+ * ids：作品自带的标签 id。o：onJump(id)：点标签 / 操作表「看视频」；title；
+ * actions：{ pool: { has(id), toggle(id) }, block(id) }——给了哪个，操作表和菜单里就多哪一列（「复制原名」一直有）
+ * 返回 { el, update(ids), destroy() }
+ */
+function mountDisplay(el, ids, o = {}) {
+  const acts = o.actions || {};
+  const st = createState({ commit: 'jump', onJump: o.onJump, poolAction: acts.pool || null, onBlock: acts.block || null });
+  let list = [...new Set(ids || [])], alive = true, sheet = null;
+  const root = h('div.iwe-tk.iwe-tk-disp');
+  el.append(root);
+  /** 按分组切开（分组栏的顺序）；角色里，作品也在列表里的排前面、跟着作品的顺序；不在词库里的归「其他」。 */
+  function sections() {
+    const by = new Map();
+    for (const id of list) { const g = tagDict.tag(id) ? tagDict.group(id) : 'other'; const k = GC[g] ? g : 'other'; if (!by.has(k)) by.set(k, []); by.get(k).push(id); }
+    const works = by.get('work') || [], chars = by.get('character');
+    if (chars && works.length) {
+      const rank = (id) => { const i = works.indexOf(tagDict.parent(id)); return i < 0 ? works.length : i; };
+      const pos = new Map(chars.map((id, i) => [id, i]));
+      chars.sort((x, y) => rank(x) - rank(y) || pos.get(x) - pos.get(y));
+    }
+    return TAG_UI_GROUPS.filter((g) => by.has(g)).map((g) => [g, by.get(g)]);
+  }
+  /** 两个以上分组时一组一块：组名在上、标签在下；否则就是一面标签墙。 */
+  function body() {
+    const secs = tagDict.hasGroups ? sections() : [];
+    if (secs.length < 2) return `<div class="iwe-tk-wall" data-wall="disp">${list.map((id) => chipHTML(id, st, { dot: tagDict.hasGroups, noStar: true })).join('')}</div>`;
+    return `<div class="iwe-tk-drows">${secs.map(([g, ids]) => `<div class="iwe-tk-dgrp"><div class="iwe-tk-dlab">${esc(gName(g))}</div><div class="iwe-tk-wall" data-wall="disp-${g}">${ids.map((id) => chipHTML(id, st, { noStar: true })).join('')}</div></div>`).join('')}</div>`;
+  }
+  function draw() {
+    if (!alive) return;
+    syncOrig();
+    ensureCss(root);
+    root.innerHTML = `<div class="iwe-tk-fhead"><span class="iwe-tk-ftitle">${esc(o.title || t('tk_tags'))}</span><span class="iwe-tk-fcount">${list.length || ''}</span><span class="iwe-tk-sp"></span>${origToggle()}<button type="button" class="iwe-tk-ib iwe-tk-ibsm" data-act="dispmore" aria-label="${esc(t('tk_more'))}" title="${esc(t('tk_more'))}" aria-haspopup="dialog">${ico('more')}</button></div>`
+      + body();
+    rove(root);
+  }
+
+  // 操作表：每个标签一行，四个带列名的按钮（看视频 / 常用 / 屏蔽 / 复制）；手机从底部出，宽的居中
+  function closeSheet(refocus) {
+    if (!sheet) return;
+    const s = sheet;
+    sheet = null;
+    s.box.classList.remove('iwe-tk-in'); s.scrim.classList.remove('iwe-tk-in');
+    removeEventListener('resize', s.lay);
+    live.delete(s.box);
+    unlockScroll();
+    setTimeout(() => { s.box.remove(); s.scrim.remove(); }, 220);
+    if (refocus && s.from && s.from.isConnected) s.from.focus({ preventScroll: true });
+  }
+  function openSheet(from) {
+    closeSheet();
+    const layer = layerFor(root);
+    const scrim = h('div.iwe-tk.iwe-tk-scrim.iwe-tk-show.iwe-tk-hi');
+    const box = h('div.iwe-tk.iwe-tk-asheet', { role: 'dialog', 'aria-label': t('tk_more'), tabIndex: -1 });
+    layer.append(scrim, box);
+    ensureCss(box);
+    const cols = [o.onJump && ['jump', 'tk_colJump'], acts.pool && ['pool', 'tk_colPool'], acts.block && ['block', 'tk_colBlock'], ['copy', 'tk_colCopy']].filter(Boolean);
+    const btnHTML = (k, id) => {
+      const e = esc(id), nm = nameOf(id);
+      if (k === 'jump') return `<button type="button" class="iwe-tk-ib iwe-tk-ibsm" data-ra="jump" data-id="${e}" aria-label="${esc(t('tk_jumpN', { n: nm }))}" title="${esc(t('tk_jump'))}">${ico('play')}</button>`;
+      if (k === 'pool') { const on = acts.pool.has(id); return `<button type="button" class="iwe-tk-ib iwe-tk-ibsm${on ? ' iwe-tk-act' : ''}" data-ra="pool" data-id="${e}" aria-pressed="${on}" aria-label="${esc(t(on ? 'tk_poolDel' : 'tk_poolAdd'))}" title="${esc(t(on ? 'tk_poolDel' : 'tk_poolAdd'))}">${ico('star')}</button>`; }
+      if (k === 'block') return `<button type="button" class="iwe-tk-ib iwe-tk-ibsm" data-ra="block" data-id="${e}" aria-label="${esc(t('tk_block'))}" title="${esc(t('tk_block'))}">${ico('ban')}</button>`;
+      return `<button type="button" class="iwe-tk-ib iwe-tk-ibsm" data-ra="copy" data-id="${e}" aria-label="${esc(t('tk_copyId'))}" title="${esc(t('tk_copyId'))}">${ico('copy')}</button>`;
+    };
+    const fill = () => {
+      syncOrig();
+      box.style.setProperty('--tk-cols', String(cols.length));
+      box.innerHTML = `<div class="iwe-tk-ahead"><b>${esc(o.title || t('tk_tags'))}</b><span class="iwe-tk-fcount">${list.length}</span><span class="iwe-tk-sp"></span><button type="button" class="iwe-tk-ib iwe-tk-ibsm" data-ra="close" aria-label="${esc(t('tk_close'))}">${ico('x')}</button></div>`
+        + `<div class="iwe-tk-acols"><span></span>${cols.map((c) => `<span>${esc(t(c[1]))}</span>`).join('')}</div>`
+        + `<div class="iwe-tk-alist">${(tagDict.hasGroups ? sections().flatMap((x) => x[1]) : list).map((id) => { const path = pathOf(id); return `<div class="iwe-tk-arow"><div><b>${tagDict.hasGroups ? dotHTML(id) : ''}<span data-nm="${esc(id)}">${esc(nameOf(id))}</span></b><i>${esc(id)}${path ? ' · ' + esc(path) : ''}</i></div>${cols.map((c) => btnHTML(c[0], id)).join('')}</div>`; }).join('')}</div>`;
+    };
+    const lay = () => { const b = innerWidth < 560; box.classList.toggle('iwe-tk-bottom', b); box.classList.toggle('iwe-tk-center', !b); };
+    sheet = { box, scrim, from, lay };
+    fill(); lay();
+    live.add(box);
+    lockScroll();
+    addEventListener('resize', lay);
+    scrim.addEventListener('pointerdown', () => closeSheet(true));
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(true); } });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ra]');
+      if (!b) return;
+      const k = b.dataset.ra, id = b.dataset.id;
+      if (k === 'close') closeSheet(true);
+      else if (k === 'jump') { closeSheet(false); o.onJump(id); }
+      else if (k === 'pool') { acts.pool.toggle(id); fill(); const same = box.querySelector(`[data-ra="pool"][data-id="${CSS.escape(id)}"]`); if (same) same.focus(); }
+      else if (k === 'block') acts.block(id);
+      else if (k === 'copy') { copyText(id); b.innerHTML = ico('check'); setTimeout(() => { if (b.isConnected) b.innerHTML = ico('copy'); }, 1200); }
+    });
+    requestAnimationFrame(() => { box.classList.add('iwe-tk-in'); scrim.classList.add('iwe-tk-in'); });
+    const first = box.querySelector('[data-ra]');
+    if (first) first.focus({ preventScroll: true });
+  }
+  const part = {
+    st, root, input: null, draw, paint() { paintChips(root, st); },
+    act(a, el) { if (a === 'dispmore') { openSheet(el); return true; } return false; },
+    esc() { return false; },
+  };
+  const off = bind(root, part);
+  st.parts.add(part);
+  live.add(root);
+  const size0 = tagDict.size;
+  draw();
+  tagDict.load().then(() => { if (tagDict.size !== size0) draw(); });
+  return {
+    el: root,
+    update(next) { list = [...new Set(next || [])]; draw(); },
+    destroy() { if (!alive) return; alive = false; closeSheet(); off(); st.parts.delete(part); live.delete(root); root.remove(); },
+  };
+}
+
+// ── 给面板选容器：宽屏锚在元素旁（没有锚点就居中），<760 是底部弹层 ──
+/**
+ * opts：anchor（浮层贴着它；也决定挂进哪个根）、title、start、width / height（浮层的最大尺寸，默认 720×560，居中 880×600）、
+ * onClose()（关掉之后调用）、returnFocus（默认 true：关掉后焦点回到锚点）
+ * state 里 commit 为 jump 时，点标签跳转后自动关掉；staged 点「应用 / 取消」后也自动关掉。返回 { el, panel, close() }
+ */
+function openPanel(state, opts = {}) {
+  const st = state, anchor = opts.anchor || null;
+  if (st.close) st.close(); // 同一份上下文同时只开一个
+  const host = anchor ? layerFor(anchor) : document.body;
+  const scrim = h('div.iwe-tk.iwe-tk-scrim');
+  const box = h('div.iwe-tk.iwe-tk-ov', { role: 'dialog', 'aria-label': opts.title || st.cfg.title || t('tk_tags'), tabIndex: -1 });
+  host.append(scrim, box);
+  ensureCss(box);
+  let mode = '', locked = false, closed = false;
+  function layout() {
+    if (closed) return;
+    const vw = innerWidth, vh = innerHeight;
+    const next = vw < 760 ? 'sheet' : anchor && anchor.isConnected ? 'pop' : 'center';
+    if (next !== mode) {
+      box.classList.remove('iwe-tk-sheet', 'iwe-tk-pop', 'iwe-tk-center');
+      box.classList.add('iwe-tk-' + next);
+      mode = next;
+      Object.assign(box.style, { left: '', top: '', width: '', height: '' });
+    }
+    const dim = mode !== 'pop';
+    scrim.classList.toggle('iwe-tk-show', dim);
+    if (dim && !locked) { lockScroll(); locked = true; } else if (!dim && locked) { unlockScroll(); locked = false; }
+    if (mode === 'pop') {
+      // 放在锚点空间大的那一侧；两侧都放不下就对齐锚点左边、放在它下面
+      const w = Math.min(opts.width || 720, vw - 32), hh = Math.min(opts.height || 560, vh - 32), r = anchor.getBoundingClientRect();
+      const roomL = r.left - 28, roomR = vw - r.right - 28, need = Math.min(w, 480);
+      let x, y, ww = w;
+      if (roomL >= need && roomL >= roomR) { ww = Math.min(w, roomL); x = r.left - 12 - ww; y = r.top; }
+      else if (roomR >= need) { ww = Math.min(w, roomR); x = r.right + 12; y = r.top; }
+      else { x = clamp(r.left, 16, vw - w - 16); y = r.bottom + 8; }
+      Object.assign(box.style, { width: ww + 'px', height: hh + 'px', left: x + 'px', top: clamp(y, 16, Math.max(16, vh - hh - 16)) + 'px' });
+    } else if (mode === 'center') {
+      const w = Math.min(opts.width || 880, vw - 48), hh = Math.min(opts.height || 600, vh - 48);
+      Object.assign(box.style, { width: w + 'px', height: hh + 'px', left: (vw - w) / 2 + 'px', top: (vh - hh) / 2 + 'px' });
+    }
+  }
+  // 浮层：点外面就关（锚点、标签菜单、操作表除外）；居中 / 弹层：点遮罩关
+  const onDown = (e) => {
+    if (mode !== 'pop') return;
+    const path = e.composedPath();
+    if (path.includes(box) || (anchor && path.includes(anchor))) return;
+    if (path.some((n) => n && n.classList && (n.classList.contains('iwe-tk-menu') || n.classList.contains('iwe-tk-asheet') || n.classList.contains('iwe-tk-drop')))) return;
+    close();
+  };
+  const onScroll = () => { if (mode === 'pop') layout(); };
+  function close() {
+    if (closed) return;
+    closed = true;
+    if (st.close === close) st.close = null;
+    closeMenu();
+    document.removeEventListener('pointerdown', onDown, true);
+    removeEventListener('resize', layout);
+    removeEventListener('scroll', onScroll);
+    box.classList.remove('iwe-tk-in'); scrim.classList.remove('iwe-tk-in');
+    if (locked) { unlockScroll(); locked = false; }
+    setTimeout(() => { panel.destroy(); box.remove(); scrim.remove(); }, 220);
+    if (anchor && anchor.isConnected && opts.returnFocus !== false) anchor.focus({ preventScroll: true });
+    if (opts.onClose) opts.onClose();
+  }
+  layout(); // 先定尺寸再挂面板：面板按自己的宽度决定一栏还是两栏
+  const panel = mountPanel(box, st, { title: opts.title, start: opts.start, onClose: close, onDone: close });
+  st.close = close;
+  scrim.addEventListener('pointerdown', close);
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); close(); } });
+  setTimeout(() => { if (!closed) document.addEventListener('pointerdown', onDown, true); }); // 打开它的那一下点击不算「点外面」
+  addEventListener('resize', layout);
+  addEventListener('scroll', onScroll, { passive: true });
+  requestAnimationFrame(() => { box.classList.add('iwe-tk-in'); scrim.classList.add('iwe-tk-in'); });
+  if (coarse()) box.focus({ preventScroll: true }); else panel.focus(); // 触屏不主动弹键盘
+  return { el: box, panel, close };
+}
+
+return {
+  createState, mountField, mountPanel, mountDisplay, openPanel,
+  /** 分组 / 二级组的界面名字和颜色（调用方画自己的分组提示时用）。 */
+  groupName: gName, subName, groupColor: (k) => GC[k] || GC.other,
+};
+})();
 
 // ── 60-templates.js ─────────────────────────────────────────────
 // 模板：标题格式（可带 {填空}，{#} 是自动递增的期数）+ 简介 + 标签 + 分级与可见范围。
@@ -3125,6 +4382,15 @@ STYLE.push(`
 .loading{display:grid;place-items:center;min-height:50vh;color:var(--fg3)}
 .wsk .wsk-steps{display:flex;align-items:center;gap:10px;margin:0 0 28px}
 .wsk .wsk-line{flex:1;height:1px;background:var(--line)}
+/* 标签这一步：统一标签组件的面板铺在步骤里，要有确定的高度（面板自己在里面滚） */
+.tkp-bar{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:10px}
+.tkp-bar .sp{flex:1}
+.tkp-rule a{color:inherit;text-underline-offset:3px}
+.tkp-last{display:inline-flex;opacity:0;transform:scale(.92);pointer-events:none;transition:opacity .2s,transform .3s var(--spring)}
+.tkp-last.on{opacity:1;transform:none;pointer-events:auto}
+.tkp-box{display:flex;height:min(640px,calc(100vh - 300px));min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+@media (max-width:640px){.tkp-box{height:calc(100dvh - 240px);min-height:360px}}
+@media (prefers-reduced-motion:reduce){.tkp-last{transition:none}}
 `);
 
 const DRAFT_FIELDS = ['kind', 'source', 'file', 'files', 'embedUrl', 'thumbnail', 'title', 'body', 'rating', 'private', 'unlisted', 'tags', 'tplId', 'tplTitle', 'tplBody', 'customThumbnail', 'customUpload', 'fileName'];
@@ -3448,13 +4714,104 @@ async function mountWizard(host, { kind, editId, app }) {
         firstSlot: () => { const m = nextSlot(0); if (m) { enter(m); return true; } return editor.focusFirstSlot(); },
       };
     },
-    tags() {
-      const picker = tagPicker(draft.tags, changed, { required: true, kind }); // 视频、图库都必须恰好一个类别
-      setTimeout(() => !disposed && picker.focus(), 80);
-      return { el: picker.el, dispose: picker.dispose };
-    },
+    tags: () => tagsStep(),
     publish: () => publishStep(),
   };
+
+  /**
+   * 标签这一步：统一标签组件的面板直接铺在步骤里（不是弹层）。draft.tags 仍是标签对象数组 { id, type, sensitive }，原地改，
+   * 每次变化调 changed()。分类以站点配置为准，视频、图库都必须恰好一个（多选会被服务端拒绝）。
+   * 首页分区是「用过」（tagMemory）；搜索时本地词库立刻出，站点接口的结果停顿后接在后面；词库外的词可以直接加，加之前先问站点有没有。
+   */
+  function tagsStep() {
+    const cats = (svc.config.categories || []).map((c) => c.id);
+    // 词库外的标签（站点搜索、用过、上次、模板带进来的）：记下站点给的类型和敏感标记，写回 draft.tags 时要用
+    const known = new Map();
+    const note = (tg) => { if (tg && tg.id && !known.has(tg.id)) known.set(tg.id, { id: tg.id, type: tg.type || 'general', sensitive: !!tg.sensitive }); };
+    draft.tags.forEach(note); tagMemory.used().forEach(note); tagMemory.last().forEach(note);
+    const toTag = (id) => draft.tags.find((x) => x.id === id)
+      || (cats.includes(id) ? { id, type: 'category', sensitive: false } : null)
+      || tagDict.tag(id) || known.get(id) || null;
+    const pending = new Set(); // 正在问站点的词库外标签：问到了才写进 draft
+    function write(v) {
+      const before = new Set(draft.tags.map((x) => x.id));
+      const next = [];
+      for (const id of v.include) {
+        const tg = toTag(id);
+        if (tg) next.push(tg); else verify(id);
+      }
+      next.sort((a, b) => (b.type === 'category') - (a.type === 'category')); // 类别排最前，其余照选的顺序
+      for (const tg of next) if (!before.has(tg.id)) tagMemory.remember(tg);
+      draft.tags.splice(0, draft.tags.length, ...next);
+      changed();
+      paintLast();
+    }
+    /** 词库外、也没在站点搜索结果里见过的词：问一下站点，有就按站点给的类型加上，没有就提示并从选择里拿掉 */
+    function verify(id) {
+      if (pending.has(id)) return;
+      pending.add(id);
+      svc.searchTags(id).then((res) => {
+        pending.delete(id);
+        if (gone || disposed) return;
+        const hit = (res || []).find((x) => x.id === id);
+        if (hit) { note(hit); write(st.value()); return; }
+        st.remove(id);
+        toast(t('srv_invalidTag'), { error: true });
+      });
+    }
+    const st = tagKit.createState({
+      title: t(kind === 'image' ? 'imageTags' : 'videoTags'), commit: 'live', category: true, categories: cats,
+      home: { used: () => tagMemory.used().map((x) => x.id) },
+      init: draft.tags.map((x) => x.id),
+      // 站点接口的搜索：本地词库没有的结果接在后面；记下类型，选上时用
+      remote: (q) => svc.searchTags(q.replace(/\s+/g, '_')).then((res) => { res.forEach(note); return res.map((x) => x.id); }),
+      onChange: write,
+    });
+
+    // 面板上方一行：标记标准、词库说明、「上次用过」一键加回
+    const lastBtn = h('button.btn.sm.ghost', { type: 'button', onclick: addLast });
+    const lastWrap = h('span.tkp-last', lastBtn);
+    function lastList() { return tagMemory.last().filter((x) => x.type !== 'category'); }
+    function addLast() {
+      const ids = st.value().include;
+      const hasCat = ids.some((id) => cats.includes(id) || (toTag(id) || {}).type === 'category');
+      const add = [];
+      for (const tg of tagMemory.last()) {
+        if (ids.includes(tg.id) || add.includes(tg.id)) continue;
+        if (tg.type === 'category' && hasCat) continue;
+        note(tg); add.push(tg.id);
+      }
+      if (add.length) st.set({ include: [...ids, ...add] }, { silent: false });
+    }
+    function paintLast() {
+      const n = lastList().length;
+      const show = n > 1 && tagMemory.used().length > 0;
+      lastBtn.replaceChildren(icon('clock', 14), `${t('lastUsed')} · ${n}`);
+      lastWrap.classList.toggle('on', show);
+      lastWrap.inert = !show;
+    }
+    const catDesc = siteRules.text('form.categoriesDescription');
+    const bar = h('div.tkp-bar',
+      siteRules.tagRule() ? h('div.note.tkp-rule', icon('tag', 14), h('a', { href: siteRules.tagRule(), target: '_blank', rel: 'noopener' }, siteRules.text('form.tagsDescription') || t('tagStandard'))) : null,
+      catDesc ? infoTip(catDesc) : null,
+      infoTip(t('tagSourceTip'), { label: t('tagProject'), href: TAG_PROJECT_URL }),
+      h('span.sp'), lastWrap);
+    const box = h('div.tkp-box');
+    const el = h('div.tkp', bar, box);
+    paintLast();
+
+    let panel = null, gone = false;
+    // 面板要挂进文档以后再建：它按自己的宽度决定两栏还是一栏，样式也要插进工作台的影子根
+    const mount = () => {
+      if (gone || disposed || panel) return;
+      if (!el.isConnected) { requestAnimationFrame(mount); return; }
+      panel = tagKit.mountPanel(box, st, { title: t(kind === 'image' ? 'imageTags' : 'videoTags') });
+      setTimeout(() => { if (!gone && panel) panel.focus(); }, 80);
+    };
+    queueMicrotask(mount);
+    tagDict.load().then(() => { if (panel) panel.refresh(); });
+    return { el, dispose: () => { gone = true; if (panel) { panel.destroy(); panel = null; } } };
+  }
 
   function publishStep() {
     const sensitive = svc.config.blacklist || [];
@@ -3770,7 +5127,8 @@ async function mountWizard(host, { kind, editId, app }) {
   // 任何时候（包括正在输入）：⌘/Ctrl+↵ 下一步，⌘/Ctrl+⇧+↵ 上一步。输入法选词中、弹窗/菜单/浮层开着时都不响应。
   // 下一步走和按钮完全相同的闸门：按钮禁用（发布条件没满足、冷却中）或者内容步还有填空没填，就抖一下按钮并说清卡在哪。
   const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || ''));
-  const overlayOpen = () => !!ui.layer.querySelector('.scrim, .pop.in');
+  // 标签组件的菜单 / 操作表也算浮层（挂在工作台的浮层里）
+  const overlayOpen = () => !!ui.layer.querySelector('.scrim, .pop.in, .iwe-tk-menu, .iwe-tk-asheet');
   function blockedReason() {
     if (busy) return null;
     const c = checks(), left = mode === 'create' ? coolLeft() : 0;
@@ -3794,6 +5152,7 @@ async function mountWizard(host, { kind, editId, app }) {
     if (mod && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.shiftKey ? stepPrev() : stepNext(); return; }
     if (mod || e.altKey || e.shiftKey) return;
     if (typing(ui.root.activeElement) || typing(document.activeElement)) return; // 影子 DOM 里的输入框，或站点自己的搜索框
+    { const a = ui.root.activeElement; if (a && a.closest && a.closest('.iwe-tk')) return; } // 焦点在标签面板里：方向键归它（标签墙里左右走）
     if (e.key === 'ArrowRight') { e.preventDefault(); stepNext(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); stepPrev(); }
   };
@@ -5485,16 +6844,7 @@ defineStrings(
     'search.sort.views': '观看最多',
     'search.sort.likes': '点赞最多',
     'search.sort.needKw': '按相关度排序需要关键词',
-    'search.tags.ph': '输入标签，中英日都能搜',
-    'search.tags.hint': '回车 = 包含　Shift + 回车 = 排除',
-    'search.tags.hintTouch': '点选 = 包含　点右侧「排除」= 排除',
-    'search.tags.mode': '选了多个标签时',
-    'search.tags.all': '全部都要有',
-    'search.tags.any': '有一个就行',
-    'search.tags.none': '没有匹配的标签',
-    'search.tags.loading': '标签词库加载中…',
     'search.tags.exclude': '排除',
-    'search.tags.excluded': '排除：{name}',
     'search.author.ph': '输入用户名或昵称',
     'search.author.hint': '可以加多位作者，满足其一即可',
     'search.author.searching': '正在查找…',
@@ -5561,16 +6911,7 @@ defineStrings(
     'search.sort.views': 'Most viewed',
     'search.sort.likes': 'Most liked',
     'search.sort.needKw': 'Relevance needs a keyword',
-    'search.tags.ph': 'Type a tag in any language',
-    'search.tags.hint': 'Enter = include · Shift + Enter = exclude',
-    'search.tags.hintTouch': 'Tap = include · tap “Exclude” = exclude',
-    'search.tags.mode': 'With several tags',
-    'search.tags.all': 'Must have all',
-    'search.tags.any': 'Any of them',
-    'search.tags.none': 'No matching tags',
-    'search.tags.loading': 'Loading tag list…',
     'search.tags.exclude': 'Exclude',
-    'search.tags.excluded': 'Excluded: {name}',
     'search.author.ph': 'Username or display name',
     'search.author.hint': 'Add several authors to match any of them',
     'search.author.searching': 'Searching…',
@@ -5637,16 +6978,7 @@ defineStrings(
     'search.sort.views': '再生数が多い順',
     'search.sort.likes': 'いいねが多い順',
     'search.sort.needKw': '関連度順にはキーワードが必要です',
-    'search.tags.ph': 'タグを入力（日本語・英語・中国語に対応）',
-    'search.tags.hint': 'Enter = 含める　Shift + Enter = 除外',
-    'search.tags.hintTouch': 'タップ = 含める　右側の「除外」をタップ = 除外',
-    'search.tags.mode': '複数のタグを選んだとき',
-    'search.tags.all': 'すべて含む',
-    'search.tags.any': 'いずれかを含む',
-    'search.tags.none': '一致するタグがありません',
-    'search.tags.loading': 'タグ辞書を読み込み中…',
     'search.tags.exclude': '除外',
-    'search.tags.excluded': '除外：{name}',
     'search.author.ph': 'ユーザー名または表示名',
     'search.author.hint': '複数の投稿者を追加できます（いずれかに該当すれば表示）',
     'search.author.searching': '検索中…',
@@ -5887,6 +7219,9 @@ function remember(s) {
 const forget = (r) => store.set(RECENT_KEY, recentList().filter((x) => !(x.type === r.type && x.q === r.q)));
 const fromRecent = (r) => ({ ...blank(r.type), ...parseQuery(r.q), sort: r.sort || '' });
 
+/** 搜索联想里「浏览全部标签」开出来的面板（同一时刻只有一个）：换页、功能关掉时收掉 */
+let tagJump = null;
+
 // ── 浮层：同一时刻只开一个（联想、类型菜单、筛选面板、chip 弹层）──────────────
 // o: { width: 数字 | 'anchor', align: 'start' | 'end', rect()（定位用的矩形，默认锚点）, sheet（手机上改成底部抽屉）,
 //      keep: [不算「外面」的元素], returnFocus, onClose, cls, role, label }
@@ -5975,6 +7310,8 @@ const pop = (() => {
     if (!c) return;
     const tg = e.target;
     if (c.el.contains(tg) || c.anchor.contains(tg) || (c.o.keep || []).some((k) => k && k.contains(tg))) return;
+    // 统一标签组件（浮层里的标签一栏）的菜单、面板、操作表挂在 body 上：点它们不算点到外面
+    if (tg && tg.closest && tg.closest('.iwe-tk-menu,.iwe-tk-ov,.iwe-tk-scrim,.iwe-tk-asheet')) return;
     close();
   }
   // 冒泡阶段：输入框自己先处理 Esc（收起联想列表之类），处理了就 preventDefault，这里不再关浮层
@@ -6097,6 +7434,56 @@ function multiBox(cfg) {
   return { el: h('div.iwe-sx-sug', box, res), sync: renderChips, focus: () => input.focus({ preventScroll: true }) };
 }
 
+/**
+ * 「标签」条件：统一标签组件（tagKit）的一栏——可排除、选了 2 个以上出现「全部 / 任一」，点一下就写回 S().tags / excludeTags / tagMode。
+ * 首页分区是「按标签过滤」那边的收藏 + 最近（同一份）。
+ * 「浏览全部标签」：o.swap(节点 | null) 给了（搜索页筛选条的 chip 浮层），浮层原地换成面板，面板的返回钮再换回一栏；
+ * 没给（顶栏的筛选面板，里面还有别的条件）就另开统一组件自己的浮层，窄屏是底部弹层。o.done()：面板底栏「完成」。
+ */
+function tagsEditor(S, changed, o = {}) {
+  const kit = iweTagFilterKit;
+  const st = tagKit.createState({
+    title: t('search.f.tags'), commit: 'live', exclude: true, mode: true,
+    home: kit.home(), poolAction: kit.pool,
+    init: S().tags, initEx: S().excludeTags, initMode: S().tagMode,
+    onChange: (v) => {
+      const s = S();
+      for (const id of v.include) if (!s.tags.includes(id)) kit.remember(id);
+      s.tags = v.include; s.excludeTags = v.exclude; s.tagMode = v.mode;
+      changed('tags', {});
+    },
+  });
+  const host = h('div');
+  let panel = null, ov = null;
+  const field = tagKit.mountField(host, st, { onBrowse: browse });
+  const fade = (el) => { if (!reducedMotion()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); };
+  function browse() {
+    if (panel || ov) return;
+    if (!o.swap) { ov = tagKit.openPanel(st, { anchor: host, title: t('search.f.tags'), onClose: () => { ov = null; } }); return; }
+    const box = h('div.iwe-sx-tkp');
+    o.swap(box);
+    panel = tagKit.mountPanel(box, st, { title: t('search.f.tags'), onBack: back, onDone: o.done || back });
+    fade(box);
+    if (hoverDevice()) panel.focus();
+  }
+  function back() {
+    if (!panel) return;
+    panel.destroy(); panel = null;
+    o.swap(null);
+    field.refresh();
+    fade(host);
+    const b = host.querySelector('.iwe-tk-browse');
+    if (b) b.focus({ preventScroll: true });
+  }
+  return {
+    el: host,
+    // 外面改了条件（清除钮、重置、地址栏）：照着改，不触发 onChange
+    sync: () => st.set({ include: S().tags, exclude: S().excludeTags, mode: S().tagMode }),
+    focus: () => field.focus(),
+    destroy() { if (panel) { panel.destroy(); panel = null; } if (ov) ov.close(); field.destroy(); },
+  };
+}
+
 // ── 各项条件的编辑器：S() 取当前状态，changed(字段, { done }) 通知改动（done = 一次选完，chip 弹层可以收起）──
 function editorFor(f, S, changed, o = {}) {
   if (f === 'sort') {
@@ -6107,25 +7494,7 @@ function editorFor(f, S, changed, o = {}) {
     sync();
     return { el: h('div', p, hint), sync };
   }
-  if (f === 'tags') {
-    const mode = pills([['all', t('search.tags.all')], ['any', t('search.tags.any')]], () => S().tagMode, (v) => { S().tagMode = v; changed('tags', {}); });
-    const modeBox = h('div.iwe-sx-col', h('div', h('div.iwe-sx-cap', t('search.tags.mode')), mode));
-    const mb = multiBox({
-      ph: t('search.tags.ph'), label: t('search.f.tags'), exclude: true,
-      items: () => [...S().tags.map((id) => ({ key: 'in:' + id, text: tagDict.name(id), title: `${tagDict.name(id)} · ${id}` })),
-        ...S().excludeTags.map((id) => ({ key: 'ex:' + id, text: tagDict.name(id), cls: 'ex', title: t('search.tags.excluded', { name: tagDict.name(id) }) }))],
-      remove: (key) => { const [k, id] = [key.slice(0, 2), key.slice(3)]; const s = S(); if (k === 'ex') s.excludeTags = s.excludeTags.filter((x) => x !== id); else s.tags = s.tags.filter((x) => x !== id); after(); },
-      removeLast: () => { const s = S(); if (s.excludeTags.length) s.excludeTags.pop(); else if (s.tags.length) s.tags.pop(); else return false; after(); return true; },
-      query: (q, done) => done(tagDict.search(q, 30).filter((id) => !S().tags.includes(id) && !S().excludeTags.includes(id)), tagDict.size ? t('search.tags.none') : t('search.tags.loading')),
-      row: (id) => ({ main: tagDict.name(id), sub: id }),
-      pick: (id, ex) => { const s = S(); if (s.tags.includes(id) || s.excludeTags.includes(id)) return; (ex ? s.excludeTags : s.tags).push(id); after(); },
-      enterEmpty: o.enterEmpty,
-    });
-    function after() { modeBox.classList.toggle('open', S().tags.length >= 2); changed('tags', {}); }
-    const sync = () => { mb.sync(); mode.__sync(); modeBox.classList.toggle('open', S().tags.length >= 2); };
-    sync();
-    return { el: h('div', mb.el, h('div.iwe-sx-hint', t(hoverDevice() ? 'search.tags.hint' : 'search.tags.hintTouch')), modeBox), sync, focus: mb.focus };
-  }
+  if (f === 'tags') return tagsEditor(S, changed, o);
   if (f === 'author') {
     const known = new Map(); // username（小写）→ 接口返回的用户，chip 上显示昵称和头像
     const find = (u) => known.get(u.toLowerCase()) || siteData.user(u);
@@ -6223,7 +7592,10 @@ function filterPanel(S, ctl) {
     h('footer', reset, apply));
   function paintReset() { reset.disabled = !activeFilters(S()).length && !S().sort && !S().exact; }
   paintReset();
-  return { el, focusFirst: () => { if (!hoverDevice()) return; const i = body.querySelector('input'); if (i) i.focus({ preventScroll: true }); } };
+  return {
+    el, focusFirst: () => { if (!hoverDevice()) return; const i = body.querySelector('input'); if (i) i.focus({ preventScroll: true }); },
+    destroy: () => eds.forEach((e) => { if (e.destroy) e.destroy(); }), // 标签一栏和它开着的面板
+  };
 }
 
 /** 板块菜单（顶栏）。 */
@@ -6300,6 +7672,8 @@ function wireField(f) {
         rec.forEach((r) => add(recentRow(r, true)));
       } else nodes.push(h('div.empty', t('search.recent.empty')));
     }
+    // 末尾一行「浏览全部标签」：不用先想好关键词，按分组翻；点标签 = 和上面「按标签找」那几条一样直接搜
+    if (has(s.type, 'tags')) add(row('layers', t('tk_browseAll'), null, null, browseTags));
     sg.box.replaceChildren(...nodes);
     sg.rows = rows;
     setHi(-1);
@@ -6317,6 +7691,14 @@ function wireField(f) {
     render();
   }
   const closeSg = () => { if (sg.open && pop.cur === sg.pop) pop.close(); };
+  /** 统一标签组件的面板（commit: jump）：宽屏是搜索框下面的浮层，窄屏是底部弹层；点标签走 pickTag（同「按标签找」） */
+  function browseTags() {
+    closeSg();
+    if (tagJump) tagJump.close();
+    const kit = iweTagFilterKit;
+    const st = tagKit.createState({ title: t('tk_browseAll'), commit: 'jump', home: kit.home(), poolAction: kit.pool, onJump: (id) => f.pickTag(id) });
+    const me = tagJump = tagKit.openPanel(st, { anchor: f.root, returnFocus: false, onClose: () => { if (tagJump === me) tagJump = null; } });
+  }
 
   f.input.addEventListener('focus', openSg);
   f.input.addEventListener('input', () => { paintClear(); if (sg.open) render(); else openSg(); });
@@ -6388,7 +7770,7 @@ function mountHeader(form, ctx) {
     form.classList.add('open');
     pop.open(filterBtn, panel.el, {
       width: 420, align: 'end', rect: () => form.getBoundingClientRect(), sheet: true, noSuggest: true, label: t('search.filters.title'), returnFocus: filterBtn, keep: [form],
-      onClose: () => { filterBtn.setAttribute('aria-expanded', 'false'); form.classList.remove('open'); },
+      onClose: () => { filterBtn.setAttribute('aria-expanded', 'false'); form.classList.remove('open'); setTimeout(panel.destroy, 260); }, // 等浮层淡出完再拆
     });
     panel.focusFirst();
   };
@@ -6517,17 +7899,28 @@ function buildHero() {
   function openChip(f, anchor) {
     if (pop.isOn(anchor)) { pop.close(); return; }
     const clr = h('button.clr', { type: 'button' }, t('search.clearOne'));
-    const ed = editorFor(f, () => S, (ff, o = {}) => { commit(); paintClr(); if (o.done) pop.close(); }, { enterEmpty: () => pop.close() });
+    const width = f === 'tags' || f === 'author' ? 360 : f === 'date' ? 340 : null;
+    const ed = editorFor(f, () => S, (ff, o = {}) => { commit(); paintClr(); if (o.done) pop.close(); }, {
+      enterEmpty: () => pop.close(), done: () => pop.close(),
+      // 标签的「浏览全部标签」：浮层原地变大，内容换成面板；返回时换回一栏、宽度复原
+      swap: (node) => {
+        bd.replaceChildren(node || ed.el);
+        body.classList.toggle('iwe-sx-wide', !!node);
+        const c = pop.cur;
+        if (c && c.anchor === anchor) { c.o.width = node ? 720 : width; pop.reposition(); }
+      },
+    });
     clr.onclick = () => { clearField(f); commit(); ed.sync(); paintClr(); };
     function paintClr() { clr.classList.toggle('show', f !== 'sort' && fieldValue(f, S) != null); }
     paintClr();
+    const bd = h('div.bd', ed.el);
     const body = h('div.iwe-cp',
       h('div.head', icon(FDEF[f].ic, 15), h('span', t(FDEF[f].label)), clr),
-      h('div.bd', ed.el),
+      bd,
       h('button.iwe-sx-btn.primary.done', { type: 'button', onclick: () => pop.close() }, t('search.done')));
     anchor.setAttribute('aria-expanded', 'true');
-    pop.open(anchor, body, { width: f === 'tags' || f === 'author' ? 360 : f === 'date' ? 340 : null, sheet: true, label: t(FDEF[f].label), returnFocus: anchor, cls: 'iwe-pop-cp',
-      onClose: () => anchor.setAttribute('aria-expanded', 'false') });
+    pop.open(anchor, body, { width, sheet: true, label: t(FDEF[f].label), returnFocus: anchor, cls: 'iwe-pop-cp',
+      onClose: () => { anchor.setAttribute('aria-expanded', 'false'); if (ed.destroy) setTimeout(ed.destroy, 260); } }); // 等浮层淡出完再拆
     if (ed.focus && hoverDevice()) ed.focus();
   }
 
@@ -6731,6 +8124,17 @@ body.dark .iwe-pop{background:var(--body-dark);border-color:rgba(255,255,255,.09
 .iwe-cp .bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 16px}
 .iwe-cp .done{display:none}
 .iwe-pop.sheet .iwe-cp .done{display:flex;flex:none;margin:0 16px 16px}
+/* 标签条件是统一标签组件的一栏：浮层自己已经写了「标签」，一栏标题行里的名字和计数不再重复，只留「译 / 原」开关 */
+.iwe-pop .iwe-tk-field>.iwe-tk-fhead>.iwe-tk-ftitle,.iwe-pop .iwe-tk-field>.iwe-tk-fhead>.iwe-tk-fcount{display:none}
+/* 「浏览全部标签」：chip 浮层原地变大成面板，面板自带标题行和底栏（返回、清空、完成），浮层自己的标题行和「完成」收起来 */
+/* 顶栏筛选面板里点「浏览全部标签」另开的统一组件浮层（窄屏是底部弹层）：叠在筛选面板（同为 10040）和它的遮罩之上 */
+body>.iwe-pop~.iwe-tk-scrim:not(.iwe-tk-hi){z-index:10041}
+body>.iwe-pop~.iwe-tk-ov{z-index:10042}
+.iwe-cp.iwe-sx-wide{max-width:none}
+.iwe-cp.iwe-sx-wide>.head,.iwe-pop.sheet .iwe-cp.iwe-sx-wide>.done{display:none}
+.iwe-cp.iwe-sx-wide>.bd{padding:0;overflow:hidden}
+.iwe-sx-tkp{display:flex;height:min(540px,calc(100vh - 140px));min-height:320px}
+.iwe-pop.sheet .iwe-sx-tkp{height:calc(86dvh - 24px)}
 
 /* 按钮、药丸、开关 */
 .iwe-sx-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--body-darker);color:var(--text);font:inherit;font-weight:500;cursor:pointer;transition:filter .15s,opacity .15s,transform .1s}
@@ -6747,7 +8151,6 @@ body:not(.dark) .iwe-pop .iwe-sx-pill:hover:not(.on):not(:disabled){background:v
 .iwe-sx-pill:disabled{opacity:.4;cursor:not-allowed}
 .iwe-sx-hint{margin-top:6px;color:var(--muted);font-size:12px}
 .iwe-sx-hint[hidden]{display:none}
-.iwe-sx-cap{margin-bottom:6px;color:var(--muted);font-size:12px}
 .iwe-sx-switch{appearance:none;display:flex;align-items:flex-start;gap:10px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .iwe-sx-switch .tg{flex:none;position:relative;width:34px;height:20px;margin-top:1px;border-radius:999px;background:var(--body-darker);transition:background .2s}
 .iwe-sx-switch .tg::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.34,1.4,.64,1)}
@@ -6889,7 +8292,9 @@ site.register('search', {
       }
     }
     if (pop.cur && !pop.cur.anchor.isConnected) pop.close(true);
+    if (tagJump && (ctx.routeChanged || !tagJump.el.isConnected)) tagJump.close();
   },
+  leave() { if (tagJump) tagJump.close(); },
 });
 
 })();
@@ -9170,18 +10575,10 @@ let iweTagFilterKit = null;
 (() => { // 作用域隔离，防止变量名冲突
 
 defineStrings({
-  tagfilter_search: '搜索标签',
   tagfilter_recent: '最近用过',
-  tagfilter_common: '常用标签',
-  tagfilter_emptyHint: '搜索并点选标签来筛选。用过的标签会留在这里，常用的可以在「管理标签」里收藏。',
-  tagfilter_pinnedMark: '已收藏',
   tagfilter_manageTags: '管理标签',
-  tagfilter_display: '标签显示',
-  tagfilter_displayTranslated: '译名',
-  tagfilter_displayOriginal: '原名',
   tagfilter_backToOriginal: '切回原版筛选',
   tagfilter_useEnhanced: '使用增强筛选',
-  tagfilter_noResults: '无结果',
   tagfilter_saved: '已保存标签组合',
   tagfilter_saveCurrent: '保存当前组合',
   tagfilter_saveName: '给这组标签起个名字',
@@ -9193,7 +10590,6 @@ defineStrings({
   tagfilter_done: '完成',
   tagfilter_clearRecent: '清空最近',
   tagfilter_pin: '收藏',
-  tagfilter_unpin: '取消收藏',
   tagfilter_forget: '从最近移除',
   tagfilter_defaultName: '标签组合 {n}',
   tagfilter_reset: '重置',
@@ -9204,18 +10600,10 @@ defineStrings({
   tagfilter_tabTags: '标签',
   tagfilter_tabFilters: '筛选',
 }, {
-  tagfilter_search: 'Search Tags',
   tagfilter_recent: 'Recently Used',
-  tagfilter_common: 'Your Tags',
-  tagfilter_emptyHint: 'Search and pick tags to filter. Tags you use stay here; star your favorites in Manage Tags.',
-  tagfilter_pinnedMark: 'Favorite',
   tagfilter_manageTags: 'Manage Tags',
-  tagfilter_display: 'Show tags as',
-  tagfilter_displayTranslated: 'Translated',
-  tagfilter_displayOriginal: 'Original',
   tagfilter_backToOriginal: 'Back to Original Filter',
   tagfilter_useEnhanced: 'Use Enhanced Filter',
-  tagfilter_noResults: 'No Results',
   tagfilter_saved: 'Saved Tag Sets',
   tagfilter_saveCurrent: 'Save current tags',
   tagfilter_saveName: 'Name this tag set',
@@ -9227,7 +10615,6 @@ defineStrings({
   tagfilter_done: 'Done',
   tagfilter_clearRecent: 'Clear Recent',
   tagfilter_pin: 'Favorite',
-  tagfilter_unpin: 'Unfavorite',
   tagfilter_forget: 'Remove from recent',
   tagfilter_defaultName: 'Tag set {n}',
   tagfilter_reset: 'Reset',
@@ -9238,18 +10625,10 @@ defineStrings({
   tagfilter_tabTags: 'Tags',
   tagfilter_tabFilters: 'Filters',
 }, {
-  tagfilter_search: 'タグを検索',
   tagfilter_recent: '最近使用',
-  tagfilter_common: 'よく使うタグ',
-  tagfilter_emptyHint: 'タグを検索して選ぶと絞り込めます。使ったタグはここに残り、「タグを管理」でお気に入りに登録できます。',
-  tagfilter_pinnedMark: 'お気に入り',
   tagfilter_manageTags: 'タグを管理',
-  tagfilter_display: 'タグの表示',
-  tagfilter_displayTranslated: '翻訳',
-  tagfilter_displayOriginal: '原文',
   tagfilter_backToOriginal: '標準の絞り込みに戻す',
   tagfilter_useEnhanced: '拡張絞り込みを使う',
-  tagfilter_noResults: '結果なし',
   tagfilter_saved: '保存したタグセット',
   tagfilter_saveCurrent: '現在の組み合わせを保存',
   tagfilter_saveName: 'このタグセットに名前を付ける',
@@ -9261,7 +10640,6 @@ defineStrings({
   tagfilter_done: '完了',
   tagfilter_clearRecent: '履歴を消去',
   tagfilter_pin: 'お気に入りに追加',
-  tagfilter_unpin: 'お気に入りから外す',
   tagfilter_forget: '最近から削除',
   tagfilter_defaultName: 'タグセット {n}',
   tagfilter_reset: 'リセット',
@@ -9349,10 +10727,9 @@ function suggestName() {
   return (name || t('tagfilter_defaultName', { n: savedFilters.list().length + 1 })).slice(0, 30);
 }
 
-// 标签显示成译名还是原名（站点 id）：所有标签卡共用一个设置，在「管理标签」里切
+// 标签显示成译名还是原名（站点 id）：所有标签入口共用一个设置（tagfilterShowOriginal），在统一组件标题行的「译 / 原」开关里切
 const showOrig = () => store.get('tagfilterShowOriginal', false) === true;
 const tagLabel = (id) => (showOrig() ? id : tagDict.name(id));
-const tagAlt = (id) => (showOrig() ? tagDict.name(id) : id);
 
 
 // ── 「按标签过滤」「按日期过滤」标题右侧的重置按钮：有筛选时弹出（带动画），点一下清掉这一项 ──
@@ -9392,40 +10769,14 @@ site.register('tagfilter', {
   css: `
 /* 增强版标签筛选：直接放在站点自己的卡片里，不再套一层卡片；颜色、圆角、字号一律用站点自己的变量，深浅色跟着站点走 */
 .iwe-tagfilter { margin: 0; padding: 0; color: var(--text); background: none; border: 0; }
-/* 搜索框：图标在左；聚焦时主色描边 + 一圈淡光环（与搜索页一致） */
-.iwe-tagfilter-search { position: relative; margin-bottom: 16px; }
-.iwe-tagfilter-search input { width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; font: inherit; font-size: .9rem; background: var(--body); color: var(--text); transition: border-color .15s, box-shadow .15s; }
-.iwe-tagfilter-search input::placeholder { color: var(--text); opacity: .5; }
-.iwe-tagfilter-search input:hover { border-color: rgba(128,128,128,.6); }
-.iwe-tagfilter-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-faded); }
-.iwe-tagfilter-search-icon { position: absolute; left: 11px; top: 19px; display: flex; transform: translateY(-50%); pointer-events: none; opacity: .55; }
-/* 搜索结果：在输入框下方展开、把下面的内容往下推（右栏是自己滚动的容器，浮层会被它裁掉）；四周留 6px，行内左右 10px；上下键选、回车点选 */
-.iwe-tagfilter-results { margin-top: 6px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid rgba(128,128,128,.2); border-radius: 10px; background: var(--body); animation: iwe-tf-pop .16s ease-out; }
-@keyframes iwe-tf-pop { from { opacity: 0; transform: translateY(-4px); } }
-.iwe-tagfilter-result { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
-.iwe-tagfilter-result > .ic { flex: none; opacity: .5; }
-.iwe-tagfilter-result.active { background: rgba(128,128,128,.16); }
-.iwe-tagfilter-result.on { color: var(--primary); }
-.iwe-tagfilter-result.on > .ic { opacity: 1; }
-.iwe-tagfilter-result-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
-.iwe-tagfilter-result-id { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .55; }
-.iwe-tagfilter-no-results { padding: 14px; text-align: center; font-size: .85rem; opacity: .6; }
 /* 区块：标题行 = 图标 + 名字（淡）+ 右侧操作 */
 .iwe-tagfilter-section { margin-bottom: 16px; }
 .iwe-tagfilter-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--text); }
 .iwe-tf-lt { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; opacity: .65; }
 .iwe-tf-lt > .ic { flex: none; }
-.iwe-tagfilter-hint { margin: 0 0 16px; font-size: .8rem; line-height: 1.6; opacity: .6; }
-/* 常用标签：已选 / 收藏 / 最近合成一朵云。点选只换颜色（不换字重、不加图标），位置不跳 */
-.iwe-tf-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
-.iwe-tag-chip { appearance: none; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--body-darker); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; transition: background .15s, color .15s; }
-.iwe-tag-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iwe-tag-chip > .ic { flex: none; margin-left: -2px; color: var(--premium-color, #e5a400); }
-.iwe-tag-chip:hover { background: var(--body); }
-.iwe-tag-chip.selected { background: var(--primary-dark); }
-.iwe-tag-chip.selected:hover { background: var(--primary); }
-.iwe-tag-chip.selected > .ic { color: inherit; }
-.iwe-tag-chip:focus-visible, .iwe-sv-row:focus-visible, .iwe-sv-head:focus-visible, .iwe-tf-btn:focus-visible, .iwe-tf-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* 统一标签组件的一栏在卡片最上面，和下面的「已保存标签组合」隔开 */
+.iwe-tagfilter > .iwe-tk-field { margin-bottom: 16px; }
+.iwe-sv-row:focus-visible, .iwe-sv-head:focus-visible, .iwe-tf-btn:focus-visible, .iwe-tf-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @keyframes iwe-tf-in { from { opacity: 0; transform: scale(.85); } }
 /* 管理面板：电脑居中小窗，手机贴底抽屉；按钮都按手指的尺寸做，不依赖悬停 */
 .iwe-tfm-dlg { position: fixed; inset: 0; z-index: 99000; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .18s ease; }
@@ -9452,9 +10803,6 @@ site.register('tagfilter', {
 .iwe-tfm-btn.on { color: var(--premium-color, #e5a400); }
 .iwe-tfm-btn.danger { color: #e5484d; }
 .iwe-tfm-btn.link { min-width: 0; height: 26px; padding: 0 8px; background: transparent; color: var(--primary); }
-.iwe-tfm-seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--body-darker); }
-.iwe-tfm-seg button { appearance: none; height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; transition: background .15s; }
-.iwe-tfm-seg button.on { background: var(--body); box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: default; }
 @media (max-width: 600px) {
   .iwe-tfm-dlg { align-items: flex-end; padding: 0; }
   .iwe-tfm-panel { width: 100%; max-height: 86dvh; border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.22,1,.36,1); }
@@ -9495,7 +10843,7 @@ site.register('tagfilter', {
 .iwe-sv-txt { display: flex; flex-direction: column; min-width: 0; }
 .iwe-sv-name, .iwe-sv-tags { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iwe-sv-tags { font-size: .72rem; opacity: .6; }
-@media (prefers-reduced-motion: reduce) { .iwe-sv-list, .iwe-sv-caret { transition: none; } .iwe-sv-newwrap, .iwe-tagfilter-results { animation: none; } .iwe-tagfilter-saveRow { transition: opacity .12s linear; } }
+@media (prefers-reduced-motion: reduce) { .iwe-sv-list, .iwe-sv-caret { transition: none; } .iwe-sv-newwrap { animation: none; } .iwe-tagfilter-saveRow { transition: opacity .12s linear; } }
 /* 起名字的输入行（常驻元素，展开 / 收起带高度过渡） */
 .iwe-tagfilter-saveRow { display: flex; gap: 8px; max-height: 0; margin: 0; opacity: 0; overflow: hidden; transition: max-height .24s ease, opacity .18s ease, margin .24s ease; }
 .iwe-tagfilter-saveRow.open { max-height: 60px; margin: 0 0 16px; opacity: 1; }
@@ -9524,8 +10872,10 @@ site.register('tagfilter', {
   scan() {
     // 站点换页 / 换列表时会把原版筛选节点整个重渲染：每个原版节点配一个实例，节点没了就连同我们加的东西一起清掉。
     for (const el of document.querySelectorAll('.iwe-tagfilter, .iwe-tagfilter-switch')) {
-      if (el.__iweOwner && !el.__iweOwner.isConnected) el.remove();
+      if (el.__iweOwner && !el.__iweOwner.isConnected) { if (el.__iweInst) el.__iweInst.destroy(); el.remove(); }
     }
+    // 站点重渲染时整块拿掉的（我们的节点跟着原版一起离开了文档）：实例也收掉，不留着开着的面板
+    for (const inst of [...instances]) if (!inst.standalone && !inst.wrapper.isConnected) inst.destroy();
     // 桌面是右栏里的筛选；手机上点「过滤器」会在 .page 之外弹出浮窗（.modal），里面是另一份同样的筛选：两处都要增强
     // 手机浮窗：右上角放一个始终可见的关闭钮（粘在滚动容器顶部，内容怎么滚都在）；关闭 = 点站点自己的遮罩，走站点的关闭逻辑
     for (const content of document.querySelectorAll('.modal.page-videoList__mobileFilters > .modal__content, .modal > .modal__content:has(.tagFilter, .tagPicker)')) {
@@ -9540,10 +10890,12 @@ site.register('tagfilter', {
     if (!originals.length) syncResets(null);
     for (const original of originals) {
       syncResets(original);
-      if (!original.__iweTf) original.__iweTf = createInstance(original);
+      if (!original.__iweTf || original.__iweTf.dead) original.__iweTf = createInstance(original);
       original.__iweTf.sync();
     }
   },
+  // 离开视频 / 图库列表页（站点是单页应用）或功能关掉：列表页上的实例都收掉（订阅页、作者页的由它们自己收）
+  leave() { for (const inst of [...instances]) if (!inst.standalone) inst.destroy(); },
 });
 
 // 「增强 / 原版」的选择记在 store 里，换页、重开都沿用
@@ -9552,6 +10904,7 @@ const getMode = () => (store.get('tagfilterMode', 'enhanced') === 'original' ? '
 // 给没有原版标签筛选的页面（订阅页）用：在 host 里挂一份增强版标签筛选。没有「原版」可切，也不管右栏固定
 // 返回实例，调用方在自己的 scan 里调 inst.sync()
 iweTagFilterKit = {
+  /** 返回的实例：调用方在自己的 scan 里调 inst.sync()，拿掉卡片时调 inst.destroy() */
   mount(host) {
     const anchor = h('div', { hidden: true });
     host.append(anchor);
@@ -9563,14 +10916,21 @@ iweTagFilterKit = {
     btn.innerHTML = RESET_SVG;
     return btn;
   },
+  // 收藏 / 最近给别的标签入口共用（搜索页筛选条、搜索联想的「浏览全部标签」、卡片预览、侧栏），各处看到的是同一份
+  /** 收藏标签的操作：tagKit 的 poolAction / mountDisplay 的 actions.pool */
+  pool: { has: (id) => pinnedTags.has(id), toggle: (id) => pinnedTags.toggle(id) },
+  /** tagKit 的首页分区：常用（收藏）+ 最近 */
+  home: () => ({ pool: () => pinnedTags.get(), recent: recentHome }),
+  /** 把一个标签记进「最近」 */
+  remember: (id) => recentTags.add(id),
 };
+/** 「最近」分区：词库里有的、没收藏的，最多 12 个（收藏的已经在「常用」里） */
+const recentHome = () => recentTags.get().filter((id) => tagDict.tag(id) && !pinnedTags.has(id)).slice(0, 12);
 const instances = new Set();
-let outsideBound = false;
 
 function createInstance(original, { standalone = false } = {}) {
   let selectedIds = getSelectedTagsFromUrl();
-  let searchQuery = '', searchResults = [], composing = false, active = -1;
-  let sig = null, editing = null;
+  let sig = null, editing = null, dead = false, browse = null, poolPanel = null;
   const wrapper = h('div.iwe-tagfilter');
   const switchBar = h('div.iwe-tagfilter-switch',
     h('a.iwe-tagfilter-link', { onclick: () => { store.set('tagfilterMode', 'enhanced'); inst.sync(); } }, t('tagfilter_useEnhanced')));
@@ -9580,59 +10940,38 @@ function createInstance(original, { standalone = false } = {}) {
 
   const refresh = () => { sig = null; inst.sync(); };
   const apply = (ids) => { applyTagFilter(ids); refresh(); };
-  // remember：从搜索结果里新加的标签记进「最近」（会排到最近的最前面）；在常用标签云里点选不记，免得标签换位置
-  const toggleSelect = (id, { remember = true } = {}) => {
-    if (selectedIds.includes(id)) selectedIds = selectedIds.filter((x) => x !== id);
-    else { selectedIds = [...selectedIds, id]; if (remember) recentTags.add(id); }
-    apply(selectedIds);
-  };
 
-  // ── 搜索框：节点常驻，重画不碰它 ───────────────────────────────────
-  // 输入法组词期间（中文、日文）输入框一旦被换掉，组词就被打断、字根本打不进去。
-  // 所以输入框和结果容器只在这里建一次，后面的重画只换它下面的区块；组词没结束不搜，结束再搜。
-  const searchInput = h('input', { placeholder: t('tagfilter_search'), autocomplete: 'off', spellcheck: 'false', enterKeyHint: 'search' });
-  const resultsBox = h('div');
-  const searchSection = h('div.iwe-tagfilter-search', h('span.iwe-tagfilter-search-icon', icon('search', 16)), searchInput, resultsBox);
-  function closeResults() { searchInput.value = ''; searchQuery = ''; searchResults = []; active = -1; paintResults(); }
-  function pick(id) { closeResults(); toggleSelect(id); searchInput.focus(); }
-  function setActive(i) {
-    active = i;
-    const rows = resultsBox.querySelectorAll('.iwe-tagfilter-result');
-    rows.forEach((r, k) => r.classList.toggle('active', k === i));
-    if (rows[i]) rows[i].scrollIntoView({ block: 'nearest' });
-  }
-  function paintResults() {
-    if (searchResults.length) {
-      resultsBox.replaceChildren(h('div.iwe-tagfilter-results', { role: 'listbox' }, searchResults.map((tag, i) => {
-        const on = selectedIds.includes(tag.id);
-        return h('div.iwe-tagfilter-result' + (i === active ? '.active' : '') + (on ? '.on' : ''), {
-          role: 'option', 'aria-selected': String(on),
-          onpointerdown: (e) => e.preventDefault(), // 焦点留在输入框里，点完可以接着输
-          onpointermove: () => { if (active !== i) setActive(i); },
-          onclick: () => pick(tag.id),
-        }, icon(on ? 'check' : 'tag', 15), h('span.iwe-tagfilter-result-name', tagLabel(tag.id)), h('span.iwe-tagfilter-result-id', tagAlt(tag.id)));
-      })));
-    } else if (searchQuery) resultsBox.replaceChildren(h('div.iwe-tagfilter-results', h('div.iwe-tagfilter-no-results', t('tagfilter_noResults'))));
-    else resultsBox.replaceChildren();
-  }
-  function runSearch() {
-    searchQuery = searchInput.value.trim();
-    searchResults = searchQuery ? tagDict.search(searchQuery, 20).map((id) => tagDict.tag(id)).filter(Boolean) : [];
-    active = searchResults.length ? 0 : -1;
-    paintResults();
-  }
-  searchInput.addEventListener('compositionstart', () => { composing = true; });
-  searchInput.addEventListener('compositionend', () => { composing = false; runSearch(); });
-  searchInput.addEventListener('input', (e) => { if (!composing && !e.isComposing) runSearch(); });
-  searchInput.addEventListener('focus', () => { if (searchInput.value.trim() && !searchResults.length) runSearch(); });
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.isComposing || composing) return;
-    const n = searchResults.length;
-    if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
-    else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive((active - 1 + n) % n); }
-    else if (e.key === 'Enter' && n) { e.preventDefault(); pick(searchResults[Math.max(0, active)].id); }
-    else if (e.key === 'Escape' && (searchQuery || n)) { e.preventDefault(); e.stopPropagation(); closeResults(); }
+  // ── 标签选择：统一组件的「一栏」。点一下就改地址参数（AND）；首页分区 = 收藏 + 最近 ──
+  const state = tagKit.createState({
+    commit: 'live', inPlace: true,
+    home: { pool: () => pinnedTags.get(), recent: recentHome },
+    poolAction: iweTagFilterKit.pool,
+    init: selectedIds,
+    // 新选上的、收藏和最近里都没有的（从搜索里选的）记进「最近」；在收藏 / 最近里点选不记，免得那一排换位置
+    onChange: (v) => {
+      const known = new Set([...pinnedTags.get(), ...recentTags.get()]);
+      for (const id of v.include) if (!selectedIds.includes(id) && !known.has(id)) recentTags.add(id);
+      selectedIds = v.include;
+      apply(selectedIds);
+    },
   });
+  const card = () => wrapper.closest('.block') || wrapper;
+  const focusIn = (sel) => { const b = wrapper.querySelector(sel); if (b && b.isConnected) b.focus({ preventScroll: true }); };
+  /** 浏览全部：宽屏是锚在卡片旁的浮层（右栏在右边，浮层出在左侧），窄屏是底部弹层；和卡片里的一栏是同一份选择 */
+  function openBrowse() {
+    if (browse) return;
+    browse = tagKit.openPanel(state, { anchor: card(), returnFocus: false, onClose: () => { browse = null; focusIn('.iwe-tk-browse'); } });
+  }
+  /** 管理收藏标签：面板顶上是「我的常用」，点选 = 收藏 / 取消收藏 */
+  function openPool() {
+    if (poolPanel) return;
+    const ps = tagKit.createState({
+      title: t('tagfilter_pinned'), commit: 'live', isPool: true, init: pinnedTags.get(),
+      onChange: (v) => { store.set('tagfilterPinned', v.include); state.refresh(); },
+    });
+    poolPanel = tagKit.openPanel(ps, { anchor: card(), returnFocus: false, onClose: () => { poolPanel = null; state.refresh(); focusIn('.iwe-tk-field [data-act="manage"]'); } });
+  }
+  const field = tagKit.mountField(wrapper, state, { compact: true, onBrowse: openBrowse, onManage: openPool });
 
   // ── 给已保存筛选起名 / 重命名的输入行（同样常驻）────────────────────
   const nameInput = h('input', { placeholder: t('tagfilter_saveName'), maxlength: '30', autocomplete: 'off', spellcheck: 'false' });
@@ -9658,9 +10997,10 @@ function createInstance(original, { standalone = false } = {}) {
   }
 
   const dyn = h('div');
-  wrapper.append(searchSection, saveRow, dyn);
+  wrapper.append(saveRow, dyn);
 
-  // ── 管理面板：标签显示方式、最近用过 / 收藏标签 / 已保存组合的移除与改名，统一放在一个弹层里（触屏没有悬停，不靠行内小按钮）──
+  // ── 管理弹层：最近用过的移除 / 清空、已保存组合的改名与删除（触屏没有悬停，不靠行内小按钮）。
+  // 收藏标签的管理在一栏标题行的「管理常用」（统一组件的面板）；译名 / 原名在一栏标题行的「译 / 原」开关 ──
   let manageDlg = null, manageKey = null, manageTab = 'tags';
   function closeManage() {
     if (!manageDlg) return;
@@ -9668,7 +11008,7 @@ function createInstance(original, { standalone = false } = {}) {
     removeEventListener('keydown', manageKey, true);
     unlockScroll();
     d.classList.remove('open'); setTimeout(() => d.remove(), 200);
-    paintResults(); refresh();
+    state.refresh(); refresh();
   }
   let tabBtns = null;
   function paintManage(body) {
@@ -9677,16 +11017,9 @@ function createInstance(original, { standalone = false } = {}) {
     const group = (title, rows, extra) => h('div.iwe-tfm-group', h('div.iwe-tfm-title', h('span', title), extra || null), rows.length ? rows : h('div.iwe-tfm-empty', t('tagfilter_manageEmpty')));
     const again = () => { paintManage(body); sig = null; };
     const recent = recentTags.get().filter((id) => tagDict.tag(id));
-    const pinned = pinnedTags.get();
     const saved = savedFilters.list();
-    const display = row(t('tagfilter_display'), h('div.iwe-tfm-seg', { role: 'radiogroup' }, [false, true].map((v) => h('button' + (showOrig() === v ? '.on' : ''), {
-      type: 'button', role: 'radio', 'aria-checked': String(showOrig() === v),
-      onclick: () => { store.set('tagfilterShowOriginal', v); again(); },
-    }, t(v ? 'tagfilter_displayOriginal' : 'tagfilter_displayTranslated')))));
     const pane = manageTab === 'tags'
-      ? [h('div.iwe-tfm-group', display),
-        group(t('tagfilter_pinned'), pinned.map((id) => row(tagLabel(id), btn(t('tagfilter_unpin'), () => { pinnedTags.toggle(id); again(); }, '.danger')))),
-        group(t('tagfilter_recent'), recent.map((id) => row(tagLabel(id),
+      ? [group(t('tagfilter_recent'), recent.map((id) => row(tagLabel(id),
           btn(pinnedTags.has(id) ? '★' : '☆', () => { pinnedTags.toggle(id); again(); }, pinnedTags.has(id) ? '.on' : ''),
           btn(t('tagfilter_delete'), () => { recentTags.remove(id); again(); }, '.danger'))),
           recent.length ? btn(t('tagfilter_clearRecent'), () => { recentTags.clear(); again(); }, '.link') : null)]
@@ -9745,25 +11078,6 @@ function createInstance(original, { standalone = false } = {}) {
     return sec;
   }
 
-  // 常用标签：已选（地址栏里有、但不在收藏 / 最近里的）→ 收藏 → 最近（最多 12 个）。
-  // 点选只换颜色，顺序不随选中变化；收藏的前面带星
-  function cloudSection() {
-    const pinned = pinnedTags.get();
-    const recent = recentTags.get().filter((id) => tagDict.tag(id) && !pinned.includes(id)).slice(0, 12);
-    const extra = selectedIds.filter((id) => !pinned.includes(id) && !recent.includes(id));
-    const ids = [...extra, ...pinned, ...recent];
-    if (!ids.length) return h('p.iwe-tagfilter-hint', t('tagfilter_emptyHint'));
-    return h('div.iwe-tagfilter-section',
-      h('div.iwe-tagfilter-label', label('tag', t('tagfilter_common'))),
-      h('div.iwe-tf-cloud', ids.map((id) => {
-        const on = selectedIds.includes(id), pin = pinned.includes(id);
-        return h('button.iwe-tag-chip' + (on ? '.selected' : ''), {
-          type: 'button', 'aria-pressed': String(on), title: tagAlt(id) + (pin ? ' · ' + t('tagfilter_pinnedMark') : ''),
-          onclick: () => toggleSelect(id, { remember: false }),
-        }, pin ? icon('star', 13) : null, h('span', tagLabel(id)));
-      })));
-  }
-
   function render() {
     const cur = tagSetKey(selectedIds);
     const savedList = savedFilters.list();
@@ -9772,12 +11086,14 @@ function createInstance(original, { standalone = false } = {}) {
       h('button.iwe-tf-btn', { type: 'button', onclick: openManage }, icon('pencil', 14), t('tagfilter_manageTags')),
       standalone ? null : h('button.iwe-tf-ghost', { type: 'button', onclick: () => { store.set('tagfilterMode', 'original'); inst.sync(); } }, t('tagfilter_backToOriginal')));
     // 用 add()：区块可能是 null，原生 replaceChildren 会把它当成文字 "null" 插进去
-    add(clear(dyn), [savedList.length || canSave ? savedSection(savedList, cur, canSave) : null, cloudSection(), footer]);
+    add(clear(dyn), [savedList.length || canSave ? savedSection(savedList, cur, canSave) : null, footer]);
   }
 
   const inst = {
-    wrapper,
+    wrapper, standalone,
+    get dead() { return dead; },
     sync() {
+      if (dead) return;
       const mode = standalone ? 'enhanced' : getMode();
       original.classList.toggle('iwe-original-filter', mode === 'enhanced');
       wrapper.hidden = mode !== 'enhanced';
@@ -9785,26 +11101,31 @@ function createInstance(original, { standalone = false } = {}) {
       // 筛选栏整列钉在顶栏下：比视口高时栏内可滚，滚到头带动页面
       const col = !standalone && original.closest('.col-lg-3 > .row');
       if (col) { col.classList.add('iwe-filter-sticky'); stickySidebar(col); }
-      if (mode !== 'enhanced') return;
-      // 输入框和结果容器是常驻的，重画只换 dyn 里的区块，正在输入也不会被打断
-      const next = location.search + '|' + tagDict.size + '|' + showOrig(); // 词库加载完也要重画（译名才出来）；在管理面板里切了译名 / 原名，每张卡都要重画
+      if (mode !== 'enhanced') { if (browse) browse.close(); if (poolPanel) poolPanel.close(); return; }
+      // 一栏（输入框、托盘）是常驻的，地址变了只照着改选择、重画 dyn 里的区块，正在输入也不会被打断
+      const next = location.search + '|' + tagDict.size + '|' + showOrig(); // 词库加载完也要重画（译名才出来）；切了译名 / 原名，已保存组合的名字要跟着换
       if (next === sig) return;
       sig = next;
       selectedIds = getSelectedTagsFromUrl();
+      state.set({ include: selectedIds });
       render();
     },
-    closeSearch() {
-      if (composing || (!searchQuery && !searchResults.length)) return;
-      searchInput.value = ''; searchQuery = ''; searchResults = [];
-      paintResults();
+    /** 原版节点没了、离开列表页、功能关掉：一栏和开着的面板都收掉，我们加的节点拿掉，原版筛选还原 */
+    destroy() {
+      if (dead) return;
+      dead = true;
+      instances.delete(inst);
+      if (browse) browse.close();
+      if (poolPanel) poolPanel.close();
+      closeManage();
+      field.destroy();
+      wrapper.remove(); switchBar.remove();
+      original.classList.remove('iwe-original-filter');
+      if (original.__iweTf === inst) original.__iweTf = null;
     },
   };
+  wrapper.__iweInst = inst;
   instances.add(inst);
-  if (!outsideBound) {
-    outsideBound = true;
-    // 点到筛选栏外面：收起搜索结果（只在确实有结果开着时才动）
-    document.addEventListener('click', (e) => { for (const i of instances) { if (i.wrapper.isConnected && !i.wrapper.contains(e.target)) i.closeSearch(); } }, true);
-  }
   return inst;
 }
 
@@ -10838,11 +12159,6 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const abs = (u) => (u && u.startsWith('//') ? 'https:' + u : u || '');
   const fullDate = (iso) => { const d = new Date(iso); return isFinite(d) ? d.toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : ''; };
-  // 标签名：走词库（50-tags.js 的 tagDict）译成界面语言，与「按标签过滤」的「显示原名」设置一致；没有译名就用原 id
-  const tagName = (id) => {
-    if (store.get('tagfilterShowOriginal', false) === true) return id;
-    try { return tagDict.name(id) || id; } catch { return id; }
-  };
 
   // ── 简介的 Markdown 渲染（只拼 DOM、不用 innerHTML，原文里的 HTML 一律当普通文字）──
   // 覆盖站点简介常见的写法：标题、粗体 / 斜体 / 删除线、行内代码、链接 / 裸链接、图片、列表、引用、代码块、分隔线；
@@ -10993,6 +12309,7 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
       removeEventListener('keydown', onKey, true);
       removeEventListener('resize', onResize);
       if (s.ro) s.ro.disconnect();
+      if (s.tagView) { s.tagView.destroy(); s.tagView = null; }
       stopSlides(s);
       unlockScroll();
       if (cur === s) cur = null;
@@ -11004,6 +12321,7 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
     const onKey = (e) => {
       if (s.closed || (iweImageViewer && iweImageViewer.isOpen && iweImageViewer.isOpen())) return;
       if (document.querySelector('.iwe-tr-menu.open')) return; // 翻译的语言菜单开着：键盘归它（Esc 只关菜单），见 98-translate.js
+      if (document.querySelector('.iwe-tk-menu, .iwe-tk-asheet.iwe-tk-in')) return; // 标签的菜单 / 「⋯」操作表开着：Esc、Tab 归它们（各自会关掉自己）
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
       else if (s.pager && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !isTypingIn(keyTarget(e))) {
         e.preventDefault(); s.pager.go(s.galleryAt + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -11256,6 +12574,7 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
     const { ref, seed } = s;
     const it = s.item;
     const u = (it && it.user) || null;
+    if (s.tagView) { s.tagView.destroy(); s.tagView = null; }
     clear(s.body);
 
     const title = (it && it.title) || seed.title || t('cpNoTitle');
@@ -11321,11 +12640,13 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
       }
       const tags = Array.isArray(s.detail.tags) ? s.detail.tags : [];
       if (tags.length) {
-        s.body.append(h('div.iwe-pv-tags', ...tags.map((tg) => {
-          const href = `/${ref.kind}s?tags=${encodeURIComponent(tg.id)}`;
-          const label = tagName(tg.id);
-          return h('a.iwe-pv-tagchip', { href, title: label !== tg.id ? tg.id : null, 'data-tag': tg.id, onclick: (e) => go(e, s, href) }, label);
-        })));
+        // 统一标签组件的展示形态：按组排、作品和它的角色靠在一起；点标签 = 跳这个标签的列表；「⋯」逐行列出看视频 / 收藏 / 复制原名
+        const box = h('div.iwe-pv-tags');
+        s.body.append(box);
+        s.tagView = tagKit.mountDisplay(box, tags.map((tg) => tg.id), {
+          onJump: (id, ev) => jumpTag(s, id, ev),
+          actions: { pool: iweTagFilterKit.pool }, // 插件没有自己的标签屏蔽功能（黑名单在站点设置页），不给「屏蔽」
+        });
       }
     }
   }
@@ -11382,6 +12703,17 @@ label.iwe-rules:not(.iwe-rules-row *){margin:8px 0 0}
     tip.style.left = Math.max(8, a.left - b.left) + 'px';
     setTimeout(() => tip.classList.add('out'), 1600);
     setTimeout(() => tip.remove(), 1900);
+  }
+
+  /** 标签展示里点了一个标签：和点链接一样先收起弹窗，再站内跳到这个标签的列表 */
+  function jumpTag(s, id, ev) {
+    const href = `/${s.ref.kind}s?tags=${encodeURIComponent(id)}`;
+    // 按着修饰键点：和原来的链接一样开新标签页，弹窗留着
+    if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) { window.open(href, '_blank', 'noopener'); return; }
+    s.trigger = null;
+    s.close(true);
+    listNavigate(href);
+    scrollTo(0, 0);
   }
 
   // 去别的页面：先收起弹窗（不飞回卡片），站内地址交给站点路由，带修饰键的照浏览器默认（新标签等）
@@ -11593,9 +12925,11 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-expand:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:-2px}
 .iwe-pv-chev{display:flex;transition:transform .2s ease}
 .iwe-pv-descbox.open .iwe-pv-chev{transform:rotate(180deg)}
-.iwe-pv-tags{display:flex;flex-wrap:wrap;gap:6px}
-.iwe-pv-tagchip{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--cp-line);color:var(--cp-fg)!important;font-size:12.5px;text-decoration:none!important;transition:background .15s,border-color .15s,color .15s}
-.iwe-pv-tagchip:hover{border-color:var(--primary,#1abc9c);color:var(--primary,#1abc9c)!important}
+/* 标签是统一标签组件的展示形态（tagKit.mountDisplay）。它的「⋯」操作表、右键 / 长按菜单挂在 body 上，要叠在预览（z-index 99990）之上 */
+.iwe-pv-tags{min-width:0}
+body>.iwe-pv~.iwe-tk-scrim{z-index:99994}
+body>.iwe-pv~.iwe-tk-asheet{z-index:99995}
+body>.iwe-pv~.iwe-tk-menu{z-index:99996}
 .iwe-pv-err{display:flex;align-items:center;gap:10px;font-size:13px;color:#e5484d}
 .iwe-pv-err button{height:28px;padding:0 12px;border:1px solid var(--cp-line);border-radius:7px;background:none;color:var(--cp-fg);cursor:pointer}
 .iwe-pv-skel{display:flex;flex-direction:column;gap:8px}
@@ -11617,7 +12951,7 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-act.on svg{animation:iwe-pv-pop .35s cubic-bezier(.3,1.6,.5,1)}
 .iwe-pv-act.ok{color:var(--primary,#1abc9c)}
 @keyframes iwe-pv-pop{from{transform:scale(.5)}}
-.iwe-pv-act:focus-visible,.iwe-pv-open:focus-visible,.iwe-pv-tagchip:focus-visible,.iwe-pv-author:focus-visible,.iwe-pv-title:focus-visible,.iwe-pv-slide:focus-visible,.iwe-pv-page:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
+.iwe-pv-act:focus-visible,.iwe-pv-open:focus-visible,.iwe-pv-author:focus-visible,.iwe-pv-title:focus-visible,.iwe-pv-slide:focus-visible,.iwe-pv-page:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
 .iwe-pv-open{flex:1;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 22px;border-radius:12px;background:var(--primary,#1abc9c);color:var(--primary-text,#fff)!important;font-size:14.5px;font-weight:700;text-decoration:none!important;transition:filter .15s,transform .2s cubic-bezier(.22,1,.36,1)}
 .iwe-pv-open:hover{filter:brightness(1.07)}.iwe-pv-open:active{transform:scale(.97)}
 @media (min-width:600px){.iwe-pv-open{flex:0 0 auto;margin-left:auto;min-width:120px}}
@@ -14943,6 +16277,7 @@ let iweImageViewer = null;
   let fc = null, tc = null, tagInst = null, fsig = null;
   function dropFilters() {
     if (fc) { fc.card.remove(); tc.card.remove(); }
+    if (tagInst) tagInst.destroy(); // 标签卡里的统一组件一栏和它开着的面板一起收掉
     fc = tc = tagInst = null; fsig = null;
   }
   function paintFilters() {
@@ -15125,11 +16460,11 @@ let iweImageViewer = null;
 
 (() => {
   defineStrings(
-    { snSubs: '订阅', snVideos: '视频', snImages: '图像', snPosts: '帖子', snRecent: '最近', snAnnounce: '公告', snForum: '论坛', snSort: '排列方式', snTags: '标签', snNew: '最新', snHot: '流行', snPop: '人气', snViews: '最多人观看', snLikes: '最多赞',
+    { snSubs: '订阅', snVideos: '视频', snImages: '图像', snPosts: '帖子', snRecent: '最近', snAnnounce: '公告', snForum: '论坛', snSort: '排列方式', snTags: '标签', snOpenMenu: '展开子菜单', snNew: '最新', snHot: '流行', snPop: '人气', snViews: '最多人观看', snLikes: '最多赞',
       sn_cat_ai_generated: 'AI生成', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: '甜心选择', sn_cat_koikatsu: '恋活', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: '未分类', sn_cat_virt_a_mate: 'Virt-A-Mate' },
-    { snSubs: 'Subscriptions', snVideos: 'Videos', snImages: 'Images', snPosts: 'Posts', snRecent: 'Recent', snAnnounce: 'Announcements', snForum: 'Forum', snSort: 'Sort by', snTags: 'Tags', snNew: 'Latest', snHot: 'Trending', snPop: 'Popular', snViews: 'Most viewed', snLikes: 'Most liked',
+    { snSubs: 'Subscriptions', snVideos: 'Videos', snImages: 'Images', snPosts: 'Posts', snRecent: 'Recent', snAnnounce: 'Announcements', snForum: 'Forum', snSort: 'Sort by', snTags: 'Tags', snOpenMenu: 'Open submenu', snNew: 'Latest', snHot: 'Trending', snPop: 'Popular', snViews: 'Most viewed', snLikes: 'Most liked',
       sn_cat_ai_generated: 'AI Generated', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: 'Honey Select', sn_cat_koikatsu: 'Koikatsu', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: 'Uncategorized', sn_cat_virt_a_mate: 'Virt-A-Mate' },
-    { snSubs: '購読', snVideos: '動画', snImages: '画像', snPosts: '投稿', snRecent: '最近', snAnnounce: 'お知らせ', snForum: 'フォーラム', snSort: '並び順', snTags: 'タグ', snNew: '最新', snHot: 'トレンド', snPop: '人気', snViews: '閲覧数順', snLikes: 'いいね順',
+    { snSubs: '購読', snVideos: '動画', snImages: '画像', snPosts: '投稿', snRecent: '最近', snAnnounce: 'お知らせ', snForum: 'フォーラム', snSort: '並び順', snTags: 'タグ', snOpenMenu: 'サブメニューを開く', snNew: '最新', snHot: 'トレンド', snPop: '人気', snViews: '閲覧数順', snLikes: 'いいね順',
       sn_cat_ai_generated: 'AI生成', sn_cat_blender: 'Blender', sn_cat_hmv: 'HMV', sn_cat_honey_select: 'ハニーセレクト', sn_cat_koikatsu: 'コイカツ', sn_cat_mikumikudance: 'MikuMikuDance', sn_cat_sfm: 'SFM', sn_cat_uncategorized: '未分類', sn_cat_virt_a_mate: 'Virt-A-Mate' },
   );
   // 图标：Font Awesome Free 6 Solid（CC BY 4.0，https://fontawesome.com/license/free），与站点菜单里的实心图标同一套
@@ -15152,7 +16487,9 @@ let iweImageViewer = null;
 
   // 站点的视频 / 图片分类（侧栏展开子菜单里那几项，按分类标签筛选）
   const CATS = ['ai_generated', 'blender', 'hmv', 'honey_select', 'koikatsu', 'mikumikudance', 'sfm', 'uncategorized', 'virt_a_mate'];
-  const cats = (kind) => CATS.map((id) => ({ href: `/${kind}?tags=${id}&page=0`, label: t('sn_cat_' + id), icon: 'tag' }));
+  // 分类后面一项「浏览全部标签」：开统一标签组件的面板（按分组翻全部标签），点一个标签 = 跳这个标签的列表
+  const cats = (kind) => [...CATS.map((id) => ({ href: `/${kind}?tags=${id}&page=0`, label: t('sn_cat_' + id), icon: 'tag' })),
+    { sep: true }, { label: t('tk_browseAll'), icon: 'tag', act: () => browseTags(kind) }];
   // 视频 / 图片：先给五种排列方式，底部一个「标签」，悬停再弹出第三级（分类标签）
   const sorts = (kind) => [
     { head: t('snSort') },
@@ -15211,6 +16548,25 @@ let iweImageViewer = null;
   }
   const plain = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
+  // 「浏览全部标签」的面板（commit: jump）：宽屏居中，窄屏底部弹层。同一时刻只开一个；换页、功能关掉时收掉
+  let tagPanel = null;
+  function browseTags(kind) {
+    if (tagPanel) tagPanel.close();
+    const kit = iweTagFilterKit;
+    const st = tagKit.createState({
+      title: t('tk_browseAll'), commit: 'jump', home: kit.home(), poolAction: kit.pool,
+      onJump: (id) => go(`/${kind}?tags=${encodeURIComponent(id)}&page=0`),
+    });
+    const me = tagPanel = tagKit.openPanel(st, {
+      onClose: () => {
+        if (tagPanel === me) tagPanel = null;
+        // 面板没有锚点、开它的菜单也已经收起：焦点落空时还给侧栏上这一栏（键盘用户接着走）
+        const a = document.activeElement;
+        if (!a || a === document.body) { const l = document.querySelector(`.page > .menu li[data-iwe-nav="/${kind}"] > .menu__item > a`); if (l) l.focus({ preventScroll: true }); }
+      },
+    });
+  }
+
   // ── 子菜单：有鼠标时悬停弹出（挂在 body 上用固定定位，不被侧栏的滚动容器裁掉）；触屏时点箭头 / 行右侧按钮弹出底部面板（可上下滑动）──
   let cur = null, curSub = null, timer = 0, back = null;
   const pops = new Set();
@@ -15230,7 +16586,8 @@ let iweImageViewer = null;
     const ico = h('span.icon.ml-3'); ico.innerHTML = it.svgHtml || svgStr(it.icon);
     const a = h('a.userDropdownContent__link', { href: it.href || '#', role: 'menuitem' }, ico, h('span.text.iwe-fly-label', it.label));
     if (it.color) for (const e of [a, ...a.children]) e.style.setProperty('color', it.color, 'important'); // 站点的菜单文字 / 图标各自有颜色，要逐个盖；默认灰就不动（深色模式跟站点）
-    if (!it.sub) a.addEventListener('click', (e) => { if (!plain(e)) return; e.preventDefault(); hideNow(); go(it.href); });
+    if (it.act) a.addEventListener('click', (e) => { e.preventDefault(); hideNow(); it.act(); });
+    else if (!it.sub) a.addEventListener('click', (e) => { if (!plain(e)) return; e.preventDefault(); hideNow(); go(it.href); });
     return a;
   }
 
@@ -15251,15 +16608,14 @@ let iweImageViewer = null;
           li.append(inner);
           a.addEventListener('click', (e) => { e.preventDefault(); li.classList.toggle('open'); });
         } else {
-          a.addEventListener('click', (e) => e.preventDefault());
           const sp = h('div.dropdown__content.iwe-nav-pop.iwe-nav-subpop', { role: 'menu' });
           const sl = h('ul'); sp.append(sl);
           fillList(sl, it.sub, false);
           sp.addEventListener('pointerenter', keep);
           sp.addEventListener('pointerleave', hideSoon);
+          menuKeys(sp, () => { hideSub(); a.focus(); }); // ← / Esc：收起这一级，焦点回到「标签」那一行
           document.body.append(sp); pops.add(sp);
-          li.addEventListener('pointerenter', (e) => {
-            if (e.pointerType !== 'mouse') return;
+          const openSub = (focus) => {
             keep();
             if (curSub && curSub !== sp) curSub.classList.remove('show');
             const pr = parentPop.getBoundingClientRect(), r = li.getBoundingClientRect();
@@ -15271,7 +16627,12 @@ let iweImageViewer = null;
             sp.style.maxHeight = (innerHeight - 16) + 'px';
             sp.classList.add('show');
             curSub = sp;
-          });
+            if (focus) focusFirst(sp);
+          };
+          li.__openSub = openSub;
+          li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openSub(false); });
+          // 点一下（含键盘回车）也打开下一级：悬停只是加速
+          a.addEventListener('click', (e) => { e.preventDefault(); openSub(e.detail === 0); });
         }
       } else if (!inline && parentPop) { // 只有一级菜单的普通项才收起已展开的下一级；下一级自己的项不能把自己收了
         li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hideSub(); });
@@ -15286,9 +16647,40 @@ let iweImageViewer = null;
     fillList(list, MODEL[href](), inline, pop);
     pop.addEventListener('pointerenter', keep);
     pop.addEventListener('pointerleave', hideSoon);
+    if (!inline) menuKeys(pop, () => { const back = pop.__back; hideNow(); if (back && back.isConnected) back.focus(); });
     pop.__href = href;
     document.body.append(pop); pops.add(pop);
     return pop;
+  }
+
+  /** 菜单里的第一项拿到焦点（键盘 / 点箭头打开时）。 */
+  function focusFirst(p) { const a = p.querySelector(':scope > ul > li > a'); if (a) a.focus({ preventScroll: true }); }
+  /**
+   * 弹出菜单的键盘：↑ ↓ 在这一级里走，→ 打开「标签」的下一级，← / Esc 调 back（收起并把焦点还回去）。
+   * 焦点离开所有菜单和侧栏那一行、鼠标也不在上面时收起。
+   */
+  function menuKeys(p, back) {
+    p.addEventListener('keydown', (e) => {
+      const links = [...p.querySelectorAll(':scope > ul > li > a')];
+      const i = links.indexOf(e.target.closest && e.target.closest('a'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = links[(i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length];
+        if (n) n.focus({ preventScroll: true });
+      } else if (e.key === 'ArrowRight') {
+        const li = e.target.closest && e.target.closest('li.iwe-nav-hassub');
+        if (li && li.__openSub) { e.preventDefault(); li.__openSub(true); }
+      } else if (e.key === 'Escape' || (e.key === 'ArrowLeft' && p.classList.contains('iwe-nav-subpop'))) {
+        e.preventDefault(); e.stopPropagation();
+        back();
+      }
+    });
+    p.addEventListener('focusout', () => setTimeout(() => {
+      const a = document.activeElement;
+      if (!cur || cur.classList.contains('iwe-nav-sheet') || hovering()) return;
+      if ([curRow, cur, curSub].some((x) => x && a && x.contains(a))) return;
+      hideNow();
+    }, 0));
   }
 
   function ensureBack() {
@@ -15303,7 +16695,9 @@ let iweImageViewer = null;
     const row = li.querySelector(':scope > .menu__item');
     if (!row) return;
     li.dataset.iweNav = href;
-    row.append(h('span.iwe-nav-caret', icon('chevronDown', 14)));
+    // 右侧箭头是个按钮（有鼠标、侧栏展开时显示）：点一下打开菜单、焦点进第一项；悬停弹出只是加速
+    const caret = h('button.iwe-nav-caret', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('snOpenMenu'), title: t('snOpenMenu') }, icon('chevronDown', 14));
+    row.append(caret);
     // 点「视频 / 图片」本身 → 直接进「流行」排序（而不是站点默认的最新）；Ctrl / 中键等仍走链接本身
     if (href === '/videos' || href === '/images') {
       const link = row.querySelector(':scope > a');
@@ -15316,6 +16710,24 @@ let iweImageViewer = null;
     let pop = null, sheet = null;
     row.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || !fine() || Date.now() < quietUntil) return;
+      show();
+    });
+    /** 打开这一行的菜单；from 给了（点箭头 / 键盘）就把焦点放进第一项，Esc 时还给它 */
+    function openBy(from) {
+      show();
+      pop.__back = from;
+      focusFirst(pop);
+    }
+    // 鼠标移过去时菜单已经悬停弹出了，所以点箭头不做开关，只是打开并把焦点放进去（Esc 关）
+    caret.addEventListener('click', (e) => {
+      if (!fine()) return; // 触屏走下面「弹出底部面板」那一路
+      e.preventDefault(); e.stopPropagation();
+      openBy(caret);
+    });
+    // 侧栏收起（只剩图标）时箭头不显示：焦点在这一行的链接上按 → 一样打开
+    const link = row.querySelector(':scope > a');
+    if (link) link.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && fine()) { e.preventDefault(); openBy(link); } });
+    function show() {
       keep(); curRow = row;
       if (!pop || !pop.isConnected) pop = buildPop(href, false);
       if (cur && cur !== pop) { hideSub(); cur.classList.remove('show'); }
@@ -15332,7 +16744,7 @@ let iweImageViewer = null;
       pop.style.maxHeight = (innerHeight - 16) + 'px';
       pop.classList.add('show');
       cur = pop;
-    });
+    }
     row.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideSoon(); });
     // 触屏：站点那个展开按钮（箭头）改为弹出底部面板；点文字仍是进该栏目首页
     row.addEventListener('click', (e) => {
@@ -15404,7 +16816,8 @@ let iweImageViewer = null;
 .iwe-nav-pop .userDropdownContent__link{flex-direction:row!important;justify-content:flex-start!important;gap:12px}
 .iwe-nav-pop .icon{display:inline-flex;align-items:center}
 .iwe-nav-pop .icon svg{height:1em;width:auto}
-.iwe-nav-caret{display:none}
+.iwe-nav-caret{display:none;appearance:none;margin:0;padding:0;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+.iwe-nav-caret:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
 .page > .menu li[data-iwe-grouped]{display:none!important}
 /* 上半组只剩 主页 / 查找 / 订阅 后，和下面「视频」之间不再留那条空隙 */
 .page > .menu > ul:has(li[data-iwe-nav-subs]){margin-bottom:0!important}
@@ -15429,8 +16842,9 @@ let iweImageViewer = null;
   .page > .menu li[data-iwe-nav] > .menu__item > button,.page > .menu li[data-iwe-nav] > ul.menu__children,.page > .menu li[data-iwe-nav] .iwe-forum-toggle{display:none!important}
   .page > .menu.menu--open li[data-iwe-nav] > .menu__item{display:flex;align-items:center}
   .page > .menu li[data-iwe-nav] > .menu__item{position:relative}
-  .page > .menu.menu--open .iwe-nav-caret{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:14px;top:50%;width:16px;height:16px;margin:-8px 0 0;padding:0;opacity:.55;transform:rotate(-90deg);transition:opacity .15s}
-  .page > .menu li[data-iwe-nav] > .menu__item:hover .iwe-nav-caret{opacity:1}
+  .page > .menu.menu--open .iwe-nav-caret{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:8px;top:50%;width:28px;height:28px;margin:-14px 0 0;padding:0;opacity:.55;transform:rotate(-90deg);transition:opacity .15s,background .15s}
+  .page > .menu li[data-iwe-nav] > .menu__item:hover .iwe-nav-caret,.page > .menu .iwe-nav-caret:focus-visible{opacity:1}
+  .page > .menu .iwe-nav-caret:hover{background:rgba(128,128,128,.18)}
 }
 @media not all and (hover:hover) and (pointer:fine){
   /* 触屏：论坛和视频 / 图片一样，箭头点开底部面板——不再原地展开「最近」，箭头也不翻转 */
@@ -15449,7 +16863,8 @@ let iweImageViewer = null;
 @media (prefers-reduced-motion:reduce){.page > .menu,.page > .menu .text{transition:none!important;animation:none!important}}
 @media (prefers-reduced-motion:reduce){.dropdown__content.iwe-nav-pop{transition:none!important}}
 `,
-    scan() {
+    scan(ctx) {
+      if (tagPanel && ctx && ctx.routeChanged) tagPanel.close();
       const menu = document.querySelector('.page > .menu');
       if (!menu) { hideNow(); return; }
       // 文字淡入只在「收缩→展开」那一刻播（换页时站点会重绘菜单项，不该跟着闪）
@@ -15480,7 +16895,7 @@ let iweImageViewer = null;
       }
       for (const p of pops) if (!p.isConnected) pops.delete(p);
     },
-    leave: hideNow,
+    leave() { hideNow(); if (tagPanel) tagPanel.close(); },
   });
   // 手机 / 窄屏：侧栏是点开的抽屉，点「主页 / 查找 / 订阅」跳转后顺手收起（站点自己只在点别的项时才收）。
   // 延后一拍，等站点自己的点击处理（跳转、重绘）跑完；收起走站点汉堡钮，保持它内部状态一致
@@ -15772,6 +17187,7 @@ site.register('subFilter', {
     const col = menuBlock.parentElement;
     if (!filterCard || !filterCard.card.isConnected || filterCard.card.parentElement !== col || !tagCard.card.isConnected) {
       if (filterCard) { filterCard.card.remove(); tagCard.card.remove(); }
+      if (tagInst) tagInst.destroy(); // 旧卡片里的标签一栏和它开着的面板一起收掉
       build(col);
     }
     col.classList.add('iwe-sf-col');
@@ -15790,6 +17206,7 @@ site.register('subFilter', {
   },
   leave() {
     if (filterCard) { filterCard.card.remove(); tagCard.card.remove(); }
+    if (tagInst) tagInst.destroy();
     filterCard = tagCard = tagInst = null; sig = null;
     document.querySelectorAll('.iwe-sf-col').forEach((e) => e.classList.remove('iwe-sf-col'));
   },
@@ -15952,21 +17369,21 @@ site.register('subSticky', {
     vp_play: '播放 (K)', vp_pause: '暂停 (K)', vp_mute: '静音 (M)', vp_unmute: '取消静音 (M)',
     vp_fs: '全屏 (F)', vp_fsExit: '退出全屏 (F)', vp_more: '更多设置', vp_seek: '播放进度',
     vp_speed: '播放速度', vp_quality: '清晰度', vp_original: '原画', vp_normal: '正常',
-    vp_loop: '循环播放', vp_theater: '剧院模式', vp_wide: '宽屏模式 (T)', vp_pip: '画中画', vp_aspect: '画面比例', vp_back: '返回', vp_aFit: '适应', vp_aFill: '填充', vp_aStretch: '拉伸', vp_aFitTip: '完整显示，留黑边', vp_aFillTip: '铺满画面，裁掉多余部分', vp_aStretchTip: '铺满画面，拉伸变形',
+    vp_loop: '循环播放', vp_autoplay: '自动播放', vp_theater: '剧院模式', vp_wide: '宽屏模式 (T)', vp_pip: '画中画', vp_aspect: '画面比例', vp_back: '返回', vp_aFit: '适应', vp_aFill: '填充', vp_aStretch: '拉伸', vp_aFitTip: '完整显示，留黑边', vp_aFillTip: '铺满画面，裁掉多余部分', vp_aStretchTip: '铺满画面，拉伸变形',
     vp_timeToggle: '点击切换剩余时间', vp_volume: '音量 {n}%', vp_muted: '已静音',
     vp_toggled: '{name}：{state}', vp_on: '开', vp_off: '关', vp_volumeTip: '音量', vp_muteLabel: '静音',
   }, {
     vp_play: 'Play (K)', vp_pause: 'Pause (K)', vp_mute: 'Mute (M)', vp_unmute: 'Unmute (M)',
     vp_fs: 'Full screen (F)', vp_fsExit: 'Exit full screen (F)', vp_more: 'More settings', vp_seek: 'Seek',
     vp_speed: 'Playback speed', vp_quality: 'Quality', vp_original: 'Original', vp_normal: 'Normal',
-    vp_loop: 'Loop', vp_theater: 'Theater mode', vp_wide: 'Wide mode (T)', vp_pip: 'Picture in picture', vp_aspect: 'Aspect ratio', vp_back: 'Back', vp_aFit: 'Fit', vp_aFill: 'Fill', vp_aStretch: 'Stretch', vp_aFitTip: 'Show the whole picture', vp_aFillTip: 'Fill and crop the edges', vp_aStretchTip: 'Fill and distort',
+    vp_loop: 'Loop', vp_autoplay: 'Autoplay', vp_theater: 'Theater mode', vp_wide: 'Wide mode (T)', vp_pip: 'Picture in picture', vp_aspect: 'Aspect ratio', vp_back: 'Back', vp_aFit: 'Fit', vp_aFill: 'Fill', vp_aStretch: 'Stretch', vp_aFitTip: 'Show the whole picture', vp_aFillTip: 'Fill and crop the edges', vp_aStretchTip: 'Fill and distort',
     vp_timeToggle: 'Click to show remaining time', vp_volume: 'Volume {n}%', vp_muted: 'Muted',
     vp_toggled: '{name}: {state}', vp_on: 'on', vp_off: 'off', vp_volumeTip: 'Volume', vp_muteLabel: 'Mute',
   }, {
     vp_play: '再生 (K)', vp_pause: '一時停止 (K)', vp_mute: 'ミュート (M)', vp_unmute: 'ミュート解除 (M)',
     vp_fs: '全画面 (F)', vp_fsExit: '全画面を終了 (F)', vp_more: 'その他の設定', vp_seek: '再生位置',
     vp_speed: '再生速度', vp_quality: '画質', vp_original: 'オリジナル', vp_normal: '標準',
-    vp_loop: 'ループ再生', vp_theater: 'シアターモード', vp_wide: 'ワイド表示 (T)', vp_pip: 'ピクチャー・イン・ピクチャー', vp_aspect: '画面比率', vp_back: '戻る', vp_aFit: '全体表示', vp_aFill: 'ズーム', vp_aStretch: '引き伸ばし', vp_aFitTip: '映像全体を表示', vp_aFillTip: '画面いっぱいに表示（端を切り取り）', vp_aStretchTip: '画面いっぱいに引き伸ばし',
+    vp_loop: 'ループ再生', vp_autoplay: '自動再生', vp_theater: 'シアターモード', vp_wide: 'ワイド表示 (T)', vp_pip: 'ピクチャー・イン・ピクチャー', vp_aspect: '画面比率', vp_back: '戻る', vp_aFit: '全体表示', vp_aFill: 'ズーム', vp_aStretch: '引き伸ばし', vp_aFitTip: '映像全体を表示', vp_aFillTip: '画面いっぱいに表示（端を切り取り）', vp_aStretchTip: '画面いっぱいに引き伸ばし',
     vp_timeToggle: 'クリックで残り時間を表示', vp_volume: '音量 {n}%', vp_muted: 'ミュート中',
     vp_toggled: '{name}：{state}', vp_on: 'オン', vp_off: 'オフ', vp_volumeTip: '音量', vp_muteLabel: 'ミュート',
   });
@@ -16383,6 +17800,32 @@ site.register('subSticky', {
     const applyLoop = () => { try { p.loop(!!store.get('vpLoop', false)); } catch { /* 播放器已销毁 */ } };
     applyLoop();
     on('loadstart', applyLoop);
+    // 自动播放（设置菜单里的开关，默认开，记住上次的选择）。
+    // ⛔ 不能「有源了就 play() 一次」：站点先给播放器一个源、紧接着又换一次（选清晰度），第一次 play() 会被
+    // 「新的加载请求」打断（AbortError），视频就停在那里。所以每次开始加载、每次能播了都再试，直到真的播起来一次为止；
+    // 之后切清晰度换源不再管（原来在放的播放器自己会接着放，暂停着的不该被拉起来）。
+    // 用户先动了手（点了画面 / 控件、按了键）也就此打住。浏览器不让有声自动播放时（NotAllowedError）不强行静音，保持暂停
+    let autoDone = false, autoPath = location.pathname;
+    const autoPlay = () => {
+      if (autoPath !== location.pathname) { autoPath = location.pathname; autoDone = false; }
+      if (autoDone || store.get('vpAutoplay', true) === false) return;
+      let ok = false;
+      try { ok = !!p.currentSrc() && p.paused(); } catch { return; }
+      if (!ok) return;
+      try {
+        const r = p.play();
+        if (r && r.catch) r.catch((err) => { if (err && err.name === 'NotAllowedError') autoDone = true; });
+      } catch { /* 播放器已销毁 */ }
+    };
+    on('loadstart', autoPlay);
+    on('canplay', autoPlay);
+    on('playing', () => { autoDone = true; });
+    const stopAuto = () => { autoPath = location.pathname; autoDone = true; };
+    c.stopAuto = stopAuto;
+    c.wrap.addEventListener('pointerdown', stopAuto, true);
+    c.wrap.addEventListener('keydown', stopAuto, true);
+    c.off.push(() => { c.wrap.removeEventListener('pointerdown', stopAuto, true); c.wrap.removeEventListener('keydown', stopAuto, true); });
+    autoPlay();
     applyAspect(c);
     on('loadedmetadata', () => applyAspect(c));
     paintPlay(c); paintVol(c); paintSeek(c); paintTime(c); paintRate(c); paintQuality(c); paintFs(c);
@@ -16444,6 +17887,7 @@ site.register('subSticky', {
   function togglePlay(c) {
     const v = q('video', c.el);
     if (!v) return;
+    if (c.stopAuto) c.stopAuto(); // 用户自己动了播放 / 暂停：自动播放到此为止
     if (v.paused || v.ended) { const r = c.p.play(); if (r && r.catch) r.catch(() => {}); } else c.p.pause();
     flash(c, v.paused ? 'pause' : 'play');
   }
@@ -16619,6 +18063,7 @@ site.register('subSticky', {
       const v = q('video', c.el);
       const kids = [
         toggle('loop', t('vp_loop'), p.loop(), () => { const on = !p.loop(); p.loop(on); store.set('vpLoop', on); fillMenu(c, 'more'); vpNote(c, onOff(t('vp_loop'), on)); }),
+        toggle('play', t('vp_autoplay'), store.get('vpAutoplay', true) !== false, () => { const on = store.get('vpAutoplay', true) === false; store.set('vpAutoplay', on); fillMenu(c, 'more'); vpNote(c, onOff(t('vp_autoplay'), on)); }),
         toggle('theater', t('vp_theater'), theater, () => { setTheater(!theater); vpNote(c, onOff(t('vp_theater'), theater)); }),
       ];
       kids.push(h('button.iwe-vp-mi.iwe-vp-next', { type: 'button', role: 'menuitem', 'aria-haspopup': 'menu', onclick: () => goSub(c, 'aspect', 1) },
@@ -16762,7 +18207,7 @@ site.register('subSticky', {
   }
   // 这些地方的方向键留给原来的用途：输入框、下拉框、可编辑区、音量条、播放器里的菜单
   const keepsArrows = (el) => !!el && el.nodeType === 1 && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
-    !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, [role=menu], [role=listbox], [role=dialog]'));
+    !!el.closest('.vjs-volume-bar, .vjs-menu, .vjs-menu-button, .iwe-vp-menu, .iwe-tk-wall, .iwe-tk-drop, .iwe-tk-rows, [role=menu], [role=listbox], [role=dialog]'));
   function onKeyDown(e) {
     const tg = keyTarget(e); // 不用 e.target：评论框在影子 DOM 里，e.target 只是宿主，数字会被拿去跳进度
     if (!cur || !cur.el.isConnected || e.ctrlKey || e.metaKey || e.altKey || isTypingIn(tg) || keepsArrows(tg)) return;
@@ -16993,6 +18438,64 @@ site.register('subSticky', {
       if (cur) { teardown(cur); cur = null; }
       if (anim) { clearTimeout(anim.timer); anim = null; }
     },
+  });
+})();
+
+// ── 99-videotags.js ─────────────────────────────────────────────
+// 视频 / 图库详情页的标签：站点是一排不分组的链接，这里换成统一标签组件的展示形态（tagKit.mountDisplay）——
+// 按分组排、组名在上，作品和它的角色靠在一起；点标签 = 跳这个标签的列表（走站点原来那条链接）；「⋯」里有看视频 / 常用 / 复制原名。
+// 站点原来的那排链接只是藏起来，不删：它是站点自己渲染、会复用的节点，换作品时还要往里写新标签，我们据此重画。
+// 词库没有分组字段（旧词库）时不接管，保持站点原样。
+
+(() => {
+  let view = null, host = null, src = null, sig = '', watch = null;
+
+  function drop() {
+    if (watch) { watch.disconnect(); watch = null; }
+    if (view) view.destroy();
+    if (host) host.remove();
+    if (src) src.classList.remove('iwe-vtags-src');
+    view = host = src = null;
+    sig = '';
+  }
+  const idOf = (a) => { try { return new URL(a.href, location.origin).searchParams.get('tags'); } catch { return null; } };
+
+  site.register('detailTags', {
+    match: (path) => /^\/(video|image)\//.test(path),
+    css: '.iwe-vtags-src{display:none!important}',
+    scan() {
+      if (!tagDict.size || !tagDict.hasGroups) { drop(); return; }
+      const ul = document.querySelector('.page-video__tags, .page-image__tags');
+      if (!ul) { drop(); return; }
+      const links = [...ul.querySelectorAll('a[href*="tags="]')];
+      const ids = links.map(idOf).filter(Boolean);
+      const next = ids.join(',');
+      if (view && host.isConnected && src === ul && sig === next) {
+        if (!ul.classList.contains('iwe-vtags-src')) ul.classList.add('iwe-vtags-src'); // 站点重写了它的 class
+        return;
+      }
+      drop();
+      if (!ids.length) return;
+      src = ul;
+      sig = next;
+      host = h('div.iwe-vtags');
+      ul.before(host);
+      ul.classList.add('iwe-vtags-src');
+      // 站点换作品时可能只改链接的 href 和文字、不增删节点：框架的观察器不看这两样，这里自己盯着
+      watch = new MutationObserver(() => site.schedule());
+      watch.observe(ul, { subtree: true, attributes: true, attributeFilter: ['href'], characterData: true });
+      view = tagKit.mountDisplay(host, ids, {
+        onJump: (id, ev) => {
+          const a = [...ul.querySelectorAll('a[href*="tags="]')].find((x) => idOf(x) === id);
+          if (!a) return;
+          // 按着修饰键点：和原来的链接一样开新标签页
+          if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) { window.open(a.href, '_blank', 'noopener'); return; }
+          a.click(); // 站点自己的路由链接：不整页刷新
+        },
+        actions: { pool: iweTagFilterKit.pool },
+      });
+    },
+    leave: drop,
   });
 })();
 })();

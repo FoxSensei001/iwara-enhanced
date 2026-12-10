@@ -92,7 +92,7 @@ hero 下面是更新日志，内容在 `tool/release-changelog.mjs` 的 `CHANGEL
 
 ## 给审核的说明（提交 AMO 时贴进 reviewer notes）
 
-> Build from source: the only script, `iwara-enhanced.js`, is built from the attached source package with `npm ci && node build-extension.mjs --build` (Node 20+, any POSIX shell with `zip`; details in `extension/SOURCE-BUILD.md`). The result in `extension/dist-firefox/` is byte-identical to the submitted package.
+> Build from source: both content scripts, `vendor-milkdown.js` and `iwara-enhanced.js`, are built from the attached source package with `npm ci && node build-extension.mjs --build` (Node 20+, any POSIX shell with `zip`; details in `extension/SOURCE-BUILD.md`). The result in `extension/dist-firefox/` is byte-identical to the submitted package.
 >
 > What it does: it runs in the page's MAIN world on iwara.tv / iwara.ai only, because it works with the site's own single-page app and API session. It uses no extension APIs and loads no remote code. Most features can be tested without an account; the creator studio needs a (free) Iwara login.
 >

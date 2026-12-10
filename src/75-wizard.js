@@ -106,6 +106,15 @@ STYLE.push(`
 .loading{display:grid;place-items:center;min-height:50vh;color:var(--fg3)}
 .wsk .wsk-steps{display:flex;align-items:center;gap:10px;margin:0 0 28px}
 .wsk .wsk-line{flex:1;height:1px;background:var(--line)}
+/* 标签这一步：统一标签组件的面板铺在步骤里，要有确定的高度（面板自己在里面滚） */
+.tkp-bar{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:10px}
+.tkp-bar .sp{flex:1}
+.tkp-rule a{color:inherit;text-underline-offset:3px}
+.tkp-last{display:inline-flex;opacity:0;transform:scale(.92);pointer-events:none;transition:opacity .2s,transform .3s var(--spring)}
+.tkp-last.on{opacity:1;transform:none;pointer-events:auto}
+.tkp-box{display:flex;height:min(640px,calc(100vh - 300px));min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+@media (max-width:640px){.tkp-box{height:calc(100dvh - 240px);min-height:360px}}
+@media (prefers-reduced-motion:reduce){.tkp-last{transition:none}}
 `);
 
 const DRAFT_FIELDS = ['kind', 'source', 'file', 'files', 'embedUrl', 'thumbnail', 'title', 'body', 'rating', 'private', 'unlisted', 'tags', 'tplId', 'tplTitle', 'tplBody', 'customThumbnail', 'customUpload', 'fileName'];
@@ -429,13 +438,104 @@ async function mountWizard(host, { kind, editId, app }) {
         firstSlot: () => { const m = nextSlot(0); if (m) { enter(m); return true; } return editor.focusFirstSlot(); },
       };
     },
-    tags() {
-      const picker = tagPicker(draft.tags, changed, { required: true, kind }); // 视频、图库都必须恰好一个类别
-      setTimeout(() => !disposed && picker.focus(), 80);
-      return { el: picker.el, dispose: picker.dispose };
-    },
+    tags: () => tagsStep(),
     publish: () => publishStep(),
   };
+
+  /**
+   * 标签这一步：统一标签组件的面板直接铺在步骤里（不是弹层）。draft.tags 仍是标签对象数组 { id, type, sensitive }，原地改，
+   * 每次变化调 changed()。分类以站点配置为准，视频、图库都必须恰好一个（多选会被服务端拒绝）。
+   * 首页分区是「用过」（tagMemory）；搜索时本地词库立刻出，站点接口的结果停顿后接在后面；词库外的词可以直接加，加之前先问站点有没有。
+   */
+  function tagsStep() {
+    const cats = (svc.config.categories || []).map((c) => c.id);
+    // 词库外的标签（站点搜索、用过、上次、模板带进来的）：记下站点给的类型和敏感标记，写回 draft.tags 时要用
+    const known = new Map();
+    const note = (tg) => { if (tg && tg.id && !known.has(tg.id)) known.set(tg.id, { id: tg.id, type: tg.type || 'general', sensitive: !!tg.sensitive }); };
+    draft.tags.forEach(note); tagMemory.used().forEach(note); tagMemory.last().forEach(note);
+    const toTag = (id) => draft.tags.find((x) => x.id === id)
+      || (cats.includes(id) ? { id, type: 'category', sensitive: false } : null)
+      || tagDict.tag(id) || known.get(id) || null;
+    const pending = new Set(); // 正在问站点的词库外标签：问到了才写进 draft
+    function write(v) {
+      const before = new Set(draft.tags.map((x) => x.id));
+      const next = [];
+      for (const id of v.include) {
+        const tg = toTag(id);
+        if (tg) next.push(tg); else verify(id);
+      }
+      next.sort((a, b) => (b.type === 'category') - (a.type === 'category')); // 类别排最前，其余照选的顺序
+      for (const tg of next) if (!before.has(tg.id)) tagMemory.remember(tg);
+      draft.tags.splice(0, draft.tags.length, ...next);
+      changed();
+      paintLast();
+    }
+    /** 词库外、也没在站点搜索结果里见过的词：问一下站点，有就按站点给的类型加上，没有就提示并从选择里拿掉 */
+    function verify(id) {
+      if (pending.has(id)) return;
+      pending.add(id);
+      svc.searchTags(id).then((res) => {
+        pending.delete(id);
+        if (gone || disposed) return;
+        const hit = (res || []).find((x) => x.id === id);
+        if (hit) { note(hit); write(st.value()); return; }
+        st.remove(id);
+        toast(t('srv_invalidTag'), { error: true });
+      });
+    }
+    const st = tagKit.createState({
+      title: t(kind === 'image' ? 'imageTags' : 'videoTags'), commit: 'live', category: true, categories: cats,
+      home: { used: () => tagMemory.used().map((x) => x.id) },
+      init: draft.tags.map((x) => x.id),
+      // 站点接口的搜索：本地词库没有的结果接在后面；记下类型，选上时用
+      remote: (q) => svc.searchTags(q.replace(/\s+/g, '_')).then((res) => { res.forEach(note); return res.map((x) => x.id); }),
+      onChange: write,
+    });
+
+    // 面板上方一行：标记标准、词库说明、「上次用过」一键加回
+    const lastBtn = h('button.btn.sm.ghost', { type: 'button', onclick: addLast });
+    const lastWrap = h('span.tkp-last', lastBtn);
+    function lastList() { return tagMemory.last().filter((x) => x.type !== 'category'); }
+    function addLast() {
+      const ids = st.value().include;
+      const hasCat = ids.some((id) => cats.includes(id) || (toTag(id) || {}).type === 'category');
+      const add = [];
+      for (const tg of tagMemory.last()) {
+        if (ids.includes(tg.id) || add.includes(tg.id)) continue;
+        if (tg.type === 'category' && hasCat) continue;
+        note(tg); add.push(tg.id);
+      }
+      if (add.length) st.set({ include: [...ids, ...add] }, { silent: false });
+    }
+    function paintLast() {
+      const n = lastList().length;
+      const show = n > 1 && tagMemory.used().length > 0;
+      lastBtn.replaceChildren(icon('clock', 14), `${t('lastUsed')} · ${n}`);
+      lastWrap.classList.toggle('on', show);
+      lastWrap.inert = !show;
+    }
+    const catDesc = siteRules.text('form.categoriesDescription');
+    const bar = h('div.tkp-bar',
+      siteRules.tagRule() ? h('div.note.tkp-rule', icon('tag', 14), h('a', { href: siteRules.tagRule(), target: '_blank', rel: 'noopener' }, siteRules.text('form.tagsDescription') || t('tagStandard'))) : null,
+      catDesc ? infoTip(catDesc) : null,
+      infoTip(t('tagSourceTip'), { label: t('tagProject'), href: TAG_PROJECT_URL }),
+      h('span.sp'), lastWrap);
+    const box = h('div.tkp-box');
+    const el = h('div.tkp', bar, box);
+    paintLast();
+
+    let panel = null, gone = false;
+    // 面板要挂进文档以后再建：它按自己的宽度决定两栏还是一栏，样式也要插进工作台的影子根
+    const mount = () => {
+      if (gone || disposed || panel) return;
+      if (!el.isConnected) { requestAnimationFrame(mount); return; }
+      panel = tagKit.mountPanel(box, st, { title: t(kind === 'image' ? 'imageTags' : 'videoTags') });
+      setTimeout(() => { if (!gone && panel) panel.focus(); }, 80);
+    };
+    queueMicrotask(mount);
+    tagDict.load().then(() => { if (panel) panel.refresh(); });
+    return { el, dispose: () => { gone = true; if (panel) { panel.destroy(); panel = null; } } };
+  }
 
   function publishStep() {
     const sensitive = svc.config.blacklist || [];
@@ -751,7 +851,8 @@ async function mountWizard(host, { kind, editId, app }) {
   // 任何时候（包括正在输入）：⌘/Ctrl+↵ 下一步，⌘/Ctrl+⇧+↵ 上一步。输入法选词中、弹窗/菜单/浮层开着时都不响应。
   // 下一步走和按钮完全相同的闸门：按钮禁用（发布条件没满足、冷却中）或者内容步还有填空没填，就抖一下按钮并说清卡在哪。
   const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || ''));
-  const overlayOpen = () => !!ui.layer.querySelector('.scrim, .pop.in');
+  // 标签组件的菜单 / 操作表也算浮层（挂在工作台的浮层里）
+  const overlayOpen = () => !!ui.layer.querySelector('.scrim, .pop.in, .iwe-tk-menu, .iwe-tk-asheet');
   function blockedReason() {
     if (busy) return null;
     const c = checks(), left = mode === 'create' ? coolLeft() : 0;
@@ -775,6 +876,7 @@ async function mountWizard(host, { kind, editId, app }) {
     if (mod && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.shiftKey ? stepPrev() : stepNext(); return; }
     if (mod || e.altKey || e.shiftKey) return;
     if (typing(ui.root.activeElement) || typing(document.activeElement)) return; // 影子 DOM 里的输入框，或站点自己的搜索框
+    { const a = ui.root.activeElement; if (a && a.closest && a.closest('.iwe-tk')) return; } // 焦点在标签面板里：方向键归它（标签墙里左右走）
     if (e.key === 'ArrowRight') { e.preventDefault(); stepNext(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); stepPrev(); }
   };

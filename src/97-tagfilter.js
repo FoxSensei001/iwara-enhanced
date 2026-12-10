@@ -9,18 +9,10 @@ let iweTagFilterKit = null;
 (() => { // 作用域隔离，防止变量名冲突
 
 defineStrings({
-  tagfilter_search: '搜索标签',
   tagfilter_recent: '最近用过',
-  tagfilter_common: '常用标签',
-  tagfilter_emptyHint: '搜索并点选标签来筛选。用过的标签会留在这里，常用的可以在「管理标签」里收藏。',
-  tagfilter_pinnedMark: '已收藏',
   tagfilter_manageTags: '管理标签',
-  tagfilter_display: '标签显示',
-  tagfilter_displayTranslated: '译名',
-  tagfilter_displayOriginal: '原名',
   tagfilter_backToOriginal: '切回原版筛选',
   tagfilter_useEnhanced: '使用增强筛选',
-  tagfilter_noResults: '无结果',
   tagfilter_saved: '已保存标签组合',
   tagfilter_saveCurrent: '保存当前组合',
   tagfilter_saveName: '给这组标签起个名字',
@@ -32,7 +24,6 @@ defineStrings({
   tagfilter_done: '完成',
   tagfilter_clearRecent: '清空最近',
   tagfilter_pin: '收藏',
-  tagfilter_unpin: '取消收藏',
   tagfilter_forget: '从最近移除',
   tagfilter_defaultName: '标签组合 {n}',
   tagfilter_reset: '重置',
@@ -43,18 +34,10 @@ defineStrings({
   tagfilter_tabTags: '标签',
   tagfilter_tabFilters: '筛选',
 }, {
-  tagfilter_search: 'Search Tags',
   tagfilter_recent: 'Recently Used',
-  tagfilter_common: 'Your Tags',
-  tagfilter_emptyHint: 'Search and pick tags to filter. Tags you use stay here; star your favorites in Manage Tags.',
-  tagfilter_pinnedMark: 'Favorite',
   tagfilter_manageTags: 'Manage Tags',
-  tagfilter_display: 'Show tags as',
-  tagfilter_displayTranslated: 'Translated',
-  tagfilter_displayOriginal: 'Original',
   tagfilter_backToOriginal: 'Back to Original Filter',
   tagfilter_useEnhanced: 'Use Enhanced Filter',
-  tagfilter_noResults: 'No Results',
   tagfilter_saved: 'Saved Tag Sets',
   tagfilter_saveCurrent: 'Save current tags',
   tagfilter_saveName: 'Name this tag set',
@@ -66,7 +49,6 @@ defineStrings({
   tagfilter_done: 'Done',
   tagfilter_clearRecent: 'Clear Recent',
   tagfilter_pin: 'Favorite',
-  tagfilter_unpin: 'Unfavorite',
   tagfilter_forget: 'Remove from recent',
   tagfilter_defaultName: 'Tag set {n}',
   tagfilter_reset: 'Reset',
@@ -77,18 +59,10 @@ defineStrings({
   tagfilter_tabTags: 'Tags',
   tagfilter_tabFilters: 'Filters',
 }, {
-  tagfilter_search: 'タグを検索',
   tagfilter_recent: '最近使用',
-  tagfilter_common: 'よく使うタグ',
-  tagfilter_emptyHint: 'タグを検索して選ぶと絞り込めます。使ったタグはここに残り、「タグを管理」でお気に入りに登録できます。',
-  tagfilter_pinnedMark: 'お気に入り',
   tagfilter_manageTags: 'タグを管理',
-  tagfilter_display: 'タグの表示',
-  tagfilter_displayTranslated: '翻訳',
-  tagfilter_displayOriginal: '原文',
   tagfilter_backToOriginal: '標準の絞り込みに戻す',
   tagfilter_useEnhanced: '拡張絞り込みを使う',
-  tagfilter_noResults: '結果なし',
   tagfilter_saved: '保存したタグセット',
   tagfilter_saveCurrent: '現在の組み合わせを保存',
   tagfilter_saveName: 'このタグセットに名前を付ける',
@@ -100,7 +74,6 @@ defineStrings({
   tagfilter_done: '完了',
   tagfilter_clearRecent: '履歴を消去',
   tagfilter_pin: 'お気に入りに追加',
-  tagfilter_unpin: 'お気に入りから外す',
   tagfilter_forget: '最近から削除',
   tagfilter_defaultName: 'タグセット {n}',
   tagfilter_reset: 'リセット',
@@ -188,10 +161,9 @@ function suggestName() {
   return (name || t('tagfilter_defaultName', { n: savedFilters.list().length + 1 })).slice(0, 30);
 }
 
-// 标签显示成译名还是原名（站点 id）：所有标签卡共用一个设置，在「管理标签」里切
+// 标签显示成译名还是原名（站点 id）：所有标签入口共用一个设置（tagfilterShowOriginal），在统一组件标题行的「译 / 原」开关里切
 const showOrig = () => store.get('tagfilterShowOriginal', false) === true;
 const tagLabel = (id) => (showOrig() ? id : tagDict.name(id));
-const tagAlt = (id) => (showOrig() ? tagDict.name(id) : id);
 
 
 // ── 「按标签过滤」「按日期过滤」标题右侧的重置按钮：有筛选时弹出（带动画），点一下清掉这一项 ──
@@ -231,40 +203,14 @@ site.register('tagfilter', {
   css: `
 /* 增强版标签筛选：直接放在站点自己的卡片里，不再套一层卡片；颜色、圆角、字号一律用站点自己的变量，深浅色跟着站点走 */
 .iwe-tagfilter { margin: 0; padding: 0; color: var(--text); background: none; border: 0; }
-/* 搜索框：图标在左；聚焦时主色描边 + 一圈淡光环（与搜索页一致） */
-.iwe-tagfilter-search { position: relative; margin-bottom: 16px; }
-.iwe-tagfilter-search input { width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; font: inherit; font-size: .9rem; background: var(--body); color: var(--text); transition: border-color .15s, box-shadow .15s; }
-.iwe-tagfilter-search input::placeholder { color: var(--text); opacity: .5; }
-.iwe-tagfilter-search input:hover { border-color: rgba(128,128,128,.6); }
-.iwe-tagfilter-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-faded); }
-.iwe-tagfilter-search-icon { position: absolute; left: 11px; top: 19px; display: flex; transform: translateY(-50%); pointer-events: none; opacity: .55; }
-/* 搜索结果：在输入框下方展开、把下面的内容往下推（右栏是自己滚动的容器，浮层会被它裁掉）；四周留 6px，行内左右 10px；上下键选、回车点选 */
-.iwe-tagfilter-results { margin-top: 6px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid rgba(128,128,128,.2); border-radius: 10px; background: var(--body); animation: iwe-tf-pop .16s ease-out; }
-@keyframes iwe-tf-pop { from { opacity: 0; transform: translateY(-4px); } }
-.iwe-tagfilter-result { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
-.iwe-tagfilter-result > .ic { flex: none; opacity: .5; }
-.iwe-tagfilter-result.active { background: rgba(128,128,128,.16); }
-.iwe-tagfilter-result.on { color: var(--primary); }
-.iwe-tagfilter-result.on > .ic { opacity: 1; }
-.iwe-tagfilter-result-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
-.iwe-tagfilter-result-id { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; opacity: .55; }
-.iwe-tagfilter-no-results { padding: 14px; text-align: center; font-size: .85rem; opacity: .6; }
 /* 区块：标题行 = 图标 + 名字（淡）+ 右侧操作 */
 .iwe-tagfilter-section { margin-bottom: 16px; }
 .iwe-tagfilter-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--text); }
 .iwe-tf-lt { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; opacity: .65; }
 .iwe-tf-lt > .ic { flex: none; }
-.iwe-tagfilter-hint { margin: 0 0 16px; font-size: .8rem; line-height: 1.6; opacity: .6; }
-/* 常用标签：已选 / 收藏 / 最近合成一朵云。点选只换颜色（不换字重、不加图标），位置不跳 */
-.iwe-tf-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
-.iwe-tag-chip { appearance: none; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--body-darker); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; transition: background .15s, color .15s; }
-.iwe-tag-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iwe-tag-chip > .ic { flex: none; margin-left: -2px; color: var(--premium-color, #e5a400); }
-.iwe-tag-chip:hover { background: var(--body); }
-.iwe-tag-chip.selected { background: var(--primary-dark); }
-.iwe-tag-chip.selected:hover { background: var(--primary); }
-.iwe-tag-chip.selected > .ic { color: inherit; }
-.iwe-tag-chip:focus-visible, .iwe-sv-row:focus-visible, .iwe-sv-head:focus-visible, .iwe-tf-btn:focus-visible, .iwe-tf-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* 统一标签组件的一栏在卡片最上面，和下面的「已保存标签组合」隔开 */
+.iwe-tagfilter > .iwe-tk-field { margin-bottom: 16px; }
+.iwe-sv-row:focus-visible, .iwe-sv-head:focus-visible, .iwe-tf-btn:focus-visible, .iwe-tf-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @keyframes iwe-tf-in { from { opacity: 0; transform: scale(.85); } }
 /* 管理面板：电脑居中小窗，手机贴底抽屉；按钮都按手指的尺寸做，不依赖悬停 */
 .iwe-tfm-dlg { position: fixed; inset: 0; z-index: 99000; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .18s ease; }
@@ -291,9 +237,6 @@ site.register('tagfilter', {
 .iwe-tfm-btn.on { color: var(--premium-color, #e5a400); }
 .iwe-tfm-btn.danger { color: #e5484d; }
 .iwe-tfm-btn.link { min-width: 0; height: 26px; padding: 0 8px; background: transparent; color: var(--primary); }
-.iwe-tfm-seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--body-darker); }
-.iwe-tfm-seg button { appearance: none; height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; transition: background .15s; }
-.iwe-tfm-seg button.on { background: var(--body); box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: default; }
 @media (max-width: 600px) {
   .iwe-tfm-dlg { align-items: flex-end; padding: 0; }
   .iwe-tfm-panel { width: 100%; max-height: 86dvh; border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform .32s cubic-bezier(.22,1,.36,1); }
@@ -334,7 +277,7 @@ site.register('tagfilter', {
 .iwe-sv-txt { display: flex; flex-direction: column; min-width: 0; }
 .iwe-sv-name, .iwe-sv-tags { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .iwe-sv-tags { font-size: .72rem; opacity: .6; }
-@media (prefers-reduced-motion: reduce) { .iwe-sv-list, .iwe-sv-caret { transition: none; } .iwe-sv-newwrap, .iwe-tagfilter-results { animation: none; } .iwe-tagfilter-saveRow { transition: opacity .12s linear; } }
+@media (prefers-reduced-motion: reduce) { .iwe-sv-list, .iwe-sv-caret { transition: none; } .iwe-sv-newwrap { animation: none; } .iwe-tagfilter-saveRow { transition: opacity .12s linear; } }
 /* 起名字的输入行（常驻元素，展开 / 收起带高度过渡） */
 .iwe-tagfilter-saveRow { display: flex; gap: 8px; max-height: 0; margin: 0; opacity: 0; overflow: hidden; transition: max-height .24s ease, opacity .18s ease, margin .24s ease; }
 .iwe-tagfilter-saveRow.open { max-height: 60px; margin: 0 0 16px; opacity: 1; }
@@ -363,8 +306,10 @@ site.register('tagfilter', {
   scan() {
     // 站点换页 / 换列表时会把原版筛选节点整个重渲染：每个原版节点配一个实例，节点没了就连同我们加的东西一起清掉。
     for (const el of document.querySelectorAll('.iwe-tagfilter, .iwe-tagfilter-switch')) {
-      if (el.__iweOwner && !el.__iweOwner.isConnected) el.remove();
+      if (el.__iweOwner && !el.__iweOwner.isConnected) { if (el.__iweInst) el.__iweInst.destroy(); el.remove(); }
     }
+    // 站点重渲染时整块拿掉的（我们的节点跟着原版一起离开了文档）：实例也收掉，不留着开着的面板
+    for (const inst of [...instances]) if (!inst.standalone && !inst.wrapper.isConnected) inst.destroy();
     // 桌面是右栏里的筛选；手机上点「过滤器」会在 .page 之外弹出浮窗（.modal），里面是另一份同样的筛选：两处都要增强
     // 手机浮窗：右上角放一个始终可见的关闭钮（粘在滚动容器顶部，内容怎么滚都在）；关闭 = 点站点自己的遮罩，走站点的关闭逻辑
     for (const content of document.querySelectorAll('.modal.page-videoList__mobileFilters > .modal__content, .modal > .modal__content:has(.tagFilter, .tagPicker)')) {
@@ -379,10 +324,12 @@ site.register('tagfilter', {
     if (!originals.length) syncResets(null);
     for (const original of originals) {
       syncResets(original);
-      if (!original.__iweTf) original.__iweTf = createInstance(original);
+      if (!original.__iweTf || original.__iweTf.dead) original.__iweTf = createInstance(original);
       original.__iweTf.sync();
     }
   },
+  // 离开视频 / 图库列表页（站点是单页应用）或功能关掉：列表页上的实例都收掉（订阅页、作者页的由它们自己收）
+  leave() { for (const inst of [...instances]) if (!inst.standalone) inst.destroy(); },
 });
 
 // 「增强 / 原版」的选择记在 store 里，换页、重开都沿用
@@ -391,6 +338,7 @@ const getMode = () => (store.get('tagfilterMode', 'enhanced') === 'original' ? '
 // 给没有原版标签筛选的页面（订阅页）用：在 host 里挂一份增强版标签筛选。没有「原版」可切，也不管右栏固定
 // 返回实例，调用方在自己的 scan 里调 inst.sync()
 iweTagFilterKit = {
+  /** 返回的实例：调用方在自己的 scan 里调 inst.sync()，拿掉卡片时调 inst.destroy() */
   mount(host) {
     const anchor = h('div', { hidden: true });
     host.append(anchor);
@@ -402,14 +350,21 @@ iweTagFilterKit = {
     btn.innerHTML = RESET_SVG;
     return btn;
   },
+  // 收藏 / 最近给别的标签入口共用（搜索页筛选条、搜索联想的「浏览全部标签」、卡片预览、侧栏），各处看到的是同一份
+  /** 收藏标签的操作：tagKit 的 poolAction / mountDisplay 的 actions.pool */
+  pool: { has: (id) => pinnedTags.has(id), toggle: (id) => pinnedTags.toggle(id) },
+  /** tagKit 的首页分区：常用（收藏）+ 最近 */
+  home: () => ({ pool: () => pinnedTags.get(), recent: recentHome }),
+  /** 把一个标签记进「最近」 */
+  remember: (id) => recentTags.add(id),
 };
+/** 「最近」分区：词库里有的、没收藏的，最多 12 个（收藏的已经在「常用」里） */
+const recentHome = () => recentTags.get().filter((id) => tagDict.tag(id) && !pinnedTags.has(id)).slice(0, 12);
 const instances = new Set();
-let outsideBound = false;
 
 function createInstance(original, { standalone = false } = {}) {
   let selectedIds = getSelectedTagsFromUrl();
-  let searchQuery = '', searchResults = [], composing = false, active = -1;
-  let sig = null, editing = null;
+  let sig = null, editing = null, dead = false, browse = null, poolPanel = null;
   const wrapper = h('div.iwe-tagfilter');
   const switchBar = h('div.iwe-tagfilter-switch',
     h('a.iwe-tagfilter-link', { onclick: () => { store.set('tagfilterMode', 'enhanced'); inst.sync(); } }, t('tagfilter_useEnhanced')));
@@ -419,59 +374,38 @@ function createInstance(original, { standalone = false } = {}) {
 
   const refresh = () => { sig = null; inst.sync(); };
   const apply = (ids) => { applyTagFilter(ids); refresh(); };
-  // remember：从搜索结果里新加的标签记进「最近」（会排到最近的最前面）；在常用标签云里点选不记，免得标签换位置
-  const toggleSelect = (id, { remember = true } = {}) => {
-    if (selectedIds.includes(id)) selectedIds = selectedIds.filter((x) => x !== id);
-    else { selectedIds = [...selectedIds, id]; if (remember) recentTags.add(id); }
-    apply(selectedIds);
-  };
 
-  // ── 搜索框：节点常驻，重画不碰它 ───────────────────────────────────
-  // 输入法组词期间（中文、日文）输入框一旦被换掉，组词就被打断、字根本打不进去。
-  // 所以输入框和结果容器只在这里建一次，后面的重画只换它下面的区块；组词没结束不搜，结束再搜。
-  const searchInput = h('input', { placeholder: t('tagfilter_search'), autocomplete: 'off', spellcheck: 'false', enterKeyHint: 'search' });
-  const resultsBox = h('div');
-  const searchSection = h('div.iwe-tagfilter-search', h('span.iwe-tagfilter-search-icon', icon('search', 16)), searchInput, resultsBox);
-  function closeResults() { searchInput.value = ''; searchQuery = ''; searchResults = []; active = -1; paintResults(); }
-  function pick(id) { closeResults(); toggleSelect(id); searchInput.focus(); }
-  function setActive(i) {
-    active = i;
-    const rows = resultsBox.querySelectorAll('.iwe-tagfilter-result');
-    rows.forEach((r, k) => r.classList.toggle('active', k === i));
-    if (rows[i]) rows[i].scrollIntoView({ block: 'nearest' });
-  }
-  function paintResults() {
-    if (searchResults.length) {
-      resultsBox.replaceChildren(h('div.iwe-tagfilter-results', { role: 'listbox' }, searchResults.map((tag, i) => {
-        const on = selectedIds.includes(tag.id);
-        return h('div.iwe-tagfilter-result' + (i === active ? '.active' : '') + (on ? '.on' : ''), {
-          role: 'option', 'aria-selected': String(on),
-          onpointerdown: (e) => e.preventDefault(), // 焦点留在输入框里，点完可以接着输
-          onpointermove: () => { if (active !== i) setActive(i); },
-          onclick: () => pick(tag.id),
-        }, icon(on ? 'check' : 'tag', 15), h('span.iwe-tagfilter-result-name', tagLabel(tag.id)), h('span.iwe-tagfilter-result-id', tagAlt(tag.id)));
-      })));
-    } else if (searchQuery) resultsBox.replaceChildren(h('div.iwe-tagfilter-results', h('div.iwe-tagfilter-no-results', t('tagfilter_noResults'))));
-    else resultsBox.replaceChildren();
-  }
-  function runSearch() {
-    searchQuery = searchInput.value.trim();
-    searchResults = searchQuery ? tagDict.search(searchQuery, 20).map((id) => tagDict.tag(id)).filter(Boolean) : [];
-    active = searchResults.length ? 0 : -1;
-    paintResults();
-  }
-  searchInput.addEventListener('compositionstart', () => { composing = true; });
-  searchInput.addEventListener('compositionend', () => { composing = false; runSearch(); });
-  searchInput.addEventListener('input', (e) => { if (!composing && !e.isComposing) runSearch(); });
-  searchInput.addEventListener('focus', () => { if (searchInput.value.trim() && !searchResults.length) runSearch(); });
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.isComposing || composing) return;
-    const n = searchResults.length;
-    if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((active + 1) % n); }
-    else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive((active - 1 + n) % n); }
-    else if (e.key === 'Enter' && n) { e.preventDefault(); pick(searchResults[Math.max(0, active)].id); }
-    else if (e.key === 'Escape' && (searchQuery || n)) { e.preventDefault(); e.stopPropagation(); closeResults(); }
+  // ── 标签选择：统一组件的「一栏」。点一下就改地址参数（AND）；首页分区 = 收藏 + 最近 ──
+  const state = tagKit.createState({
+    commit: 'live', inPlace: true,
+    home: { pool: () => pinnedTags.get(), recent: recentHome },
+    poolAction: iweTagFilterKit.pool,
+    init: selectedIds,
+    // 新选上的、收藏和最近里都没有的（从搜索里选的）记进「最近」；在收藏 / 最近里点选不记，免得那一排换位置
+    onChange: (v) => {
+      const known = new Set([...pinnedTags.get(), ...recentTags.get()]);
+      for (const id of v.include) if (!selectedIds.includes(id) && !known.has(id)) recentTags.add(id);
+      selectedIds = v.include;
+      apply(selectedIds);
+    },
   });
+  const card = () => wrapper.closest('.block') || wrapper;
+  const focusIn = (sel) => { const b = wrapper.querySelector(sel); if (b && b.isConnected) b.focus({ preventScroll: true }); };
+  /** 浏览全部：宽屏是锚在卡片旁的浮层（右栏在右边，浮层出在左侧），窄屏是底部弹层；和卡片里的一栏是同一份选择 */
+  function openBrowse() {
+    if (browse) return;
+    browse = tagKit.openPanel(state, { anchor: card(), returnFocus: false, onClose: () => { browse = null; focusIn('.iwe-tk-browse'); } });
+  }
+  /** 管理收藏标签：面板顶上是「我的常用」，点选 = 收藏 / 取消收藏 */
+  function openPool() {
+    if (poolPanel) return;
+    const ps = tagKit.createState({
+      title: t('tagfilter_pinned'), commit: 'live', isPool: true, init: pinnedTags.get(),
+      onChange: (v) => { store.set('tagfilterPinned', v.include); state.refresh(); },
+    });
+    poolPanel = tagKit.openPanel(ps, { anchor: card(), returnFocus: false, onClose: () => { poolPanel = null; state.refresh(); focusIn('.iwe-tk-field [data-act="manage"]'); } });
+  }
+  const field = tagKit.mountField(wrapper, state, { compact: true, onBrowse: openBrowse, onManage: openPool });
 
   // ── 给已保存筛选起名 / 重命名的输入行（同样常驻）────────────────────
   const nameInput = h('input', { placeholder: t('tagfilter_saveName'), maxlength: '30', autocomplete: 'off', spellcheck: 'false' });
@@ -497,9 +431,10 @@ function createInstance(original, { standalone = false } = {}) {
   }
 
   const dyn = h('div');
-  wrapper.append(searchSection, saveRow, dyn);
+  wrapper.append(saveRow, dyn);
 
-  // ── 管理面板：标签显示方式、最近用过 / 收藏标签 / 已保存组合的移除与改名，统一放在一个弹层里（触屏没有悬停，不靠行内小按钮）──
+  // ── 管理弹层：最近用过的移除 / 清空、已保存组合的改名与删除（触屏没有悬停，不靠行内小按钮）。
+  // 收藏标签的管理在一栏标题行的「管理常用」（统一组件的面板）；译名 / 原名在一栏标题行的「译 / 原」开关 ──
   let manageDlg = null, manageKey = null, manageTab = 'tags';
   function closeManage() {
     if (!manageDlg) return;
@@ -507,7 +442,7 @@ function createInstance(original, { standalone = false } = {}) {
     removeEventListener('keydown', manageKey, true);
     unlockScroll();
     d.classList.remove('open'); setTimeout(() => d.remove(), 200);
-    paintResults(); refresh();
+    state.refresh(); refresh();
   }
   let tabBtns = null;
   function paintManage(body) {
@@ -516,16 +451,9 @@ function createInstance(original, { standalone = false } = {}) {
     const group = (title, rows, extra) => h('div.iwe-tfm-group', h('div.iwe-tfm-title', h('span', title), extra || null), rows.length ? rows : h('div.iwe-tfm-empty', t('tagfilter_manageEmpty')));
     const again = () => { paintManage(body); sig = null; };
     const recent = recentTags.get().filter((id) => tagDict.tag(id));
-    const pinned = pinnedTags.get();
     const saved = savedFilters.list();
-    const display = row(t('tagfilter_display'), h('div.iwe-tfm-seg', { role: 'radiogroup' }, [false, true].map((v) => h('button' + (showOrig() === v ? '.on' : ''), {
-      type: 'button', role: 'radio', 'aria-checked': String(showOrig() === v),
-      onclick: () => { store.set('tagfilterShowOriginal', v); again(); },
-    }, t(v ? 'tagfilter_displayOriginal' : 'tagfilter_displayTranslated')))));
     const pane = manageTab === 'tags'
-      ? [h('div.iwe-tfm-group', display),
-        group(t('tagfilter_pinned'), pinned.map((id) => row(tagLabel(id), btn(t('tagfilter_unpin'), () => { pinnedTags.toggle(id); again(); }, '.danger')))),
-        group(t('tagfilter_recent'), recent.map((id) => row(tagLabel(id),
+      ? [group(t('tagfilter_recent'), recent.map((id) => row(tagLabel(id),
           btn(pinnedTags.has(id) ? '★' : '☆', () => { pinnedTags.toggle(id); again(); }, pinnedTags.has(id) ? '.on' : ''),
           btn(t('tagfilter_delete'), () => { recentTags.remove(id); again(); }, '.danger'))),
           recent.length ? btn(t('tagfilter_clearRecent'), () => { recentTags.clear(); again(); }, '.link') : null)]
@@ -584,25 +512,6 @@ function createInstance(original, { standalone = false } = {}) {
     return sec;
   }
 
-  // 常用标签：已选（地址栏里有、但不在收藏 / 最近里的）→ 收藏 → 最近（最多 12 个）。
-  // 点选只换颜色，顺序不随选中变化；收藏的前面带星
-  function cloudSection() {
-    const pinned = pinnedTags.get();
-    const recent = recentTags.get().filter((id) => tagDict.tag(id) && !pinned.includes(id)).slice(0, 12);
-    const extra = selectedIds.filter((id) => !pinned.includes(id) && !recent.includes(id));
-    const ids = [...extra, ...pinned, ...recent];
-    if (!ids.length) return h('p.iwe-tagfilter-hint', t('tagfilter_emptyHint'));
-    return h('div.iwe-tagfilter-section',
-      h('div.iwe-tagfilter-label', label('tag', t('tagfilter_common'))),
-      h('div.iwe-tf-cloud', ids.map((id) => {
-        const on = selectedIds.includes(id), pin = pinned.includes(id);
-        return h('button.iwe-tag-chip' + (on ? '.selected' : ''), {
-          type: 'button', 'aria-pressed': String(on), title: tagAlt(id) + (pin ? ' · ' + t('tagfilter_pinnedMark') : ''),
-          onclick: () => toggleSelect(id, { remember: false }),
-        }, pin ? icon('star', 13) : null, h('span', tagLabel(id)));
-      })));
-  }
-
   function render() {
     const cur = tagSetKey(selectedIds);
     const savedList = savedFilters.list();
@@ -611,12 +520,14 @@ function createInstance(original, { standalone = false } = {}) {
       h('button.iwe-tf-btn', { type: 'button', onclick: openManage }, icon('pencil', 14), t('tagfilter_manageTags')),
       standalone ? null : h('button.iwe-tf-ghost', { type: 'button', onclick: () => { store.set('tagfilterMode', 'original'); inst.sync(); } }, t('tagfilter_backToOriginal')));
     // 用 add()：区块可能是 null，原生 replaceChildren 会把它当成文字 "null" 插进去
-    add(clear(dyn), [savedList.length || canSave ? savedSection(savedList, cur, canSave) : null, cloudSection(), footer]);
+    add(clear(dyn), [savedList.length || canSave ? savedSection(savedList, cur, canSave) : null, footer]);
   }
 
   const inst = {
-    wrapper,
+    wrapper, standalone,
+    get dead() { return dead; },
     sync() {
+      if (dead) return;
       const mode = standalone ? 'enhanced' : getMode();
       original.classList.toggle('iwe-original-filter', mode === 'enhanced');
       wrapper.hidden = mode !== 'enhanced';
@@ -624,26 +535,31 @@ function createInstance(original, { standalone = false } = {}) {
       // 筛选栏整列钉在顶栏下：比视口高时栏内可滚，滚到头带动页面
       const col = !standalone && original.closest('.col-lg-3 > .row');
       if (col) { col.classList.add('iwe-filter-sticky'); stickySidebar(col); }
-      if (mode !== 'enhanced') return;
-      // 输入框和结果容器是常驻的，重画只换 dyn 里的区块，正在输入也不会被打断
-      const next = location.search + '|' + tagDict.size + '|' + showOrig(); // 词库加载完也要重画（译名才出来）；在管理面板里切了译名 / 原名，每张卡都要重画
+      if (mode !== 'enhanced') { if (browse) browse.close(); if (poolPanel) poolPanel.close(); return; }
+      // 一栏（输入框、托盘）是常驻的，地址变了只照着改选择、重画 dyn 里的区块，正在输入也不会被打断
+      const next = location.search + '|' + tagDict.size + '|' + showOrig(); // 词库加载完也要重画（译名才出来）；切了译名 / 原名，已保存组合的名字要跟着换
       if (next === sig) return;
       sig = next;
       selectedIds = getSelectedTagsFromUrl();
+      state.set({ include: selectedIds });
       render();
     },
-    closeSearch() {
-      if (composing || (!searchQuery && !searchResults.length)) return;
-      searchInput.value = ''; searchQuery = ''; searchResults = [];
-      paintResults();
+    /** 原版节点没了、离开列表页、功能关掉：一栏和开着的面板都收掉，我们加的节点拿掉，原版筛选还原 */
+    destroy() {
+      if (dead) return;
+      dead = true;
+      instances.delete(inst);
+      if (browse) browse.close();
+      if (poolPanel) poolPanel.close();
+      closeManage();
+      field.destroy();
+      wrapper.remove(); switchBar.remove();
+      original.classList.remove('iwe-original-filter');
+      if (original.__iweTf === inst) original.__iweTf = null;
     },
   };
+  wrapper.__iweInst = inst;
   instances.add(inst);
-  if (!outsideBound) {
-    outsideBound = true;
-    // 点到筛选栏外面：收起搜索结果（只在确实有结果开着时才动）
-    document.addEventListener('click', (e) => { for (const i of instances) { if (i.wrapper.isConnected && !i.wrapper.contains(e.target)) i.closeSearch(); } }, true);
-  }
   return inst;
 }
 

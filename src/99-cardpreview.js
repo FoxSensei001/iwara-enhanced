@@ -88,11 +88,6 @@
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const abs = (u) => (u && u.startsWith('//') ? 'https:' + u : u || '');
   const fullDate = (iso) => { const d = new Date(iso); return isFinite(d) ? d.toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : ''; };
-  // 标签名：走词库（50-tags.js 的 tagDict）译成界面语言，与「按标签过滤」的「显示原名」设置一致；没有译名就用原 id
-  const tagName = (id) => {
-    if (store.get('tagfilterShowOriginal', false) === true) return id;
-    try { return tagDict.name(id) || id; } catch { return id; }
-  };
 
   // ── 简介的 Markdown 渲染（只拼 DOM、不用 innerHTML，原文里的 HTML 一律当普通文字）──
   // 覆盖站点简介常见的写法：标题、粗体 / 斜体 / 删除线、行内代码、链接 / 裸链接、图片、列表、引用、代码块、分隔线；
@@ -243,6 +238,7 @@
       removeEventListener('keydown', onKey, true);
       removeEventListener('resize', onResize);
       if (s.ro) s.ro.disconnect();
+      if (s.tagView) { s.tagView.destroy(); s.tagView = null; }
       stopSlides(s);
       unlockScroll();
       if (cur === s) cur = null;
@@ -254,6 +250,7 @@
     const onKey = (e) => {
       if (s.closed || (iweImageViewer && iweImageViewer.isOpen && iweImageViewer.isOpen())) return;
       if (document.querySelector('.iwe-tr-menu.open')) return; // 翻译的语言菜单开着：键盘归它（Esc 只关菜单），见 98-translate.js
+      if (document.querySelector('.iwe-tk-menu, .iwe-tk-asheet.iwe-tk-in')) return; // 标签的菜单 / 「⋯」操作表开着：Esc、Tab 归它们（各自会关掉自己）
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
       else if (s.pager && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !isTypingIn(keyTarget(e))) {
         e.preventDefault(); s.pager.go(s.galleryAt + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -506,6 +503,7 @@
     const { ref, seed } = s;
     const it = s.item;
     const u = (it && it.user) || null;
+    if (s.tagView) { s.tagView.destroy(); s.tagView = null; }
     clear(s.body);
 
     const title = (it && it.title) || seed.title || t('cpNoTitle');
@@ -571,11 +569,13 @@
       }
       const tags = Array.isArray(s.detail.tags) ? s.detail.tags : [];
       if (tags.length) {
-        s.body.append(h('div.iwe-pv-tags', ...tags.map((tg) => {
-          const href = `/${ref.kind}s?tags=${encodeURIComponent(tg.id)}`;
-          const label = tagName(tg.id);
-          return h('a.iwe-pv-tagchip', { href, title: label !== tg.id ? tg.id : null, 'data-tag': tg.id, onclick: (e) => go(e, s, href) }, label);
-        })));
+        // 统一标签组件的展示形态：按组排、作品和它的角色靠在一起；点标签 = 跳这个标签的列表；「⋯」逐行列出看视频 / 收藏 / 复制原名
+        const box = h('div.iwe-pv-tags');
+        s.body.append(box);
+        s.tagView = tagKit.mountDisplay(box, tags.map((tg) => tg.id), {
+          onJump: (id, ev) => jumpTag(s, id, ev),
+          actions: { pool: iweTagFilterKit.pool }, // 插件没有自己的标签屏蔽功能（黑名单在站点设置页），不给「屏蔽」
+        });
       }
     }
   }
@@ -632,6 +632,17 @@
     tip.style.left = Math.max(8, a.left - b.left) + 'px';
     setTimeout(() => tip.classList.add('out'), 1600);
     setTimeout(() => tip.remove(), 1900);
+  }
+
+  /** 标签展示里点了一个标签：和点链接一样先收起弹窗，再站内跳到这个标签的列表 */
+  function jumpTag(s, id, ev) {
+    const href = `/${s.ref.kind}s?tags=${encodeURIComponent(id)}`;
+    // 按着修饰键点：和原来的链接一样开新标签页，弹窗留着
+    if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) { window.open(href, '_blank', 'noopener'); return; }
+    s.trigger = null;
+    s.close(true);
+    listNavigate(href);
+    scrollTo(0, 0);
   }
 
   // 去别的页面：先收起弹窗（不飞回卡片），站内地址交给站点路由，带修饰键的照浏览器默认（新标签等）
@@ -843,9 +854,11 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-expand:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:-2px}
 .iwe-pv-chev{display:flex;transition:transform .2s ease}
 .iwe-pv-descbox.open .iwe-pv-chev{transform:rotate(180deg)}
-.iwe-pv-tags{display:flex;flex-wrap:wrap;gap:6px}
-.iwe-pv-tagchip{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--cp-line);color:var(--cp-fg)!important;font-size:12.5px;text-decoration:none!important;transition:background .15s,border-color .15s,color .15s}
-.iwe-pv-tagchip:hover{border-color:var(--primary,#1abc9c);color:var(--primary,#1abc9c)!important}
+/* 标签是统一标签组件的展示形态（tagKit.mountDisplay）。它的「⋯」操作表、右键 / 长按菜单挂在 body 上，要叠在预览（z-index 99990）之上 */
+.iwe-pv-tags{min-width:0}
+body>.iwe-pv~.iwe-tk-scrim{z-index:99994}
+body>.iwe-pv~.iwe-tk-asheet{z-index:99995}
+body>.iwe-pv~.iwe-tk-menu{z-index:99996}
 .iwe-pv-err{display:flex;align-items:center;gap:10px;font-size:13px;color:#e5484d}
 .iwe-pv-err button{height:28px;padding:0 12px;border:1px solid var(--cp-line);border-radius:7px;background:none;color:var(--cp-fg);cursor:pointer}
 .iwe-pv-skel{display:flex;flex-direction:column;gap:8px}
@@ -867,7 +880,7 @@ a.iwe-pv-author:hover{background:var(--cp-sunk)}
 .iwe-pv-act.on svg{animation:iwe-pv-pop .35s cubic-bezier(.3,1.6,.5,1)}
 .iwe-pv-act.ok{color:var(--primary,#1abc9c)}
 @keyframes iwe-pv-pop{from{transform:scale(.5)}}
-.iwe-pv-act:focus-visible,.iwe-pv-open:focus-visible,.iwe-pv-tagchip:focus-visible,.iwe-pv-author:focus-visible,.iwe-pv-title:focus-visible,.iwe-pv-slide:focus-visible,.iwe-pv-page:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
+.iwe-pv-act:focus-visible,.iwe-pv-open:focus-visible,.iwe-pv-author:focus-visible,.iwe-pv-title:focus-visible,.iwe-pv-slide:focus-visible,.iwe-pv-page:focus-visible{outline:2px solid var(--primary,#1abc9c);outline-offset:1px}
 .iwe-pv-open{flex:1;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 22px;border-radius:12px;background:var(--primary,#1abc9c);color:var(--primary-text,#fff)!important;font-size:14.5px;font-weight:700;text-decoration:none!important;transition:filter .15s,transform .2s cubic-bezier(.22,1,.36,1)}
 .iwe-pv-open:hover{filter:brightness(1.07)}.iwe-pv-open:active{transform:scale(.97)}
 @media (min-width:600px){.iwe-pv-open{flex:0 0 auto;margin-left:auto;min-width:120px}}

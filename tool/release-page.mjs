@@ -55,6 +55,39 @@ const MORE = [
   ['side', L('侧栏快捷开关', 'Sidebar switches', 'サイドバーのスイッチ'), L('语言、分级、主题变成侧栏底部的图标开关。', 'Language, rating and theme become icon switches.', '言語・レーティング・テーマをアイコンで切り替え。')],
 ];
 
+// 「还有更多」每一格顶上的小示意：静态 HTML，颜色用页面变量，跟随深浅色。
+// 写样式时注意 L() 会生成三个内层 span，容器里只能用子选择器 `>`。
+const bfSeg = (...xs) => `<span class="bf-seg">${xs.map((x, i) => `<b${i === 0 ? ' class="on"' : ''}>${x}</b>`).join('')}</span>`;
+const BF = {
+  pages: `<div class="bf bf-pg">
+    ${bfSeg(L('翻页', 'Pages', 'ページ送り'), L('无限滚动', 'Infinite', '無限スクロール'))}
+    <div class="bf-pgr"><i>${ico('chev', 12, 2, 'l')}</i><i>1</i><i>2</i><i class="on">3</i><i>4</i><i class="gap">…</i><i>42</i><i>${ico('chev', 12, 2, 'r')}</i><span class="bf-jump">${L('跳到', 'Go to', '移動')}<em>17</em></span></div>
+  </div>`,
+  tag: `<div class="bf bf-tg">
+    <div><code>genshin_impact</code>${ico('arrow', 12, 2)}<b class="on">${L('原神', 'Genshin Impact', '原神')}</b></div>
+    <div><code>blue_archive</code>${ico('arrow', 12, 2)}<b class="on">${L('碧蓝档案', 'Blue Archive', 'ブルーアーカイブ')}</b></div>
+    <div><code>dance</code>${ico('arrow', 12, 2)}<b>${L('舞蹈', 'Dance', 'ダンス')}</b></div>
+  </div>`,
+  lang: `<div class="bf bf-tl">
+    <i class="bf-av" style="--a:210"></i>
+    <div><p class="o">${L('カメラワークが最高です！', 'カメラワークが最高です！', 'The camera work is superb!')}</p>
+    <p>${L('镜头运动太棒了！', 'The camera work is superb!', 'カメラワークが最高です！')}</p>
+    <span class="bf-pill">${ico('lang', 12, 1.8)}${L('已翻译 · 看原文', 'Translated · Original', '翻訳済み・原文')}</span></div>
+  </div>`,
+  pen: `<div class="bf bf-ed">
+    <div class="bf-tb"><b>B</b><i>I</i><s>S</s><u></u><span>H</span><span>${ico('ext', 12, 2)}</span><span>${ico('eye', 12, 2)}</span></div>
+    <div class="bf-doc"><b>${L('第 12 期更新', 'Episode 12 is out', '第12話を公開')}</b><p>${L('这次重做了<strong>镜头</strong>和灯光', 'New <strong>camera work</strong> and lighting', '<strong>カメラ</strong>と照明を作り直しました')}<i class="bf-caret"></i></p></div>
+  </div>`,
+  user: `<div class="bf bf-pf">
+    <div class="bf-ph"><i class="bf-av" style="--a:330"></i><b>Amber Arc</b>${bfSeg(L('最新', 'Newest', '新しい順'), L('最热', 'Popular', '人気'), L('最多赞', 'Most liked', 'いいね順'))}</div>
+    <div class="bf-th"><i style="--a:330;--b:280"></i><i style="--a:200;--b:240"></i><i style="--a:120;--b:160"></i><i style="--a:30;--b:350"></i></div>
+  </div>`,
+  side: `<div class="bf bf-sd">
+    <div class="bf-nav"><i></i><i></i><i></i></div>
+    <div class="bf-sw"><span>${ico('globe', 14)}<em>${L('中文', 'EN', '日本語')}</em></span><span class="on">${ico('eye', 14)}<em>R18</em></span><span>${ico('moon', 14)}</span></div>
+  </div>`,
+};
+
 const FAQ = [
   [L('会自动更新吗？', 'Does it update itself?', '自動で更新されますか？'),
     L('油猴脚本由脚本管理器定期检查更新，Firefox 版由 Firefox 自动更新，都不用管。只有 Chrome 手动加载的扩展需要你自己覆盖新版（有新版时它会提示）。',
@@ -477,8 +510,55 @@ ${CHANGELOG_CSS}
   /* bento */
   .bento { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--line); gap: 1px; }
   .cell { position: relative; background: var(--bg); padding: 26px 28px; }
-  .cell .gl { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg); }
-  .cell h3 { margin: 16px 0 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .cell h3 { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .cell h3 > .i { flex: none; color: var(--fg-3); }
+  /* 每格顶上的小示意 */
+  .cell-fig { height: 132px; display: grid; place-items: center; padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-1); overflow: hidden; }
+  .bf { width: 100%; max-width: 300px; display: grid; gap: 10px; font-size: 12.5px; color: var(--fg); }
+  .bf-seg { justify-self: start; display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-3); }
+  .bf-seg > b { padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--fg-2); white-space: nowrap; }
+  .bf-seg > .on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--line-2); }
+  .bf-av { flex: none; display: block; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--a) 55% 62%); }
+  .bf-pgr { display: flex; align-items: center; gap: 4px; }
+  .bf-pgr > i { flex: none; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; font-style: normal; font-variant-numeric: tabular-nums; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .bf-pgr > .on { background: var(--inv); color: var(--inv-fg); box-shadow: none; font-weight: 600; }
+  .bf-pgr > .gap { box-shadow: none; min-width: 14px; padding: 0; }
+  .bf-pgr .l { transform: rotate(90deg); } .bf-pgr .r { transform: rotate(-90deg); }
+  .bf-jump { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); white-space: nowrap; }
+  .bf-jump > em { font-style: normal; color: var(--fg); padding: 3px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--bg); }
+  .bf-tg { gap: 8px; }
+  .bf-tg > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bf-tg code { font: 11.5px/1 var(--mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bf-tg .i { flex: none; color: var(--fg-3); }
+  .bf-tg b { flex: none; padding: 4px 10px; border-radius: 999px; font-weight: 500; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--bg); }
+  .bf-tg b.on { background: var(--inv); color: var(--inv-fg); box-shadow: none; }
+  .bf-tl { grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+  .bf-tl p { margin: 0; line-height: 1.45; }
+  .bf-tl p.o { color: var(--fg-3); font-size: 11.5px; text-decoration: line-through; text-decoration-color: var(--line-3); }
+  .bf-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; color: var(--fg-2); background: var(--bg-3); white-space: nowrap; }
+  .bf-ed { gap: 0; border-radius: 9px; background: var(--bg); box-shadow: 0 0 0 1px var(--line-2); overflow: hidden; }
+  .bf-tb { display: flex; align-items: center; gap: 2px; padding: 5px 6px; border-bottom: 1px solid var(--line); color: var(--fg-2); }
+  .bf-tb > * { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-size: 12.5px; }
+  .bf-tb > b { background: var(--bg-3); color: var(--fg); }
+  .bf-tb > u { width: 1px; height: 14px; margin: 0 4px; border-radius: 0; background: var(--line-2); }
+  .bf-doc { padding: 9px 11px 11px; }
+  .bf-doc > b { display: block; font-size: 14px; letter-spacing: -.01em; }
+  .bf-doc p { margin: 3px 0 0; color: var(--fg-2); }
+  .bf-doc strong { color: var(--fg); font-weight: 650; }
+  .bf-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--hl); }
+  .bf-ph { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bf-ph > b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .bf-ph > .bf-seg { margin-left: auto; flex: none; }
+  .bf-th { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .bf-th > i { aspect-ratio: 16 / 10; border-radius: 5px; background: linear-gradient(160deg, hsl(var(--a) 50% 55%), hsl(var(--b) 45% 30%)); }
+  .bf-sd { max-width: 190px; gap: 9px; padding: 9px 10px; border-radius: 9px; background: var(--bg); box-shadow: 0 0 0 1px var(--line-2); }
+  .bf-nav { display: grid; gap: 6px; }
+  .bf-nav > i { height: 8px; border-radius: 4px; background: var(--bg-3); width: 72%; }
+  .bf-nav > i:nth-child(2) { width: 54%; } .bf-nav > i:nth-child(3) { width: 64%; }
+  .bf-sw { display: flex; gap: 6px; padding-top: 9px; border-top: 1px solid var(--line); }
+  .bf-sw > span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 8px; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+  .bf-sw > .on { color: var(--iw-ac2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iw-ac) 55%, transparent); }
+  .bf-sw em { font-style: normal; font-size: 11.5px; font-weight: 600; }
   .cell p { margin: 4px 0 0; font-size: 14px; color: var(--fg-2); }
   .spot { isolation: isolate; }
   .spot::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s; pointer-events: none;
@@ -718,9 +798,9 @@ ${CHANGELOG_CSS}
     .cta { margin-top: 28px; flex-direction: column; align-items: stretch; }
     section.block { padding-top: 80px; }
     .bento { grid-template-columns: 1fr; }
-    .cell { padding: 18px 18px 20px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
-    .cell .gl { grid-row: span 2; }
-    .cell h3 { margin: 4px 0 0; }
+    .cell { padding: 18px 18px 20px; }
+    .cell-fig { height: auto; min-height: 120px; }
+    .cell h3 { margin-top: 14px; }
     .method { padding: 14px; }
     ol.guide { grid-template-columns: 1fr; }
     .g-step { padding: 16px; }
@@ -804,7 +884,7 @@ ${changelogSection(latest, { esc, repoUrl })}
       <div class="eyebrow rv">${L('还有更多', 'And more', 'ほかにも')}</div>
       <h2 class="rv">${L('每天都会用到的小改进', 'Small things you’ll use every day', '毎日使う小さな改善')}</h2>
       <div class="bento rv">
-        ${MORE.map(([ic, t, d]) => `<div class="cell spot"><span class="gl">${ico(ic, 17)}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}
+        ${MORE.map(([ic, t, d]) => `<div class="cell spot"><div class="cell-fig" aria-hidden="true">${BF[ic]}</div><h3>${ico(ic, 16)}${t}</h3><p>${d}</p></div>`).join('')}
       </div>
     </div>
   </section>
