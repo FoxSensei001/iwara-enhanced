@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-lang="zh" data-device="desktop" data-os="desktop" data-browser="chromium" data-vendor="chrome" data-ff-ready="1" data-ff-channel="listed" data-ff-id="iwara-enhanced@loveiwara" data-version="0.2.1">
+<html lang="zh-CN" data-lang="zh" data-device="desktop" data-os="desktop" data-browser="chromium" data-vendor="chrome" data-ff-ready="1" data-ff-channel="listed" data-ff-id="iwara-enhanced@loveiwara" data-version="0.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <title>Iwara Enhanced — 让 Iwara 用起来更顺手</title>
-<meta name="description" content="Iwara Enhanced 0.2.1: a creator studio, advanced search, card previews, subscription filters and more for the official Iwara site.">
+<meta name="description" content="Iwara Enhanced 0.3: a creator studio, advanced search, card previews, subscription filters and more for the official Iwara site.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Iwara Enhanced 0.2.1">
+<meta property="og:title" content="Iwara Enhanced 0.3">
 <meta property="og:description" content="Makes the official Iwara site more convenient: creator studio, search, previews, filters and more.">
 <meta property="og:image" content="https://foxsensei001.github.io/iwara-enhanced/shot-studio.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -189,6 +189,45 @@
   .cl-all { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--fg-2); padding: 8px 0; transition: color .15s; }
   .cl-all:hover { color: var(--fg); }
 
+  /* 0.3 标签面板示意 */
+  .tkf { padding: 0; overflow: hidden; }
+  .tkf-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .tkf-q { flex: 1; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--fg-3); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .tkf-main { display: grid; grid-template-columns: 168px minmax(0, 1fr); }
+  .tkf-rail { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-right: 1px solid var(--line); }
+  .tkf-rail > span { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; color: var(--fg-2); white-space: nowrap; }
+  .tkf-rail > .on { background: var(--bg-3); color: var(--fg); font-weight: 600; }
+  .tkf-rail i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--c) 62% 56%); }
+  .tkf-rail em { margin-left: auto; font: 11.5px/1 var(--mono, ui-monospace, monospace); font-style: normal; color: var(--fg-3); }
+  .tkf-body { padding: 12px 14px 16px; min-width: 0; }
+  .tkf-cap { margin: 0 0 7px; font-size: 12px; color: var(--fg-3); }
+  .tkf-w + .tkf-cap { margin-top: 14px; }
+  .tkf-w { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tkf-w > span { padding: 5px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+  .tkf-w > .on { background: var(--inv, var(--fg)); color: var(--inv-fg, var(--bg)); box-shadow: none; }
+  @media (max-width: 640px) { .tkf-main { grid-template-columns: minmax(0, 1fr); } .tkf-rail { flex-direction: row; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--line); } .tkf-rail em { display: none; } }
+
+  /* 详情页分组标签 / 自动播放开关 / 评论框 */
+  .vt { position: relative; }
+  .vt .tkf-cap { display: flex; align-items: center; gap: 6px; }
+  .vt .tkf-cap > i { width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--c) 62% 56%); }
+  .vt .tkf-w > .more { padding: 5px 8px; background: var(--bg-3); box-shadow: none; }
+  .vt-menu { position: absolute; right: 12px; bottom: -14px; display: grid; padding: 5px; border-radius: 10px; background: var(--menu, var(--bg)); box-shadow: var(--shadow); }
+  .vt-menu > span { padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+  .vt-menu > span:first-child { background: var(--bg-2); }
+  .cl-group.has-fig > .vt { margin-bottom: 14px; }
+  .ap { padding: 6px; background: #181818; border-color: #2e2e2e; color: #fff; font-size: 13px; }
+  .cpz { display: grid; gap: 12px; }
+  .cpz-row { display: flex; align-items: flex-start; gap: 9px; }
+  .cpz-in { flex: 1; height: 32px; display: flex; align-items: center; padding: 0 11px; border-radius: 9px; color: var(--fg-3); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .cpz-card { flex: 1; min-width: 0; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-3); }
+  .cpz-card p { margin: 0; padding: 9px 11px 12px; line-height: 1.5; }
+  .cpz-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--hl); }
+  .cpz-ft { display: flex; align-items: center; gap: 5px; padding: 7px 8px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 11.5px; }
+  .cpz-ft > span:first-child { margin-right: auto; }
+  .cpz-ft kbd { font: 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--fg-2); }
+  .cpz-ft .nb { margin-left: 4px; }
+
   /* 截图 */
   .cl-shot { margin: 0; }
   .cl-img { border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); background: var(--bg-2); }
@@ -301,8 +340,55 @@
   /* bento */
   .bento { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--line); gap: 1px; }
   .cell { position: relative; background: var(--bg); padding: 26px 28px; }
-  .cell .gl { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg); }
-  .cell h3 { margin: 16px 0 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .cell h3 { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .cell h3 > .i { flex: none; color: var(--fg-3); }
+  /* 每格顶上的小示意 */
+  .cell-fig { height: 132px; display: grid; place-items: center; padding: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-1); overflow: hidden; }
+  .bf { width: 100%; max-width: 300px; display: grid; gap: 10px; font-size: 12.5px; color: var(--fg); }
+  .bf-seg { justify-self: start; display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-3); }
+  .bf-seg > b { padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--fg-2); white-space: nowrap; }
+  .bf-seg > .on { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--line-2); }
+  .bf-av { flex: none; display: block; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--a) 55% 62%); }
+  .bf-pgr { display: flex; align-items: center; gap: 4px; }
+  .bf-pgr > i { flex: none; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; font-style: normal; font-variant-numeric: tabular-nums; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .bf-pgr > .on { background: var(--inv); color: var(--inv-fg); box-shadow: none; font-weight: 600; }
+  .bf-pgr > .gap { box-shadow: none; min-width: 14px; padding: 0; }
+  .bf-pgr .l { transform: rotate(90deg); } .bf-pgr .r { transform: rotate(-90deg); }
+  .bf-jump { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); white-space: nowrap; }
+  .bf-jump > em { font-style: normal; color: var(--fg); padding: 3px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--bg); }
+  .bf-tg { gap: 8px; }
+  .bf-tg > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bf-tg code { font: 11.5px/1 var(--mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bf-tg .i { flex: none; color: var(--fg-3); }
+  .bf-tg b { flex: none; padding: 4px 10px; border-radius: 999px; font-weight: 500; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line-2); background: var(--bg); }
+  .bf-tg b.on { background: var(--inv); color: var(--inv-fg); box-shadow: none; }
+  .bf-tl { grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+  .bf-tl p { margin: 0; line-height: 1.45; }
+  .bf-tl p.o { color: var(--fg-3); font-size: 11.5px; text-decoration: line-through; text-decoration-color: var(--line-3); }
+  .bf-pill { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; color: var(--fg-2); background: var(--bg-3); white-space: nowrap; }
+  .bf-ed { gap: 0; border-radius: 9px; background: var(--bg); box-shadow: 0 0 0 1px var(--line-2); overflow: hidden; }
+  .bf-tb { display: flex; align-items: center; gap: 2px; padding: 5px 6px; border-bottom: 1px solid var(--line); color: var(--fg-2); }
+  .bf-tb > * { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-size: 12.5px; }
+  .bf-tb > b { background: var(--bg-3); color: var(--fg); }
+  .bf-tb > u { width: 1px; height: 14px; margin: 0 4px; border-radius: 0; background: var(--line-2); }
+  .bf-doc { padding: 9px 11px 11px; }
+  .bf-doc > b { display: block; font-size: 14px; letter-spacing: -.01em; }
+  .bf-doc p { margin: 3px 0 0; color: var(--fg-2); }
+  .bf-doc strong { color: var(--fg); font-weight: 650; }
+  .bf-caret { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: var(--hl); }
+  .bf-ph { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bf-ph > b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .bf-ph > .bf-seg { margin-left: auto; flex: none; }
+  .bf-th { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .bf-th > i { aspect-ratio: 16 / 10; border-radius: 5px; background: linear-gradient(160deg, hsl(var(--a) 50% 55%), hsl(var(--b) 45% 30%)); }
+  .bf-sd { max-width: 190px; gap: 9px; padding: 9px 10px; border-radius: 9px; background: var(--bg); box-shadow: 0 0 0 1px var(--line-2); }
+  .bf-nav { display: grid; gap: 6px; }
+  .bf-nav > i { height: 8px; border-radius: 4px; background: var(--bg-3); width: 72%; }
+  .bf-nav > i:nth-child(2) { width: 54%; } .bf-nav > i:nth-child(3) { width: 64%; }
+  .bf-sw { display: flex; gap: 6px; padding-top: 9px; border-top: 1px solid var(--line); }
+  .bf-sw > span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 8px; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+  .bf-sw > .on { color: var(--iw-ac2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iw-ac) 55%, transparent); }
+  .bf-sw em { font-style: normal; font-size: 11.5px; font-weight: 600; }
   .cell p { margin: 4px 0 0; font-size: 14px; color: var(--fg-2); }
   .spot { isolation: isolate; }
   .spot::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s; pointer-events: none;
@@ -542,9 +628,9 @@
     .cta { margin-top: 28px; flex-direction: column; align-items: stretch; }
     section.block { padding-top: 80px; }
     .bento { grid-template-columns: 1fr; }
-    .cell { padding: 18px 18px 20px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
-    .cell .gl { grid-row: span 2; }
-    .cell h3 { margin: 4px 0 0; }
+    .cell { padding: 18px 18px 20px; }
+    .cell-fig { height: auto; min-height: 120px; }
+    .cell h3 { margin-top: 14px; }
     .method { padding: 14px; }
     ol.guide { grid-template-columns: 1fr; }
     .g-step { padding: 16px; }
@@ -572,7 +658,7 @@
 <header class="top" id="hdr">
   <div class="wrap bar">
     <a class="brand" href="#top" aria-label="Iwara Enhanced"><img src="icon.png" alt="" width="26" height="26">Iwara Enhanced</a>
-    <span class="ver">v0.2.1</span>
+    <span class="ver">v0.3</span>
     <nav class="links" aria-label="Sections">
       <a href="#changelog"><span data-l="zh">更新日志</span><span data-l="en">Changelog</span><span data-l="ja">更新履歴</span></a>
       <a href="#install"><span data-l="zh">安装</span><span data-l="en">Install</span><span data-l="ja">導入</span></a>
@@ -606,7 +692,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-txt">
-        <a class="badge-link rv" href="#v0-2-1"><span><span data-l="zh">新版本已发布</span><span data-l="en">New release</span><span data-l="ja">新バージョン公開</span></span><span class="pill">v0.2.1 <svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="badge-link rv" href="#v0-3"><span><span data-l="zh">新版本已发布</span><span data-l="en">New release</span><span data-l="ja">新バージョン公開</span></span><span class="pill">v0.3 <svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
         <h1 class="rv"><span data-l="zh">让 Iwara 用起来<br>更顺手</span><span data-l="en">Iwara, made<br>more convenient</span><span data-l="ja">Iwara を、<br>もっと快適に</span></h1>
         <p class="lead rv"><span data-l="zh">创作工作台、高级搜索、卡片预览、订阅筛选、原地翻译……直接加在官方网站上，原来的页面照常可用。</span><span data-l="en">A creator studio, advanced search, card previews, subscription filters, in-place translation and more — right on the official site, which keeps working as before.</span><span data-l="ja">クリエイタースタジオ、詳細検索、カードプレビュー、購読フィルター、その場翻訳など。公式サイトにそのまま追加し、元のページもいつも通り使えます。</span></p>
         <div class="cta rv">
@@ -625,13 +711,66 @@
       <h2 class="rv"><span data-l="zh">每一版都改了什么</span><span data-l="en">What changed in each release</span><span data-l="ja">バージョンごとの変更点</span></h2>
       <p class="sub rv"><span data-l="zh">油猴脚本和 Firefox 版会自动更新到最新版。下面是最近几个版本里值得一提的变化。</span><span data-l="en">The userscript and the Firefox add-on update themselves. Here’s what changed in recent releases.</span><span data-l="ja">ユーザースクリプトと Firefox 版は自動で最新版に更新されます。最近のバージョンの主な変更点です。</span></p>
       <div class="cl">
+    <article class="cl-rel" id="v0-3">
+      <div class="cl-meta"><div class="cl-stick"><span class="cl-v">v0.3</span><time datetime="2026-12-10"><span data-l="zh">2026 年 12 月 10 日</span><span data-l="en">Dec 10, 2026</span><span data-l="ja">2026年12月10日</span></time><span class="cl-new"><span data-l="zh">最新</span><span data-l="en">Latest</span><span data-l="ja">最新</span></span></div></div>
+      <div class="cl-body">
+        <h3 class="cl-title rv"><span data-l="zh">标签按分组浏览，视频自动播放</span><span data-l="en">Browse tags by group, and videos start on their own</span><span data-l="ja">タグをグループで探せるように、動画は自動で再生</span></h3>
+        <p class="cl-lead rv"><span data-l="zh">以前选标签得先知道它叫什么。现在 3000 多个标签按作品、角色、音乐、外观等分好了组，筛选、搜索、发布和详情页用的是同一套。</span><span data-l="en">Picking a tag used to mean already knowing its name. Now more than 3,000 tags are sorted into groups such as series, characters, music and appearance, and filters, search, publishing and detail pages all share one picker.</span><span data-l="ja">これまでは名前を知らないとタグを選べませんでした。3000 以上のタグを作品・キャラクター・音楽・外見などのグループに分け、絞り込み・検索・投稿・詳細ページで同じ選び方ができます。</span></p>
+        <div class="rv"><figure class="cl-hero" role="img" aria-label="Tag browser">
+  <div class="cl-fig tkf">
+    <div class="tkf-top"><b><span data-l="zh">标签</span><span data-l="en">Tags</span><span data-l="ja">タグ</span></b><span class="tkf-q"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-l="zh">搜索标签</span><span data-l="en">Search tags</span><span data-l="ja">タグを検索</span></span></div>
+    <div class="tkf-main">
+      <div class="tkf-rail">
+        <span class="on"><span data-l="zh">推荐</span><span data-l="en">Featured</span><span data-l="ja">おすすめ</span></span>
+        <span style="--c:215"><i></i><span data-l="zh">作品</span><span data-l="en">Series</span><span data-l="ja">作品</span><em>231</em></span>
+        <span style="--c:265"><i></i><span data-l="zh">角色</span><span data-l="en">Characters</span><span data-l="ja">キャラクター</span><em>1308</em></span>
+        <span style="--c:330"><i></i><span data-l="zh">音乐</span><span data-l="en">Music</span><span data-l="ja">音楽</span><em>148</em></span>
+        <span style="--c:28"><i></i><span data-l="zh">题材</span><span data-l="en">Genre</span><span data-l="ja">ジャンル</span><em>121</em></span>
+        <span style="--c:150"><i></i><span data-l="zh">外观</span><span data-l="en">Appearance</span><span data-l="ja">外見</span><em>189</em></span>
+        <span style="--c:190"><i></i><span data-l="zh">服装</span><span data-l="en">Outfits</span><span data-l="ja">衣装</span><em>146</em></span>
+      </div>
+      <div class="tkf-body">
+        <div class="tkf-cap"><span data-l="zh">最近</span><span data-l="en">Recent</span><span data-l="ja">最近</span></div>
+        <div class="tkf-w"><span class="on"><span data-l="zh">原神</span><span data-l="en">Genshin Impact</span><span data-l="ja">原神</span></span><span><span data-l="zh">舞蹈</span><span data-l="en">Dance</span><span data-l="ja">ダンス</span></span></div>
+        <div class="tkf-cap"><span data-l="zh">热门</span><span data-l="en">Popular</span><span data-l="ja">人気</span></div>
+        <div class="tkf-w"><span><span data-l="zh">碧蓝档案</span><span data-l="en">Blue Archive</span><span data-l="ja">ブルーアーカイブ</span></span><span><span data-l="zh">东方Project</span><span data-l="en">Touhou Project</span><span data-l="ja">東方Project</span></span><span>Hololive</span><span><span data-l="zh">初音未来</span><span data-l="en">Hatsune Miku</span><span data-l="ja">初音ミク</span></span><span>2B</span><span>K-pop</span><span>PMV</span><span><span data-l="zh">重音Teto</span><span data-l="en">Kasane Teto</span><span data-l="ja">重音テト</span></span><span><span data-l="zh">舰队Collection</span><span data-l="en">Kantai Collection</span><span data-l="ja">艦隊これくしょん</span></span></div>
+      </div>
+    </div>
+  </div>
+</figure></div>
+        <div class="cl-group has-fig rv">
+          <div><h4><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8Z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span data-l="zh">标签</span><span data-l="en">Tags</span><span data-l="ja">タグ</span></h4><ul><li><span data-l="zh">「浏览全部标签」面板：左边一列分组，右边按小组排开，角色跟在所属作品下面；宽屏居中，手机上从底部弹出</span><span data-l="en">“Browse all tags” opens a panel with groups down the left and their tags on the right, with characters listed under their series. It’s centered on wide screens and slides up from the bottom on phones</span><span data-l="ja">「すべてのタグを見る」パネル：左にグループ、右にその中のタグが並び、キャラクターは作品の下に。広い画面では中央に、スマホでは下から開きます</span></li><li><span data-l="zh">搜标签时，结果出现在搜索框下面的浮层里，不再把下面的内容挤走；下面放不下就朝上开</span><span data-l="en">Tag search results appear in a menu under the search box instead of pushing the page down, and the menu opens upward when there’s no room below</span><span data-l="ja">タグの検索結果は検索欄の下のメニューに出て、ページを押し下げません。下に余裕がなければ上に開きます</span></li><li><span data-l="zh">简体、繁体、日文、英文名都能搜到同一个标签</span><span data-l="en">Search finds the same tag by its Simplified or Traditional Chinese, Japanese or English name</span><span data-l="ja">簡体字・繁体字・日本語・英語のどの名前でも同じタグが見つかります</span></li><li><span data-l="zh">列表页「按标签过滤」：常用和最近的标签点一下就筛、再点一下取消，选中的一直亮着</span><span data-l="en">In “Filter by tag” on lists, tap a favorite or recent tag to filter and tap again to clear it. Selected tags stay highlighted in place</span><span data-l="ja">一覧の「タグで絞り込み」では、よく使うタグや最近のタグをタップして絞り込み、もう一度タップで解除。選んだタグはその場で点灯したままです</span></li><li><span data-l="zh">视频、图库详情页和卡片预览里的标签按分组显示；点标签跳到它的列表，「⋯」里可以加入常用、复制原名</span><span data-l="en">Tags on video and gallery pages and in card previews are shown by group. Click one to open its list, or use “⋯” to add it to your favorites or copy its original name</span><span data-l="ja">動画・ギャラリーの詳細ページとカードのプレビューでは、タグをグループごとに表示。クリックでそのタグの一覧へ、「⋯」からよく使うタグへの追加や元の名前のコピーができます</span></li><li><span data-l="zh">侧栏「视频 / 图片」的分类菜单最后多了一项「浏览全部标签」；高级搜索和发布向导用的也是同一个选择器</span><span data-l="en">The category menus under Videos and Images in the sidebar end with “Browse all tags”, and advanced search and the publishing wizard use the same picker</span><span data-l="ja">サイドバーの「動画 / 画像」のカテゴリメニューの最後に「すべてのタグを見る」を追加。詳細検索と投稿ウィザードも同じ選び方になりました</span></li></ul></div><figure class="cl-fig vt" aria-hidden="true">
+  <div class="tkf-cap"><i style="--c:215"></i><span data-l="zh">作品</span><span data-l="en">Series</span><span data-l="ja">作品</span></div>
+  <div class="tkf-w"><span><span data-l="zh">原神</span><span data-l="en">Genshin Impact</span><span data-l="ja">原神</span></span></div>
+  <div class="tkf-cap"><i style="--c:265"></i><span data-l="zh">角色</span><span data-l="en">Characters</span><span data-l="ja">キャラクター</span></div>
+  <div class="tkf-w"><span><span data-l="zh">甘雨</span><span data-l="en">Ganyu</span><span data-l="ja">甘雨</span></span><span><span data-l="zh">刻晴</span><span data-l="en">Keqing</span><span data-l="ja">刻晴</span></span></div>
+  <div class="tkf-cap"><i style="--c:28"></i><span data-l="zh">题材</span><span data-l="en">Genre</span><span data-l="ja">ジャンル</span></div>
+  <div class="tkf-w"><span><span data-l="zh">舞蹈</span><span data-l="en">Dance</span><span data-l="ja">ダンス</span></span><span>MMD</span><span class="more">⋯</span></div>
+  <div class="vt-menu"><span><span data-l="zh">加入常用</span><span data-l="en">Add to favorites</span><span data-l="ja">よく使うタグに追加</span></span><span><span data-l="zh">复制原名</span><span data-l="en">Copy original name</span><span data-l="ja">元の名前をコピー</span></span></div>
+</figure>
+        </div>
+        <div class="cl-group has-fig rv">
+          <div><h4><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 4.5 2.5-4.5 2.5Z"/></svg><span data-l="zh">播放器</span><span data-l="en">Player</span><span data-l="ja">プレーヤー</span></h4><ul><li><span data-l="zh">打开视频页就开始播放；不想要可以在「更多设置」里关掉「自动播放」，选择会记住</span><span data-l="en">Videos start playing when you open the page. Turn “Autoplay” off under “More settings” if you’d rather not, and your choice is remembered</span><span data-l="ja">動画ページを開くと再生が始まります。不要なら「その他の設定」の「自動再生」をオフに。選択は記憶されます</span></li><li><span data-l="zh">浏览器不允许带声音自动播放时保持暂停，不会擅自静音</span><span data-l="en">When the browser blocks autoplay with sound, the video stays paused instead of being muted for you</span><span data-l="ja">ブラウザーが音声付きの自動再生を止めた場合は一時停止のままで、勝手にミュートしません</span></li></ul></div><figure class="cl-fig ap" aria-hidden="true">
+  <div class="pl-row"><span data-l="zh">循环播放</span><span data-l="en">Loop</span><span data-l="ja">ループ</span><i class="pl-tg"></i></div>
+  <div class="pl-row"><span data-l="zh">自动播放</span><span data-l="en">Autoplay</span><span data-l="ja">自動再生</span><i class="pl-tg on"></i></div>
+  <div class="pl-row"><span data-l="zh">剧院模式</span><span data-l="en">Theater mode</span><span data-l="ja">シアターモード</span><i class="pl-tg"></i></div>
+</figure>
+        </div>
+      </div>
+    </article>
     <article class="cl-rel" id="v0-2-1">
-      <div class="cl-meta"><div class="cl-stick"><span class="cl-v">v0.2.1</span><time datetime="2026-12-09"><span data-l="zh">2026 年 12 月 9 日</span><span data-l="en">Dec 9, 2026</span><span data-l="ja">2026年12月9日</span></time><span class="cl-new"><span data-l="zh">最新</span><span data-l="en">Latest</span><span data-l="ja">最新</span></span></div></div>
+      <div class="cl-meta"><div class="cl-stick"><span class="cl-v">v0.2.1</span><time datetime="2026-12-09"><span data-l="zh">2026 年 12 月 9 日</span><span data-l="en">Dec 9, 2026</span><span data-l="ja">2026年12月9日</span></time></div></div>
       <div class="cl-body">
         <h3 class="cl-title rv"><span data-l="zh">评论框重做，手机上更好写</span><span data-l="en">A rebuilt comment box that works on phones</span><span data-l="ja">コメント欄を作り直し、スマホでも書きやすく</span></h3>
         <p class="cl-lead rv"><span data-l="zh">写评论的地方挪到了评论列表最上面，平时只占一行，点进去才展开。</span><span data-l="en">The comment box now sits at the top of the comments. It stays one line tall until you click into it.</span><span data-l="ja">コメント入力欄をコメント一覧のいちばん上へ。ふだんは 1 行だけで、クリックすると広がります。</span></p>
-        <div class="cl-group rv">
-          <div><h4><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg><span data-l="zh">评论</span><span data-l="en">Comments</span><span data-l="ja">コメント</span></h4><ul><li><span data-l="zh">输入框在排序开关下面，左边是你的头像；格式说明、同意规则和发送都在卡片底行</span><span data-l="en">The box sits under the sort switch, next to your avatar. Formatting help, the rules checkbox and Send share its bottom row</span><span data-l="ja">入力欄は並び替えスイッチの下、あなたのアバターの隣に。書式ヘルプ、規約への同意、送信は下の行にまとまりました</span></li><li><span data-l="zh">Ctrl / ⌘ + Enter 发送，Esc 收起；字数快到上限才显示</span><span data-l="en">Ctrl or ⌘ + Enter sends and Esc folds it away. The character count only shows up near the limit</span><span data-l="ja">Ctrl / ⌘ + Enter で送信、Esc でたたみます。文字数は上限が近づいたときだけ表示</span></li><li><span data-l="zh">手机上滚到评论区，底部浮出一条输入框，点开是底部面板，键盘弹起时跟着上移；点外面收起，草稿留着</span><span data-l="en">On phones, a comment bar appears at the bottom once you reach the comments. Tap it for a sheet that rides above the keyboard. Tap outside to close it; your draft stays</span><span data-l="ja">スマホではコメント欄までスクロールすると下に入力バーが現れ、タップするとキーボードの上に乗るシートが開きます。外をタップすれば閉じ、下書きは残ります</span></li><li><span data-l="zh">评论分页的页码和跳页并成居中的一条，窄屏显示「2 / 9」；只有一页时不再显示分页栏</span><span data-l="en">Comment page numbers and the jump box share one centered row, with a compact “2 / 9” on narrow screens. A single page shows no pager at all</span><span data-l="ja">コメントのページ番号とページ移動は中央の 1 行に。狭い画面では「2 / 9」と表示し、1 ページだけならページ送りは出しません</span></li></ul></div>
+        <div class="cl-group has-fig rv">
+          <div><h4><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg><span data-l="zh">评论</span><span data-l="en">Comments</span><span data-l="ja">コメント</span></h4><ul><li><span data-l="zh">输入框在排序开关下面，左边是你的头像；格式说明、同意规则和发送都在卡片底行</span><span data-l="en">The box sits under the sort switch, next to your avatar. Formatting help, the rules checkbox and Send share its bottom row</span><span data-l="ja">入力欄は並び替えスイッチの下、あなたのアバターの隣に。書式ヘルプ、規約への同意、送信は下の行にまとまりました</span></li><li><span data-l="zh">Ctrl / ⌘ + Enter 发送，Esc 收起；字数快到上限才显示</span><span data-l="en">Ctrl or ⌘ + Enter sends and Esc folds it away. The character count only shows up near the limit</span><span data-l="ja">Ctrl / ⌘ + Enter で送信、Esc でたたみます。文字数は上限が近づいたときだけ表示</span></li><li><span data-l="zh">手机上滚到评论区，底部浮出一条输入框，点开是底部面板，键盘弹起时跟着上移；点外面收起，草稿留着</span><span data-l="en">On phones, a comment bar appears at the bottom once you reach the comments. Tap it for a sheet that rides above the keyboard. Tap outside to close it; your draft stays</span><span data-l="ja">スマホではコメント欄までスクロールすると下に入力バーが現れ、タップするとキーボードの上に乗るシートが開きます。外をタップすれば閉じ、下書きは残ります</span></li><li><span data-l="zh">评论分页的页码和跳页并成居中的一条，窄屏显示「2 / 9」；只有一页时不再显示分页栏</span><span data-l="en">Comment page numbers and the jump box share one centered row, with a compact “2 / 9” on narrow screens. A single page shows no pager at all</span><span data-l="ja">コメントのページ番号とページ移動は中央の 1 行に。狭い画面では「2 / 9」と表示し、1 ページだけならページ送りは出しません</span></li></ul></div><figure class="cl-fig cpz" aria-hidden="true">
+  <div class="cpz-row"><i class="av" style="--a:150"></i><span class="cpz-in"><span data-l="zh">写下你的评论…</span><span data-l="en">Write a comment…</span><span data-l="ja">コメントを書く…</span></span></div>
+  <div class="cpz-row"><i class="av" style="--a:150"></i><div class="cpz-card">
+    <p><span data-l="zh">镜头运动很稳，求相机设置。</span><span data-l="en">Such smooth camera work. What settings did you use?</span><span data-l="ja">カメラワークが安定してる。設定を知りたいです。</span><i class="cpz-caret"></i></p>
+    <div class="cpz-ft"><span>Markdown</span><kbd>Ctrl</kbd><kbd>Enter</kbd><span class="nb pri"><span data-l="zh">发送</span><span data-l="en">Send</span><span data-l="ja">送信</span></span></div>
+  </div></div>
+</figure>
         </div>
         <div class="cl-group rv">
           <div><h4><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8Z"/></svg><span data-l="zh">修复</span><span data-l="en">Fixes</span><span data-l="ja">修正</span></h4><ul><li><span data-l="zh">鼠标停在播放器控制栏上滚轮，页面照常滚动，不再调音量</span><span data-l="en">Scrolling over the player’s control bar scrolls the page again instead of changing the volume</span><span data-l="ja">プレーヤーのコントロールバー上でホイールを回すと、音量ではなくページがスクロールするようになりました</span></li><li><span data-l="zh">评论框里能正常打数字和字母，不再触发播放器快捷键</span><span data-l="en">Typing digits and letters in the comment box no longer triggers player shortcuts</span><span data-l="ja">コメント欄で数字や文字を入力しても、プレーヤーのショートカットが反応しなくなりました</span></li></ul></div>
@@ -729,7 +868,28 @@
       <div class="eyebrow rv"><span data-l="zh">还有更多</span><span data-l="en">And more</span><span data-l="ja">ほかにも</span></div>
       <h2 class="rv"><span data-l="zh">每天都会用到的小改进</span><span data-l="en">Small things you’ll use every day</span><span data-l="ja">毎日使う小さな改善</span></h2>
       <div class="bento rv">
-        <div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h2M11 15h2M15 15h2M7 9h10"/></svg></span><h3><span data-l="zh">经典翻页 / 无限滚动</span><span data-l="en">Pager or infinite scroll</span><span data-l="ja">ページ送り / 無限スクロール</span></h3><p><span data-l="zh">跳到任意页，或改成无限滚动，选择会被记住。</span><span data-l="en">Jump to any page, or switch to infinite scroll; it’s remembered.</span><span data-l="ja">任意のページへ、または無限スクロールに。選択は記憶されます。</span></p></div><div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><h3><span data-l="zh">标签翻译与过滤</span><span data-l="en">Tag translation & filters</span><span data-l="ja">タグ翻訳とフィルター</span></h3><p><span data-l="zh">标签显示成你的语言，列表能按多个标签过滤。</span><span data-l="en">Tags in your language; filter lists by several tags.</span><span data-l="ja">タグを母国語で表示し、複数タグで絞り込み。</span></p></div><div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M11 5c-1 4-3.6 7-7 8M6 9c1.4 2 3.4 3.4 6 4M13 21l4-9 4 9M14.5 18h5"/></svg></span><h3><span data-l="zh">原地翻译</span><span data-l="en">In-place translation</span><span data-l="ja">その場で翻訳</span></h3><p><span data-l="zh">评论、帖子、标题一键翻译，再点换回原文。</span><span data-l="en">Translate comments, posts and titles in place; click again for the original.</span><span data-l="ja">コメントや投稿、タイトルをその場で翻訳。もう一度で原文に。</span></p></div><div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><h3><span data-l="zh">所见即所得编辑器</span><span data-l="en">Live editor everywhere</span><span data-l="ja">どこでもライブエディター</span></h3><p><span data-l="zh">站内所有 Markdown 输入框换成同一个编辑器。</span><span data-l="en">Every Markdown box on the site gets the same live editor.</span><span data-l="ja">サイト内の Markdown 入力欄をすべて同じエディターに。</span></p></div><div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h3><span data-l="zh">更好的作者页</span><span data-l="en">Better creator pages</span><span data-l="ja">見やすいクリエイターページ</span></h3><p><span data-l="zh">简介进卡片，作品可排序翻页，侧栏跟随。</span><span data-l="en">Bio in a card, sortable uploads with paging, a sidebar that follows.</span><span data-l="ja">自己紹介はカードに、作品は並べ替え・ページ送り、サイドバーは追従。</span></p></div><div class="cell spot"><span class="gl"><svg class="i" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 11h1"/></svg></span><h3><span data-l="zh">侧栏快捷开关</span><span data-l="en">Sidebar switches</span><span data-l="ja">サイドバーのスイッチ</span></h3><p><span data-l="zh">语言、分级、主题变成侧栏底部的图标开关。</span><span data-l="en">Language, rating and theme become icon switches.</span><span data-l="ja">言語・レーティング・テーマをアイコンで切り替え。</span></p></div>
+        <div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-pg">
+    <span class="bf-seg"><b class="on"><span data-l="zh">翻页</span><span data-l="en">Pages</span><span data-l="ja">ページ送り</span></b><b><span data-l="zh">无限滚动</span><span data-l="en">Infinite</span><span data-l="ja">無限スクロール</span></b></span>
+    <div class="bf-pgr"><i><svg class="i l" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i><i>1</i><i>2</i><i class="on">3</i><i>4</i><i class="gap">…</i><i>42</i><i><svg class="i r" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i><span class="bf-jump"><span data-l="zh">跳到</span><span data-l="en">Go to</span><span data-l="ja">移動</span><em>17</em></span></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15h2M11 15h2M15 15h2M7 9h10"/></svg><span data-l="zh">经典翻页 / 无限滚动</span><span data-l="en">Pager or infinite scroll</span><span data-l="ja">ページ送り / 無限スクロール</span></h3><p><span data-l="zh">跳到任意页，或改成无限滚动，选择会被记住。</span><span data-l="en">Jump to any page, or switch to infinite scroll; it’s remembered.</span><span data-l="ja">任意のページへ、または無限スクロールに。選択は記憶されます。</span></p></div><div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-tg">
+    <div><code>genshin_impact</code><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b class="on"><span data-l="zh">原神</span><span data-l="en">Genshin Impact</span><span data-l="ja">原神</span></b></div>
+    <div><code>blue_archive</code><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b class="on"><span data-l="zh">碧蓝档案</span><span data-l="en">Blue Archive</span><span data-l="ja">ブルーアーカイブ</span></b></div>
+    <div><code>dance</code><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b><span data-l="zh">舞蹈</span><span data-l="en">Dance</span><span data-l="ja">ダンス</span></b></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-l="zh">标签翻译与过滤</span><span data-l="en">Tag translation & filters</span><span data-l="ja">タグ翻訳とフィルター</span></h3><p><span data-l="zh">标签显示成你的语言，列表能按多个标签过滤。</span><span data-l="en">Tags in your language; filter lists by several tags.</span><span data-l="ja">タグを母国語で表示し、複数タグで絞り込み。</span></p></div><div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-tl">
+    <i class="bf-av" style="--a:210"></i>
+    <div><p class="o"><span data-l="zh">カメラワークが最高です！</span><span data-l="en">カメラワークが最高です！</span><span data-l="ja">The camera work is superb!</span></p>
+    <p><span data-l="zh">镜头运动太棒了！</span><span data-l="en">The camera work is superb!</span><span data-l="ja">カメラワークが最高です！</span></p>
+    <span class="bf-pill"><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M11 5c-1 4-3.6 7-7 8M6 9c1.4 2 3.4 3.4 6 4M13 21l4-9 4 9M14.5 18h5"/></svg><span data-l="zh">已翻译 · 看原文</span><span data-l="en">Translated · Original</span><span data-l="ja">翻訳済み・原文</span></span></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M11 5c-1 4-3.6 7-7 8M6 9c1.4 2 3.4 3.4 6 4M13 21l4-9 4 9M14.5 18h5"/></svg><span data-l="zh">原地翻译</span><span data-l="en">In-place translation</span><span data-l="ja">その場で翻訳</span></h3><p><span data-l="zh">评论、帖子、标题一键翻译，再点换回原文。</span><span data-l="en">Translate comments, posts and titles in place; click again for the original.</span><span data-l="ja">コメントや投稿、タイトルをその場で翻訳。もう一度で原文に。</span></p></div><div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-ed">
+    <div class="bf-tb"><b>B</b><i>I</i><s>S</s><u></u><span>H</span><span><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span><span><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span></div>
+    <div class="bf-doc"><b><span data-l="zh">第 12 期更新</span><span data-l="en">Episode 12 is out</span><span data-l="ja">第12話を公開</span></b><p><span data-l="zh">这次重做了<strong>镜头</strong>和灯光</span><span data-l="en">New <strong>camera work</strong> and lighting</span><span data-l="ja"><strong>カメラ</strong>と照明を作り直しました</span><i class="bf-caret"></i></p></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span data-l="zh">所见即所得编辑器</span><span data-l="en">Live editor everywhere</span><span data-l="ja">どこでもライブエディター</span></h3><p><span data-l="zh">站内所有 Markdown 输入框换成同一个编辑器。</span><span data-l="en">Every Markdown box on the site gets the same live editor.</span><span data-l="ja">サイト内の Markdown 入力欄をすべて同じエディターに。</span></p></div><div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-pf">
+    <div class="bf-ph"><i class="bf-av" style="--a:330"></i><b>Amber Arc</b><span class="bf-seg"><b class="on"><span data-l="zh">最新</span><span data-l="en">Newest</span><span data-l="ja">新しい順</span></b><b><span data-l="zh">最热</span><span data-l="en">Popular</span><span data-l="ja">人気</span></b><b><span data-l="zh">最多赞</span><span data-l="en">Most liked</span><span data-l="ja">いいね順</span></b></span></div>
+    <div class="bf-th"><i style="--a:330;--b:280"></i><i style="--a:200;--b:240"></i><i style="--a:120;--b:160"></i><i style="--a:30;--b:350"></i></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-l="zh">更好的作者页</span><span data-l="en">Better creator pages</span><span data-l="ja">見やすいクリエイターページ</span></h3><p><span data-l="zh">简介进卡片，作品可排序翻页，侧栏跟随。</span><span data-l="en">Bio in a card, sortable uploads with paging, a sidebar that follows.</span><span data-l="ja">自己紹介はカードに、作品は並べ替え・ページ送り、サイドバーは追従。</span></p></div><div class="cell spot"><div class="cell-fig" aria-hidden="true"><div class="bf bf-sd">
+    <div class="bf-nav"><i></i><i></i><i></i></div>
+    <div class="bf-sw"><span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><em><span data-l="zh">中文</span><span data-l="en">EN</span><span data-l="ja">日本語</span></em></span><span class="on"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><em>R18</em></span><span><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg></span></div>
+  </div></div><h3><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 11h1"/></svg><span data-l="zh">侧栏快捷开关</span><span data-l="en">Sidebar switches</span><span data-l="ja">サイドバーのスイッチ</span></h3><p><span data-l="zh">语言、分级、主题变成侧栏底部的图标开关。</span><span data-l="en">Language, rating and theme become icon switches.</span><span data-l="ja">言語・レーティング・テーマをアイコンで切り替え。</span></p></div>
       </div>
     </div>
   </section>
@@ -804,7 +964,7 @@
       <div class="sx-tool"><span class="sx-navs"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/></svg></span><span class="sx-omni"><span>chrome-extension://dhdg…/ask.html</span></span><span class="sx-navs"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4Z"/></svg></span></div>
       <div class="sx-page"><div class="tmi-hdr"><span class="sx-tm sm"><i></i><i></i></span><b>Tampermonkey<sup>®</sup></b><small>by Jan Biniok</small></div>
       <div class="tmi-body"><div class="tmi-h"><span data-l="zh">用户脚本安装</span><span data-l="en">Userscript installation</span><span data-l="ja">ユーザースクリプトのインストール</span></div>
-        <div class="tmi-name"><img src="icon.png" alt="" width="22" height="22"><div class="sx-grow"><b>Iwara Enhanced</b><small><span data-l="zh">版本</span><span data-l="en">Version</span><span data-l="ja">バージョン</span> 0.2.1</small></div></div>
+        <div class="tmi-name"><img src="icon.png" alt="" width="22" height="22"><div class="sx-grow"><b>Iwara Enhanced</b><small><span data-l="zh">版本</span><span data-l="en">Version</span><span data-l="ja">バージョン</span> 0.3</small></div></div>
         <div class="tmi-btns"><span class="sx-tap"><span class="tmi-btn"><span data-l="zh">安装</span><span data-l="en">Install</span><span data-l="ja">インストール</span></span><svg class="sx-cur" width="16" height="20" viewBox="0 0 16 20"><path d="M1 1v15l4-3.6 2.6 6 2.6-1.1-2.5-5.9H13Z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="tmi-btn"><span data-l="zh">取消</span><span data-l="en">Cancel</span><span data-l="ja">キャンセル</span></span></div></div></div></div></figure>
             <div class="g-head"><span class="g-n"><span class="for-chromium">3</span><span class="for-nochromium">2</span></span><b><span data-l="zh">安装本脚本</span><span data-l="en">Install this script</span><span data-l="ja">このスクリプトを入れる</span></b></div>
             <div class="g-text"><span class="v-ios"><ol class="g-sub"><li><span data-l="zh">用 Safari 点下面的「安装脚本」</span><span data-l="en">In Safari, tap “Install script” below</span><span data-l="ja">Safari で下の「スクリプトを入れる」をタップ</span></li><li><span data-l="zh">点地址栏里的扩展图标 → Userscripts → 「安装」</span><span data-l="en">Tap the extensions icon in the address bar → Userscripts → “Install”</span><span data-l="ja">アドレスバーの機能拡張アイコン → Userscripts →「インストール」</span></li><li><span data-l="zh">打开或刷新 iwara.tv，就能用了</span><span data-l="en">Open or reload iwara.tv and you’re done</span><span data-l="ja">iwara.tv を開く（再読み込み）と使えます</span></li></ol></span><span class="v-chrome v-edge v-firefox v-other"><ol class="g-sub"><li><span data-l="zh">点下面黑色的「安装脚本」</span><span data-l="en">Click the black “Install script” button below</span><span data-l="ja">下の黒い「スクリプトを入れる」を押す</span></li><li><span data-l="zh">Tampermonkey 会打开一个安装页，点「安装」（Violentmonkey 是「确认安装」）</span><span data-l="en">Tampermonkey opens an install page: click “Install” (Violentmonkey: “Confirm installation”)</span><span data-l="ja">Tampermonkey のインストール画面で「インストール」（Violentmonkey は「インストールを確認」）</span></li><li><span data-l="zh">打开或刷新 iwara.tv，就能用了</span><span data-l="en">Open or reload iwara.tv and you’re done</span><span data-l="ja">iwara.tv を開く（再読み込み）と使えます</span></li></ol></span></div>
@@ -816,7 +976,7 @@
 
       <div class="mpanel" id="p-firefox" role="tabpanel" aria-labelledby="m-firefox" hidden>
         <div class="notice ff-no"><i class="dot wait"></i><span><span data-l="zh">Firefox 版还在 Mozilla 审核中。现在可以先用油猴脚本，同样会自动更新。</span><span data-l="en">The Firefox add-on is still in review at Mozilla. Use the userscript meanwhile — it updates itself too.</span><span data-l="ja">Firefox 版は Mozilla で審査中です。それまではユーザースクリプトをどうぞ（自動更新されます）。</span></span><button class="btn sm" type="button" data-goto="script"><span data-l="zh">改用油猴脚本</span><span data-l="en">Use the userscript</span><span data-l="ja">スクリプト版にする</span><svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-        <div class="notice ff-yes" id="ff-ver"><i class="dot ok"></i><span><span data-l="zh">商店里目前是 v0.1.0，v0.2.1 正在审核；装好后会自动更新到新版。</span><span data-l="en">The store has v0.1.0; v0.2.1 is in review. Once installed, it updates itself.</span><span data-l="ja">ストアは現在 v0.1.0。v0.2.1 は審査中です。入れておけば自動で更新されます。</span></span></div>
+        <div class="notice ff-yes" id="ff-ver"><i class="dot ok"></i><span><span data-l="zh">商店里目前是 v0.2.1，v0.3 正在审核；装好后会自动更新到新版。</span><span data-l="en">The store has v0.2.1; v0.3 is in review. Once installed, it updates itself.</span><span data-l="ja">ストアは現在 v0.2.1。v0.3 は審査中です。入れておけば自動で更新されます。</span></span></div>
         <template id="ff-ver-old"><span data-l="zh">商店里目前是 v{s}，v{l} 正在审核；装好后会自动更新到新版。</span><span data-l="en">The store has v{s}; v{l} is in review. Once installed, it updates itself.</span><span data-l="ja">ストアは現在 v{s}。v{l} は審査中です。入れておけば自動で更新されます。</span></template>
         <template id="ff-ver-same"><span data-l="zh">商店里已是最新版 v{s}。</span><span data-l="en">The store has the latest version, v{s}.</span><span data-l="ja">ストアは最新版 v{s} です。</span></template>
         <ol class="guide">
@@ -849,7 +1009,7 @@
       <div class="sx-strip"><span class="sx-tab"><i class="sx-fav puz"></i><span><span data-l="zh">附加组件管理器</span><span data-l="en">Add-ons Manager</span><span data-l="ja">アドオンマネージャー</span></span></span><span class="sx-plus">+</span><span class="sx-wc"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
       <div class="sx-tool"><span class="sx-navs"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/></svg></span><span class="sx-omni"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>about:addons</span></span><span class="sx-navs"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4Z"/></svg><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
       <div class="sx-page"><div class="ffa"><div class="ffa-h"><span data-l="zh">管理您的扩展</span><span data-l="en">Manage Your Extensions</span><span data-l="ja">拡張機能の管理</span></div>
-      <div class="ffa-card"><img src="icon.png" alt="" width="24" height="24"><div class="sx-grow"><b>Iwara Enhanced</b><small>0.2.1</small></div><span class="ff-tog on"><i></i></span></div></div></div></div></figure>
+      <div class="ffa-card"><img src="icon.png" alt="" width="24" height="24"><div class="sx-grow"><b>Iwara Enhanced</b><small>0.3</small></div><span class="ff-tog on"><i></i></span></div></div></div></div></figure>
             <div class="g-head"><span class="g-n">3</span><b><span data-l="zh">完成</span><span data-l="en">Done</span><span data-l="ja">完了</span></b></div>
             <div class="g-text"><span data-l="zh">以后由 Firefox 自动更新。</span><span data-l="en">Firefox keeps it up to date from now on.</span><span data-l="ja">以後は Firefox が自動で更新します。</span></div>
             
@@ -863,7 +1023,7 @@
           <li class="g-step">
             <figure class="shot" aria-hidden="true"><figcaption class="shot-tag"><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span data-l="zh">示意图</span><span data-l="en">Preview</span><span data-l="ja">イメージ</span></figcaption><div class="sx sx-ex">
       <div class="ex-title"><span class="ex-dir"></span><span><span data-l="zh">下载</span><span data-l="en">Downloads</span><span data-l="ja">ダウンロード</span></span><span class="sx-wc"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
-      <div class="ex-addr"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="ex-path"><span data-l="zh">下载</span><span data-l="en">Downloads</span><span data-l="ja">ダウンロード</span> <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> iwara-enhanced-chromium-0.2.1</span></div>
+      <div class="ex-addr"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="ex-path"><span data-l="zh">下载</span><span data-l="en">Downloads</span><span data-l="ja">ダウンロード</span> <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg> iwara-enhanced-chromium-0.3</span></div>
       <div class="ex-list">
         <div class="ex-row"><span class="ex-dir"></span>icons</div>
         <div class="ex-row"><span class="ex-js"></span>iwara-enhanced.js</div>
@@ -872,7 +1032,7 @@
       </div></div></figure>
             <div class="g-head"><span class="g-n">1</span><b><span data-l="zh">下载并解压</span><span data-l="en">Download and unzip</span><span data-l="ja">ダウンロードして展開</span></b></div>
             <div class="g-text"><span data-l="zh">得到的文件夹放在不会被删掉的地方。</span><span data-l="en">Keep the folder somewhere you won’t delete.</span><span data-l="ja">できたフォルダーは消さない場所に置きます。</span></div>
-            <div class="g-act"><a class="btn primary sm" href="https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced-chromium-0.2.1.zip"><svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-l="zh">下载 .zip</span><span data-l="en">Download .zip</span><span data-l="ja">.zip を入手</span></a></div>
+            <div class="g-act"><a class="btn primary sm" href="https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced-chromium-0.3.zip"><svg class="i" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-l="zh">下载 .zip</span><span data-l="en">Download .zip</span><span data-l="ja">.zip を入手</span></a></div>
           </li>
           <li class="g-step">
             <figure class="shot" aria-hidden="true"><figcaption class="shot-tag"><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span data-l="zh">示意图</span><span data-l="en">Preview</span><span data-l="ja">イメージ</span></figcaption><div class="sx sx-cr">
@@ -898,7 +1058,7 @@
             <figure class="shot" aria-hidden="true"><figcaption class="shot-tag"><svg class="i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span data-l="zh">示意图</span><span data-l="en">Preview</span><span data-l="ja">イメージ</span></figcaption><div class="sx sx-cr">
       <div class="sx-strip"><span class="sx-tab"><i class="sx-fav cr"></i><span><span data-l="zh">扩展程序</span><span data-l="en">Extensions</span><span data-l="ja">拡張機能</span></span></span><span class="sx-plus">+</span><span class="sx-wc"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
       <div class="sx-tool"><span class="sx-navs"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/></svg></span><span class="sx-omni"><span>chrome://extensions</span></span><span class="sx-navs"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4Z"/></svg></span></div>
-      <div class="sx-page"><div class="crx-ext"><div class="crx-row"><img src="icon.png" alt="" width="24" height="24"><div class="sx-grow"><b>Iwara Enhanced <span class="crx-ver">0.2.1</span></b></div></div>
+      <div class="sx-page"><div class="crx-ext"><div class="crx-row"><img src="icon.png" alt="" width="24" height="24"><div class="sx-grow"><b>Iwara Enhanced <span class="crx-ver">0.3</span></b></div></div>
       <div class="crx-row crx-foot"><span class="crx-link"><span data-l="zh">详情</span><span data-l="en">Details</span><span data-l="ja">詳細</span></span><span class="crx-link"><span data-l="zh">移除</span><span data-l="en">Remove</span><span data-l="ja">削除</span></span><span class="sx-grow"></span><span class="sx-tap"><span class="crx-rl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 4v4.6h-4.6"/></svg></span><svg class="sx-cur" width="16" height="20" viewBox="0 0 16 20"><path d="M1 1v15l4-3.6 2.6 6 2.6-1.1-2.5-5.9H13Z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="cr-tog on"><i></i></span></div></div></div></div></figure>
             <div class="g-head"><span class="g-n">4</span><b><span data-l="zh">以后更新</span><span data-l="en">Updating</span><span data-l="ja">更新するとき</span></b></div>
             <div class="g-text"><span data-l="zh">有新版会提示；解压覆盖后点刷新。</span><span data-l="en">You’ll be told when one is out; unzip over the folder and click reload.</span><span data-l="ja">お知らせが出たら上書き展開して再読み込み。</span></div>
@@ -907,7 +1067,7 @@
         </ol>
         <div class="g-foot">
           <span>Chrome 111+ · Edge · Brave</span>
-          <span class="hash"><span class="k">SHA-256</span><code id="sha" title="e4fd66ee9ccd353509e66231009f678eaa04bcc5248f0f47f2fc22dffac78dd0">e4fd66ee9ccd353509e66231009f678eaa04bcc5248f0f47f2fc22dffac78dd0</code><button class="copy" type="button" data-copy="sha" aria-label="Copy SHA-256"><span class="cp-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></span><span class="ok-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></button></span>
+          <span class="hash"><span class="k">SHA-256</span><code id="sha" title="172a6917b37bd2ade58f843e47831860f09175e16eebdb38f16bd235dd4873f8">172a6917b37bd2ade58f843e47831860f09175e16eebdb38f16bd235dd4873f8</code><button class="copy" type="button" data-copy="sha" aria-label="Copy SHA-256"><span class="cp-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></span><span class="ok-ic"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></button></span>
         </div>
       </div>
     </div>
@@ -929,7 +1089,7 @@
 
 <footer>
   <div class="wrap">
-    <div class="row"><img src="icon.png" alt="" width="20" height="20"><span>Iwara Enhanced v0.2.1 · 2026-12-09 · MIT</span></div>
+    <div class="row"><img src="icon.png" alt="" width="20" height="20"><span>Iwara Enhanced v0.3 · 2026-12-10 · MIT</span></div>
     <div class="row">
       <span><span data-l="zh">非官方项目，与 Iwara 无关联</span><span data-l="en">Unofficial, not affiliated with Iwara</span><span data-l="ja">非公式・Iwara とは無関係</span></span>
       <span aria-hidden="true">·</span>
