@@ -69,7 +69,7 @@ hero 下面是更新日志，内容在 `tool/release-changelog.mjs` 的 `CHANGEL
 
 1. 改 `src/00-header.txt` 的 `@version`。
 2. `npm run build:ext`：构建自带的检查必须全过，最后一行确认版本号。
-3. 校验 Firefox 包：`npx web-ext@8 lint --source-dir extension/dist-firefox`（自分发时加 `--self-hosted`，否则 `update_url` 会报错）。现状是 0 errors、27 warnings（我们的脚本 22 条 innerHTML，全是插 SVG 图标；Milkdown 内核 4 条 innerHTML + 1 条 Function），都是已知项（见下面「给审核的说明」）。
+3. 校验 Firefox 包：`npx web-ext@8 lint --source-dir extension/dist-firefox`（自分发时加 `--self-hosted`，否则 `update_url` 会报错）。现状（0.3）是 0 errors、42 warnings（我们的脚本 37 条 innerHTML：插 SVG 图标，或标签组件用模板拼 HTML、文本一律先 `esc()`；Milkdown 内核 4 条 innerHTML + 1 条 Function），都是已知项（见下面「给审核的说明」）。
    再把源码包解压到一个空目录，照 `SOURCE-BUILD.md` 执行 `npm ci && node build-extension.mjs --build`，确认退出码为 0，生成的 `extension/dist-firefox/` 和 firefox 包里的文件逐字节相同。审核员就是这么重建的，构建报错会被退回。
    商品页文案和隐私政策见 [AMO-LISTING.md](AMO-LISTING.md)。
 4. Firefox（二选一）：
@@ -96,6 +96,6 @@ hero 下面是更新日志，内容在 `tool/release-changelog.mjs` 的 `CHANGEL
 >
 > What it does: it runs in the page's MAIN world on iwara.tv / iwara.ai only, because it works with the site's own single-page app and API session. It uses no extension APIs and loads no remote code. Most features can be tested without an account; the creator studio needs a (free) Iwara login.
 >
-> Validator warnings: the `Function("return this")` warning comes from lodash inside the bundled Milkdown editor (`@milkdown/kit`, MIT). Of the `innerHTML` warnings, 4 are inside the bundled Milkdown/ProseMirror code; the rest only insert SVG icon markup, either built into the add-on or copied from the site's own menu / button icons on the same page, never user-written or remote content.
+> Validator warnings: the `Function("return this")` warning comes from lodash inside the bundled Milkdown editor (`@milkdown/kit`, MIT). Of the `innerHTML` warnings, 4 are inside the bundled Milkdown/ProseMirror code. The rest either insert SVG icon markup (built into the add-on, or copied from the site's own menu / button icons on the same page), or render the add-on's tag picker from string templates in which every text value (tag names and IDs, UI strings) is passed through an HTML-escaping function first; no user-written markup or remote code is ever inserted.
 >
 > Data: only when the user clicks a Translate button is that one text block sent to Google Translate, hence `websiteContent`; nothing is sent to the developer.
