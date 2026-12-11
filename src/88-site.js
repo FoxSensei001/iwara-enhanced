@@ -291,7 +291,7 @@ const site = (() => {
     for (const f of features) {
       if (isOff(f.name) || (f.match && !f.match(c.path, c.search))) { if (f.active && f.leave) { try { f.leave(); } catch (e) { console.error('[iwe]', f.name, e); } } f.active = false; continue; }
       f.active = true;
-      try { f.scan(c); } catch (e) { console.error('[iwe]', f.name, e); }
+      if (f.scan) try { f.scan(c); } catch (e) { console.error('[iwe]', f.name, e); } // 只有 css 的功能（如 subSticky）没有 scan
     }
   }
   // 启动前、界面语言定下来之前不扫描：页面可能还没有 body、样式还没插（见 siteLang）
@@ -302,7 +302,7 @@ const site = (() => {
      * name：功能名（英文短词，用于标记与开关）
      * match(path, search)：可选，只在匹配的页面跑
      * css：可选，全局样式字符串
-     * scan(ctx)：幂等的改造函数；ctx = { path, search, routeChanged, dark }
+     * scan(ctx)：可选，幂等的改造函数；ctx = { path, search, routeChanged, dark }
      * leave()：可选，离开匹配页面时的清理
      */
     register(name, def) {

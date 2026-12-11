@@ -354,6 +354,9 @@ function ensureCss(node) {
   }
   if (!document.getElementById('iwe-tk-css')) (document.head || document.documentElement).append(h('style', { id: 'iwe-tk-css' }, TK_CSS));
 }
+// 标签组件挂在 body（或影子根）上的浮层：候选下拉、标签菜单、面板与遮罩、操作表。
+// 宿主浮层（搜索面板等）判断「点到外面就关」时，点到这些不算外面——新增浮层只改这里。
+const TK_FLOATING = '.iwe-tk-drop,.iwe-tk-menu,.iwe-tk-ov,.iwe-tk-scrim,.iwe-tk-asheet';
 /**
  * 浮层 / 菜单挂在哪：锚点在影子 DOM 里（工作台、编辑器）就挂在同一个影子根里——工作台有 ui.layer 就用它，
  * 没有就在那个影子根里建一层；锚点在站点页面上就挂 document.body（站点页面上没有 ui.layer，见 tool/check-site-toast.mjs）。
@@ -1354,7 +1357,7 @@ function openPanel(state, opts = {}) {
     if (mode !== 'pop') return;
     const path = e.composedPath();
     if (path.includes(box) || (anchor && path.includes(anchor))) return;
-    if (path.some((n) => n && n.classList && (n.classList.contains('iwe-tk-menu') || n.classList.contains('iwe-tk-asheet') || n.classList.contains('iwe-tk-drop')))) return;
+    if (path.some((n) => n && n.matches && n.matches(TK_FLOATING))) return;
     close();
   };
   const onScroll = () => { if (mode === 'pop') layout(); };
@@ -1387,6 +1390,8 @@ function openPanel(state, opts = {}) {
 
 return {
   createState, mountField, mountPanel, mountDisplay, openPanel,
+  /** 组件挂在外面的浮层的选择器：宿主浮层判断「点到外面」时排除它们。 */
+  FLOATING: TK_FLOATING,
   /** 分组 / 二级组的界面名字和颜色（调用方画自己的分组提示时用）。 */
   groupName: gName, subName, groupColor: (k) => GC[k] || GC.other,
 };

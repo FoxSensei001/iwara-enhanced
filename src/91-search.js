@@ -517,8 +517,8 @@ const pop = (() => {
     if (!c) return;
     const tg = e.target;
     if (c.el.contains(tg) || c.anchor.contains(tg) || (c.o.keep || []).some((k) => k && k.contains(tg))) return;
-    // 统一标签组件（浮层里的标签一栏）的菜单、面板、操作表挂在 body 上：点它们不算点到外面
-    if (tg && tg.closest && tg.closest('.iwe-tk-menu,.iwe-tk-ov,.iwe-tk-scrim,.iwe-tk-asheet')) return;
+    // 统一标签组件（浮层里的标签一栏）的候选下拉、菜单、面板、操作表挂在 body 上：点它们不算点到外面
+    if (tg && tg.closest && tg.closest(tagKit.FLOATING)) return;
     close();
   }
   // 冒泡阶段：输入框自己先处理 Esc（收起联想列表之类），处理了就 preventDefault，这里不再关浮层
