@@ -23,7 +23,7 @@
 
 (function () {
 'use strict';
-if (window.__iweLoaded) return;
+if (window.__iweLoaded) { console.warn('[Iwara Enhanced] 已经有一份在运行（同时装了油猴脚本和扩展？），这一份不再启动 / another copy is already running (userscript and extension both installed?), this one stays off'); return; }
 window.__iweLoaded = true;
 
 // ── vendor: Milkdown (MIT)，由脚本头 @require 加载（vendor-milkdown.e98de10896f2.js） ──

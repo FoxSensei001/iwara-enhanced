@@ -10,7 +10,7 @@
   },
   "chromium": {
     "zip": "https://foxsensei001.github.io/iwara-enhanced/iwara-enhanced-chromium-0.3.1.zip",
-    "sha256": "c9da418d640928ff0f4e6ea58bd0700c5ab4be1eee5811a3ad8bb5ff9632ab41",
+    "sha256": "faff8334f3ef4c5c8cb563104324df2929543388465bc695bd3beda03920c187",
     "minVersion": "111"
   },
   "firefox": {
