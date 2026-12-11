@@ -34,15 +34,15 @@ async function paint() {
 async function check(force = false) {
   const { lastCheck = 0 } = await chrome.storage.local.get('lastCheck');
   if (!force && Date.now() - lastCheck < MIN_GAP) return paint();
-  await chrome.storage.local.set({ lastCheck: Date.now() });
   let info;
   try {
     const r = await fetch(LATEST_URL, { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!r.ok) return paint();
     info = await r.json();
   } catch {
-    return paint(); // 离线、托管挂了：安静地等下次
+    return paint(); // 离线、托管挂了：不记这次，下一次闹钟（最多 12 小时后）再试
   }
+  await chrome.storage.local.set({ lastCheck: Date.now() }); // 读到了才算查过，免得一次失败就要等一整天
   if (info && typeof info.version === 'string' && newer(info.version, current())) {
     const url = httpsOr(info.downloadPage, '') || httpsOr(info.chromium?.zip, DOWNLOAD_PAGE);
     await chrome.storage.local.set({ update: { version: info.version, url } });

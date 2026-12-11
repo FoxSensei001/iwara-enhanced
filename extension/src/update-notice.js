@@ -1,9 +1,12 @@
-// Chromium 版扩展：有新版时在 iwara 页面角落提示一次（隔离世界的 content script，页面脚本看不到它）。
-// 只读本地存储里后台检查写下的结果，自己不发任何请求。用户点「下载」或「这个版本不再提示」后，这个版本不再出现。
+// Chromium 版扩展：有新版时在 iwara 页面角落提示（隔离世界的 content script，页面脚本看不到它）。
+// 只读本地存储里后台检查写下的结果，自己不发任何请求。同一个版本每天最多弹一次（工具栏图标上的 NEW 一直在）；
+// 用户点「下载」或「这个版本不再提示」后，这个版本不再出现。
+const NOTICE_GAP = 24 * 3600e3;
 (async () => {
   if (window.top !== window) return;
-  const { update, dismissed } = await chrome.storage.local.get(['update', 'dismissed']);
+  const { update, dismissed, noticed } = await chrome.storage.local.get(['update', 'dismissed', 'noticed']);
   if (!update || dismissed === update.version || !/^https:\/\//.test(update.url || '')) return;
+  if (noticed && noticed.version === update.version && Date.now() - noticed.at < NOTICE_GAP) return;
   const cur = chrome.runtime.getManifest().version;
   const pa = update.version.split('.').map(Number), pb = cur.split('.').map(Number);
   let isNewer = false;
@@ -51,4 +54,5 @@
   box.append(text, row);
   root.append(style, box);
   (document.body || document.documentElement).append(host);
+  chrome.storage.local.set({ noticed: { version: update.version, at: Date.now() } });
 })();

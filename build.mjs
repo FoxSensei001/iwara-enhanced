@@ -55,7 +55,7 @@ function initVendor() {
   if (MK) return;
   try { MK = IWE_MILKDOWN(); } catch (e) { console.error('[Iwara Enhanced] 编辑器内核没有加载（@require 失败？）/ Milkdown failed to load', e); }
 }`;
-const out = `${header}\n\n${useRequire ? '' : vendorJs + '\n'}(function () {\n'use strict';\nif (window.__iweLoaded) return;\nwindow.__iweLoaded = true;\n\n${initVendorJs}\n\n${parts.join('\n\n')}\n})();\n`;
+const out = `${header}\n\n${useRequire ? '' : vendorJs + '\n'}(function () {\n'use strict';\nif (window.__iweLoaded) { console.warn('[Iwara Enhanced] 已经有一份在运行（同时装了油猴脚本和扩展？），这一份不再启动 / another copy is already running (userscript and extension both installed?), this one stays off'); return; }\nwindow.__iweLoaded = true;\n\n${initVendorJs}\n\n${parts.join('\n\n')}\n})();\n`;
 // 产物里不许有超长行：油猴编辑器打开脚本时要排版每一行，几万字符的一行会把浏览器卡死。头部 @icon 的 data URI 除外
 const MAX_LINE = 3000;
 for (const [name, text] of [['主脚本', out], [vendorName, vendorJs]]) {
