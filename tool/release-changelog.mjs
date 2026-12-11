@@ -131,6 +131,19 @@ export const CHANGELOG = [
   {
     version: null,
     date: null,
+    title: L('高级搜索里点标签候选不再关掉面板', 'Picking a suggested tag keeps advanced search open', '詳細検索でタグ候補を選んでもパネルが閉じないように'),
+    lead: L('修了 0.3 里的一个问题：在高级搜索的标签栏里打字后用鼠标点候选，整个搜索面板会被关掉。',
+      'This fixes a bug in 0.3: typing in the advanced search tag field and clicking a suggestion closed the whole search panel.',
+      '0.3 の不具合を直しました。詳細検索のタグ欄で入力してから候補をクリックすると、検索パネルごと閉じていました。'),
+    groups: [
+      { icon: 'spark', name: L('修复', 'Fixes', '修正'), items: [
+        L('高级搜索的标签栏里，点候选就把标签加进去，面板保持打开', 'In the advanced search tag field, clicking a suggestion adds the tag and the panel stays open', '詳細検索のタグ欄で候補をクリックするとタグが追加され、パネルは開いたままです'),
+      ] },
+    ],
+  },
+  {
+    version: '0.3',
+    date: '2026-12-10',
     title: L('标签按分组浏览，视频自动播放', 'Browse tags by group, and videos start on their own', 'タグをグループで探せるように、動画は自動で再生'),
     lead: L('以前选标签得先知道它叫什么。现在 3000 多个标签按作品、角色、音乐、外观等分好了组，筛选、搜索、发布和详情页用的是同一套。',
       'Picking a tag used to mean already knowing its name. Now more than 3,000 tags are sorted into groups such as series, characters, music and appearance, and filters, search, publishing and detail pages all share one picker.',
